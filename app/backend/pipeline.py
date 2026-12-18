@@ -1,0 +1,518 @@
+"""
+Pipeline orchestration — one persona spec in, a consistent document bundle out.
+
+A single persona definition fans out into:
+  - N payslips      (same employer, ABN, pay frequency, salary)
+  - bank statements (same name, matching dates and balances)
+  - super statement (same name and period)
+  - credit report   (same name)
+
+A consistency validator rejects the bundle before any PDF is drawn if the
+persona's fields disagree across documents.
+"""
+
+import io
+import re
+import zipfile
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from payslip_generator import PayslipData, EarningItem, DeductionItem, generate_payslip_bytes
+from statement_exporter import bank_display_name, generate_statement_pdf
+from super_generator import generate_super_pdf
+from credit_report_generator import generate_credit_report_pdf
+import spend_router
+
+_AU_POSTCODE_RE = re.compile(r"\b(0[289]\d{2|[1-7]\d{3})\b")
+
+
+def _postcode_from_address(address: str) -> str | None:
+    """Pull a 4-digit Australian postcode out of a free-text address."""
+    m = _AU_POSTCODE_RE.search(address or "")
+    return m.group(1) if m else None
+
+
+# ── Persona spec ──────────────────────────────────────────────────────────────
+# Valid Australian source IDs the persona identity may be anchored to.
+# id_number patterns are checked in validate(); keep loose — real numbers vary.
+_ID_TYPES = {
+    "passport": re.compile(r"^[A-Z]{1,2}\d{6,8}$"),   # e.g. N1234567
+    "licence":  re.compile(r"^[A-Z0-9\- ]{5,12}$"),   # state-issued, varies
+    "medicare": re.compile(r"^\d{10}$"),              # 10-digit IRN incl. check digit
+}
+
+
+@dataclass
+class PersonaSpec:
+    # Identity — anchored to a valid source ID document
+    name:            str
+    id_type:         str = "passport"     # passport | licence | medicare
+    id_number:       str = ""
+    dob:             str = ""            # YYYY-MM-DD
+    address:         str = ""
+    # Employment
+    employer:        str = ""
+    employer_abn:    str = ""
+    position:        str = ""
+    department:      str = ""
+    employment_type: str = "Full-time"    # Full-time | Part-time | Casual
+    award:           str = ""             # award/agreement title
+    salary_per_period: float = 0.0
+    pay_frequency:   str = "fortnightly"
+    pay_periods:     int = 3             # number of payslips to emit
+    overtime_hours:  float = 0.0         # M-14: overtime hours per period
+    overtime_rate:   float = 0.0         # M-14: $/hr; 0 = auto (1.5× base hourly)
+    allowances:      list = field(default_factory=list)  # M-14: [{"name","amount"}]
+    statements:      int = 3             # M-11: consecutive monthly bank statements
+    employee_contribution: float = 0.0   # M-12: salary sacrifice per period
+    # Banking
+    bank_key:        str = "generic"
+    bsb:             str = ""
+    account_number:  str = ""
+    opening_balance: float = 1_500.0
+    # Super
+    fund_key:        str = "australiansuper"
+    member_number:   str = ""
+    super_opening:   float = 25_000.0
+    # Credit
+    bureau_key:      str = "equifax"
+    credit_score:    int = 750
+
+    def validate(self) -> list[str]:
+        """Return a list of human-readable problems; empty list == valid."""
+        errs: list[str] = []
+        if not self.name.strip():
+            errs.append("name is required")
+        if self.id_type not in _ID_TYPES:
+            errs.append("id_type must be one of %s (got %r)"
+                        % ("/".join(sorted(_ID_TYPES)), self.id_type))
+        id_digits = re.sub(r"[\s\-]", "", self.id_number or "")
+        if not _ID_TYPES.get(self.id_type, _ID_TYPES["passport"]).match(id_digits):
+            errs.append("id_number %r does not match a valid %s format"
+                        % (self.id_number, self.id_type))
+        if not (self.dob and re.match(r"^\d{4}-\d{2}-\d{2}$", self.dob)):
+            errs.append("dob must be YYYY-MM-DD (got %r)" % self.dob)
+        if not self.employer.strip():
+            errs.append("employer is required")
+        digits = re.sub(r"\D", "", self.employer_abn or "")
+        if len(digits) != 11:
+            errs.append("employer_abn must be 11 digits, optionally space-"
+                        "grouped (got %r)" % self.employer_abn)
+        if self.pay_periods < 1:
+            errs.append("pay_periods must be >= 1")
+        if self.salary_per_period <= 0:
+            errs.append("salary_per_period must be > 0")
+        if self.credit_score < 0 or self.credit_score > 1200:
+            errs.append("credit_score must be between 0 and 1200")
+        if self.overtime_hours < 0:
+            errs.append("overtime_hours must be >= 0")
+        if self.statements < 1:
+            errs.append("statements must be >= 1")
+        if self.employee_contribution < 0:
+            errs.append("employee_contribution must be >= 0")
+        for a in self.allowances:
+            if not isinstance(a, dict) or float(a.get("amount", 0)) <= 0:
+                errs.append("each allowance needs a positive 'amount'")
+                break
+        return errs
+
+
+# ── Derived documents ─────────────────────────────────────────────────────────
+_FREQ_DAYS = {
+    "weekly": 7, "fortnightly": 14, "fortnight": 14,
+    "monthly": 30, "quarterly": 91, "annual": 365,
+}
+
+
+def _derive_dates(spec: PersonaSpec) -> tuple[str, str]:
+    """Statement period spanning the payslip run (ends today)."""
+    end = datetime.now()
+    start = end - timedelta(days=_FREQ_DAYS.get(spec.pay_frequency, 14)
+                             * spec.pay_periods)
+    return start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
+
+
+def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
+    out: list[PayslipData] = []
+    freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
+    today = datetime.now()
+
+    # M-09: YTD is a true running total across the whole run — accumulate
+    # per-period gross and deductions instead of a linear ×(i+1) estimate.
+    # M-14: overtime line (auto rate = 1.5× the base hourly) and allowance
+    # lines are synthesized as extra EarningItems; all templates render them.
+    overtime_amt = 0.0
+    if spec.overtime_hours > 0:
+        rate = spec.overtime_rate or round(spec.salary_per_period / 38, 2) * 1.5
+        overtime_amt = round(spec.overtime_hours * rate, 2)
+    allowance_items = [(str(a.get("name", "Allowance")).strip() or "Allowance",
+                        round(float(a.get("amount", 0)), 2))
+                       for a in spec.allowances if a.get("amount")]
+
+    ytd_gross = 0.0
+    ytd_payg = 0.0
+    ytd_super = 0.0
+    ytd_salary = 0.0
+    ytd_ot = 0.0
+    ytd_allow = {a[0]: 0.0 for a in allowance_items}
+    super_rate = 12.0   # Superannuation Guarantee rate
+    # Permanent staff accrue annual + personal leave; casuals don't.
+    is_permanent = (spec.employment_type or "").strip().lower() != "casual"
+    leave_al = 76.0     # opening annual leave hours
+    leave_pl = 38.0     # opening personal/carer's leave hours
+    for i in range(spec.pay_periods):
+        pay_date = today - timedelta(days=freq_days * (spec.pay_periods - 1 - i))
+        period_start = pay_date - timedelta(days=freq_days)
+
+        salary_amt = round(spec.salary_per_period, 2)
+        gross = round(salary_amt + overtime_amt
+                      + sum(amt for _, amt in allowance_items), 2)
+        payg = _payg_withholding(gross, spec.pay_frequency)
+        super_amt = round(gross * super_rate / 100, 2)
+        ytd_gross = round(ytd_gross + gross, 2)
+        ytd_payg = round(ytd_payg + payg, 2)
+        ytd_super = round(ytd_super + super_amt, 2)
+        ytd_salary = round(ytd_salary + salary_amt, 2)
+        ytd_ot = round(ytd_ot + overtime_amt, 2)
+        for a_name, a_amt in allowance_items:
+            ytd_allow[a_name] = round(ytd_allow[a_name] + a_amt, 2)
+
+        earnings = [EarningItem(description="Salary", hours=38, rate=0,
+                                amount=salary_amt,
+                                ytd_amount=ytd_salary)]
+        if overtime_amt:
+            earnings.append(EarningItem(description="Overtime",
+                                        hours=spec.overtime_hours, rate=rate,
+                                        amount=overtime_amt, ytd_amount=ytd_ot))
+        for a_name, a_amt in allowance_items:
+            earnings.append(EarningItem(description=a_name, hours=0.0, rate=0.0,
+                                        amount=a_amt, ytd_amount=ytd_allow[a_name]))
+
+        out.append(PayslipData(
+            company_name=spec.employer,
+            company_abn=spec.employer_abn,
+            company_addr="",   # employer's real address is unknown — never
+                               # print the employee's home address here
+            employee_name=spec.name,
+            employee_id=f"{spec.name.split()[0][:3].upper()}{1000 + i}",
+            position=spec.position,
+            department=spec.department,
+            employment_type=spec.employment_type,
+            award=spec.award,
+            tax_file_number=f"{100000000 + (i * 7919 + 1234567) % 800000000:09d}",
+            pay_period_start=period_start.strftime("%Y-%m-%d"),
+            pay_period_end=pay_date.strftime("%Y-%m-%d"),
+            payment_date=pay_date.strftime("%Y-%m-%d"),
+            pay_frequency=spec.pay_frequency,
+            earnings=earnings,
+            deductions=[DeductionItem(description="PAYG Withholding",
+                                      amount=payg, ytd_amount=ytd_payg)],
+            employer_contributions=[DeductionItem(
+                description=f"Superannuation Guarantee ({super_rate:.0f}%)",
+                amount=super_amt, ytd_amount=ytd_super)],
+            leave_balances=(
+                [{"type": "Annual leave", "accrued": 2.92, "balance": round(leave_al, 2)},
+                 {"type": "Personal/carer's leave", "accrued": 1.46,
+                  "balance": round(leave_pl, 2)}] if is_permanent else []),
+            bank_name=bank_display_name(spec.bank_key),
+            account_name=spec.name,
+            bsb=spec.bsb,
+            account_number=spec.account_number,
+        ))
+        if is_permanent:
+            leave_al += 2.92   # ~4 weeks/year accrual per fortnight
+            leave_pl += 1.46   # ~10 days/year personal leave
+    return out
+
+
+def _payg_withholding(period_gross: float, pay_frequency: str) -> float:
+    """PAYG withholding per period using the 2024-25 resident tax scale
+    (stage-3 rates from 1 Jul 2024) plus the 2% Medicare levy.
+
+    Annualises the period gross, applies the bracket scale, then divides
+    back across the year's pay periods — the same approach as ATO
+    withholding schedules. Assumes the tax-free threshold is claimed."""
+    periods = {"weekly": 52, "fortnightly": 26, "fortnight": 26,
+               "monthly": 12, "quarterly": 4, "annual": 1}.get(pay_frequency, 26)
+    annual = period_gross * periods
+    if annual <= 18_200:
+        tax = 0.0
+    elif annual <= 45_000:
+        tax = (annual - 18_200) * 0.16
+    elif annual <= 135_000:
+        tax = 4_288 + (annual - 45_000) * 0.30
+    elif annual <= 190_000:
+        tax = 31_288 + (annual - 135_000) * 0.37
+    else:
+        tax = 51_638 + (annual - 190_000) * 0.45
+    medicare = annual * 0.02
+    return round((tax + medicare) / periods, 2)
+
+
+def _suburb_from_address(address: str) -> str:
+    """'12 Bay St, Manly NSW 2095' → 'Manly' (used for merchant locations)."""
+    import re
+    parts = [p.strip() for p in (address or "").split(",") if p.strip()]
+    if len(parts) < 2:
+        return ""
+    tail = re.sub(r"\b(NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\b", "", parts[-1], flags=re.I)
+    tail = re.sub(r"\b\d{4}\b", "", tail).strip(" ,")
+    return tail
+
+
+def _make_transactions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
+    """Salary credits + plausible living-cost debits across the period.
+
+    Each row carries the counterparty / reference / payment-method fields a
+    real statement prints as Reference:/To:/From:/Card: sub-lines."""
+    import random as _random
+    rng = _random.Random(f"{spec.name}:{start}")
+    freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
+    d0 = datetime.strptime(start, "%Y-%m-%d")
+    d1 = datetime.strptime(end, "%Y-%m-%d")
+    txns: list[dict] = []
+    # Salary — direct credit from the employer
+    pay = d0
+    while pay <= d1:
+        txns.append({"date": pay.strftime("%Y-%m-%d"), "name": "Salary",
+                     "amount": round(spec.salary_per_period, 2), "type": "income",
+                     "ref": "Salary", "counterparty": spec.employer,
+                     "method": "transfer"})
+        pay += timedelta(days=freq_days)
+    # Recurring living costs — amounts jitter like real spending; rent is
+    # fixed because real rent doesn't move.
+    for label, cp, method, amt, freq, jitter in [
+            ("Groceries", "Woolworths Supermarkets", "card", 120, 7, 0.45),
+            ("Fuel", "Ampol Service Station", "card", 80, 14, 0.35),
+            ("Utilities", "Origin Energy", "bpay", 160, 30, 0.50),
+            ("Rent/Mortgage", "Real Estate Agent", "transfer", 900, 30, 0.0)]:
+        day = d0 + timedelta(days=2)
+        while day <= d1:
+            amount = round(amt * (1.0 + rng.uniform(-jitter, jitter)), 2)
+            txns.append({"date": day.strftime("%Y-%m-%d"), "name": label,
+                         "amount": amount, "type": "expense",
+                         "ref": str(rng.randint(10**11, 10**12 - 1)),
+                         "counterparty": cp, "method": method})
+            day += timedelta(days=freq)
+    return sorted(txns, key=lambda t: t["date"])
+
+
+def _tailored_statement_transactions(spec: PersonaSpec, start: str,
+                                     end: str) -> list[dict]:
+    """Statement transactions grounded in the persona's real postcode.
+
+    Uses OpenStreetMap places near the persona's address so the generated
+    bank statement shows real local merchants (cafes, supermarkets, etc.)
+    instead of generic labels. Falls back to the generic set if the postcode
+    can't be resolved or Overpass is unreachable.
+    """
+    postcode = _postcode_from_address(spec.address)
+    if not postcode:
+        return _make_transactions(spec, start, end)
+    try:
+        lat, lon = spend_router.postcode_to_latlon(postcode)
+        places   = spend_router.fetch_nearby_places_osm(lat, lon, 2000)
+    except Exception:
+        return _make_transactions(spec, start, end)
+    if not places:
+        return _make_transactions(spec, start, end)
+
+    d0 = datetime.strptime(start, "%Y-%m-%d")
+    d1 = datetime.strptime(end, "%Y-%m-%d")
+    days = max((d1 - d0).days, 1)
+    txns: list[dict] = []
+    suburb = _suburb_from_address(spec.address)
+
+    # Salary credits (same as generic)
+    freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
+    pay = d0
+    while pay <= d1:
+        txns.append({"date": pay.strftime("%Y-%m-%d"), "name": "Salary",
+                     "amount": round(spec.salary_per_period, 2), "type": "income",
+                     "ref": "Salary", "counterparty": spec.employer,
+                     "method": "transfer"})
+        pay += timedelta(days=freq_days)
+
+    # Real local merchants from the persona's postcode — sampled so the
+    # statement stays readable (one visit per merchant, spread over period)
+    import random as _random
+    rng = _random.Random(f"{spec.name}:{postcode}")
+    picks = rng.sample(places, min(14, len(places)))
+    for i, place in enumerate(picks):
+        cat = spend_router.primary_category(place["types"])
+        lo, hi = spend_router.AMOUNT_RANGES.get(cat, (5, 50))
+        day = d0 + timedelta(days=rng.randint(0, days))
+        cp = f"{place['name']}, {suburb}, AUS" if suburb else place["name"]
+        txns.append({"date": day.strftime("%Y-%m-%d"), "name": place["name"],
+                     "amount": round(rng.uniform(lo, hi), 2), "type": "expense",
+                     "ref": str(rng.randint(10**11, 10**12 - 1)),
+                     "counterparty": cp, "method": "card"})
+
+    # Keep a couple of recurring bills for realism (rent/utilities)
+    for label, cp, method, amt, freq, jitter in [
+            ("Rent/Mortgage", "Real Estate Agent", "transfer", 900, 30, 0.0),
+            ("Utilities", "Origin Energy", "bpay", 160, 30, 0.50)]:
+        day = d0 + timedelta(days=2)
+        while day <= d1:
+            amount = round(amt * (1.0 + rng.uniform(-jitter, jitter)), 2)
+            txns.append({"date": day.strftime("%Y-%m-%d"), "name": label,
+                         "amount": amount, "type": "expense",
+                         "ref": str(rng.randint(10**11, 10**12 - 1)),
+                         "counterparty": cp, "method": method})
+            day += timedelta(days=freq)
+    return sorted(txns, key=lambda t: t["date"])
+
+
+def _make_contributions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
+    """M-12: SG employer contributions per pay cycle, plus any salary-sacrifice
+    (employee contribution) rows. Rows carry employer/employee amounts so the
+    statement can show the split."""
+    freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
+    d0 = datetime.strptime(start, "%Y-%m-%d")
+    d1 = datetime.strptime(end, "%Y-%m-%d")
+    contribs: list[dict] = []
+    pay = d0
+    while pay <= d1:
+        sg = round(spec.salary_per_period * 0.12, 2)
+        contribs.append({"date": pay.strftime("%Y-%m-%d"),
+                         "employer": spec.employer,
+                         "amount": sg,
+                         "employer_amount": sg,
+                         "employee_amount": 0.0,
+                         "type": "sg"})
+        if spec.employee_contribution > 0:
+            ss = round(spec.employee_contribution, 2)
+            contribs.append({"date": pay.strftime("%Y-%m-%d"),
+                             "employer": spec.name,
+                             "amount": ss,
+                             "employer_amount": 0.0,
+                             "employee_amount": ss,
+                             "type": "salary_sacrifice"})
+        pay += timedelta(days=freq_days)
+    return contribs
+
+
+# ── Bundle builder ────────────────────────────────────────────────────────────
+@dataclass
+class PipelineResult:
+    payslips:   list[bytes] = field(default_factory=list)
+    statements: list[bytes] = field(default_factory=list)   # M-11: one per month
+    super_stmt: bytes = b""
+    credit_report: bytes = b""
+
+    def as_zip(self) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for i, p in enumerate(self.payslips, 1):
+                z.writestr(f"payslip_{i:02d}.pdf", p)
+            for i, s in enumerate(self.statements, 1):
+                z.writestr(f"bank_statement_{i:02d}.pdf", s)
+            if self.super_stmt:
+                z.writestr("super_statement.pdf", self.super_stmt)
+            if self.credit_report:
+                z.writestr("credit_report.pdf", self.credit_report)
+        buf.seek(0)
+        return buf.read()
+
+
+def run_pipeline(spec: PersonaSpec) -> PipelineResult:
+    errs = spec.validate()
+    if errs:
+        raise ValueError("Persona validation failed: " + "; ".join(errs))
+
+    start, end = _derive_dates(spec)
+    res = PipelineResult()
+
+    # Payslips
+    for data in _make_payslips(spec):
+        res.payslips.append(generate_payslip_bytes(data, template="standard",
+                                                   theme_name="navy"))
+
+    # M-11: N consecutive monthly statements ending today. Each month's
+    # closing balance (opening + credits − debits) becomes the next month's
+    # opening, so the statements chain into one continuous account history.
+    n_months = max(1, spec.statements)
+    end_d = datetime.strptime(end, "%Y-%m-%d")
+    balance = spec.opening_balance
+    for m in range(n_months):
+        m_end = end_d - timedelta(days=30 * (n_months - 1 - m))
+        m_start = m_end - timedelta(days=30)
+        txns = _tailored_statement_transactions(spec,
+                                                m_start.strftime("%Y-%m-%d"),
+                                                m_end.strftime("%Y-%m-%d"))
+        closing = round(balance + sum(float(t["amount"]) for t in txns
+                                      if t.get("type") == "income")
+                        - sum(float(t["amount"]) for t in txns
+                              if t.get("type") != "income"), 2)
+        res.statements.append(generate_statement_pdf(
+            transactions=txns,
+            bank_key=spec.bank_key,
+            account_name=spec.name,
+            bsb=spec.bsb,
+            account_number=spec.account_number,
+            opening_balance=balance,
+            period_start=m_start.strftime("%Y-%m-%d"),
+            period_end=m_end.strftime("%Y-%m-%d"),
+            statement_date=m_end.strftime("%Y-%m-%d"),
+            account_address=spec.address,
+            doc_title=f"{spec.name} — Account Statement "
+                      f"({m_start.strftime('%B %Y')})",
+        ))
+        balance = closing
+
+    # Super statement
+    res.super_stmt = generate_super_pdf(
+        member_name=spec.name,
+        fund_key=spec.fund_key,
+        member_number=spec.member_number,
+        member_address=spec.address,
+        opening_balance=spec.super_opening,
+        period_start=start, period_end=end,
+        contributions=_make_contributions(spec, start, end),
+        doc_title=f"{spec.name} — Superannuation Statement",
+    )
+
+    # Credit report
+    res.credit_report = generate_credit_report_pdf(
+        subject_name=spec.name,
+        bureau_key=spec.bureau_key,
+        score=spec.credit_score,
+        date_of_birth=spec.dob,
+        address=spec.address,
+        source_id="%s %s" % (spec.id_type.capitalize(), spec.id_number),
+        # Enquiries spread over the past ~6 months, named real lenders,
+        # realistic enquiry types (no employer "income verification").
+        enquiries=[
+            {"date": (datetime.strptime(start, "%Y-%m-%d")
+                      - timedelta(days=12)).strftime("%Y-%m-%d"),
+             "lender": "National Australia Bank",
+             "amount": 10_000, "type": "Credit card application"},
+            {"date": (datetime.strptime(start, "%Y-%m-%d")
+                      - timedelta(days=74)).strftime("%Y-%m-%d"),
+             "lender": "Latitude Financial Services",
+             "amount": 15_000, "type": "Personal loan application"},
+            {"date": (datetime.strptime(start, "%Y-%m-%d")
+                      - timedelta(days=141)).strftime("%Y-%m-%d"),
+             "lender": "Telstra Corporation",
+             "amount": 0, "type": "Service enquiry"},
+        ],
+        accounts=[
+            {"type": "Credit Card", "lender": "National Australia Bank",
+             "limit": 10_000, "balance": 1_200, "status": "Current",
+             "opened": (datetime.strptime(start, "%Y-%m-%d")
+                        - timedelta(days=430)).strftime("%Y-%m-%d")},
+            {"type": "Personal Loan", "lender": "Latitude Financial Services",
+             "limit": 15_000, "balance": 6_400, "status": "Current",
+             "opened": (datetime.strptime(start, "%Y-%m-%d")
+                        - timedelta(days=190)).strftime("%Y-%m-%d")},
+        ],
+        # M-13: six past monthly repayments on the NAB card, all paid on time
+        repayments=[{"date": (datetime.strptime(start, "%Y-%m-%d")
+                              - timedelta(days=30 * k)).strftime("%Y-%m-%d"),
+                     "lender": "National Australia Bank",
+                     "amount": round(120 + 25 * (k % 3), 2),
+                     "status": "Paid on time"}
+                    for k in range(1, 7)],
+        doc_title=f"{spec.name} — Credit Report",
+    )
+    return res

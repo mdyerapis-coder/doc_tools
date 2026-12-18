@@ -1,0 +1,619 @@
+import base64
+import hmac
+import json
+import os
+import re
+import sys
+import pathlib
+
+# Ensure the backend directory is first on sys.path so our local modules
+# are found before any same-named files in parent directories.
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+import io
+import pandas as pd
+
+from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response, FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from typing import List
+
+from spend_router import router as spend_router
+from payslip_generator import (
+    PayslipData, EarningItem, DeductionItem,
+    generate_payslip_bytes,
+)
+from pipeline import PersonaSpec, run_pipeline
+
+app = FastAPI(title="Payslip Generator API")
+
+import re
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"http://localhost:\d+",
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# --- Basic auth gate (env-driven; constant-time compare) ---
+_DOC_TOOLS_USER = os.environ.get("DOC_TOOLS_USER", "admin")
+_DOC_TOOLS_PASSWORD = os.environ.get("DOC_TOOLS_PASSWORD", "change-me")
+
+
+@app.middleware("http")
+async def basic_auth_gate(request, call_next):
+    auth = request.headers.get("authorization", "")
+    if auth.startswith("Basic "):
+        try:
+            user, _, password = base64.b64decode(auth[6:]).decode("utf-8").partition(":")
+        except Exception:
+            user = password = ""
+        if hmac.compare_digest(user, _DOC_TOOLS_USER) and hmac.compare_digest(
+            password, _DOC_TOOLS_PASSWORD
+        ):
+            return await call_next(request)
+    return Response(
+        status_code=401,
+        content="Authentication required",
+        media_type="text/plain",
+        headers={"WWW-Authenticate": 'Basic realm="doc_tools"'},
+    )
+
+app.include_router(spend_router)
+
+_SCRIPT_DIR    = os.path.dirname(os.path.abspath(__file__))
+_DATA_DIR      = os.environ.get("BOOTH_DATA_DIR")  # set by production launcher
+
+COMPANY_FILE   = (
+    os.path.join(_DATA_DIR, "company.json")
+    if _DATA_DIR
+    else os.path.join(_SCRIPT_DIR, "..", "..", "company.json")
+)
+SETTINGS_FILE  = (
+    os.path.join(_DATA_DIR, "settings.json")
+    if _DATA_DIR
+    else os.path.join(_SCRIPT_DIR, "..", "..", "settings.json")
+)
+
+# First-run seed: when running a packaged build (BOOTH_DATA_DIR set), if the
+# data dir has no settings.json yet but the app ships a default one next to the
+# backend (e.g. with a pre-filled API key), copy it so the app works out of the
+# box. User edits in the data dir always win on subsequent runs.
+_SEED_SETTINGS = os.path.join(_SCRIPT_DIR, "settings.json")
+if _DATA_DIR and not os.path.exists(SETTINGS_FILE) and os.path.exists(_SEED_SETTINGS):
+    try:
+        os.makedirs(_DATA_DIR, exist_ok=True)
+        with open(_SEED_SETTINGS) as _src, open(SETTINGS_FILE, "w") as _dst:
+            _dst.write(_src.read())
+    except OSError:
+        pass
+
+# Documents are always stored in the user's config dir — never shipped with the app
+_DOCS_DIR: pathlib.Path = (
+    pathlib.Path(_DATA_DIR) if _DATA_DIR
+    else pathlib.Path.home() / ".config" / "booth-tools"
+) / "documents"
+
+
+# ── Pydantic models ───────────────────────────────────────────────────────────
+class EarningModel(BaseModel):
+    description: str
+    hours:      float = 0.0
+    rate:       float = 0.0
+    amount:     float = 0.0
+    ytd_amount: float = 0.0
+
+
+class DeductionModel(BaseModel):
+    description: str
+    amount:     float
+    ytd_amount: float = 0.0
+
+
+class CompanyModel(BaseModel):
+    name: str
+    abn:  str
+    addr: str
+
+class SettingsModel(BaseModel):
+    google_api_key: str = ""
+
+
+class PayslipRequest(BaseModel):
+    company:          CompanyModel
+    employee_name:    str
+    employee_id:      str
+    position:         str
+    department:       str
+    tax_file_number:  str
+    pay_period_start: str
+    pay_period_end:   str
+    payment_date:     str
+    pay_frequency:    str
+    earnings:               List[EarningModel]
+    deductions:             List[DeductionModel]
+    employer_contributions: List[DeductionModel] = []
+    bank_name:              str
+    account_name:     str
+    bsb:              str
+    account_number:   str
+    template:         str = "standard"
+    theme:            str = "navy"
+
+
+# ── Routes ────────────────────────────────────────────────────────────────────
+@app.get("/api/company")
+def get_company():
+    if os.path.exists(COMPANY_FILE):
+        with open(COMPANY_FILE) as f:
+            return json.load(f)
+    return {"name": "", "abn": "", "addr": ""}
+
+
+@app.put("/api/company")
+def save_company(body: CompanyModel):
+    with open(COMPANY_FILE, "w") as f:
+        json.dump(body.dict(), f, indent=2)
+    return {"ok": True}
+
+
+@app.get("/api/settings")
+def get_settings():
+    if os.path.exists(SETTINGS_FILE):
+        with open(SETTINGS_FILE) as f:
+            data = json.load(f)
+        key = data.get("google_api_key", "")
+        return {
+            "google_api_key": key,
+            "has_api_key":    bool(key and key not in ("", "YOUR_API_KEY_HERE")),
+        }
+    return {"google_api_key": "", "has_api_key": False}
+
+
+@app.put("/api/settings")
+def save_settings(body: SettingsModel):
+    existing = {}
+    if os.path.exists(SETTINGS_FILE):
+        with open(SETTINGS_FILE) as f:
+            existing = json.load(f)
+    existing["google_api_key"] = body.google_api_key
+    with open(SETTINGS_FILE, "w") as f:
+        json.dump(existing, f, indent=2)
+    return {"ok": True}
+
+
+@app.post("/api/payslip")
+def generate(req: PayslipRequest):
+    if not req.earnings:
+        raise HTTPException(400, "At least one earning item is required")
+
+    data = PayslipData(
+        company_name=req.company.name,
+        company_abn=req.company.abn,
+        company_addr=req.company.addr,
+        employee_name=req.employee_name,
+        employee_id=req.employee_id,
+        position=req.position,
+        department=req.department,
+        tax_file_number=req.tax_file_number,
+        pay_period_start=req.pay_period_start,
+        pay_period_end=req.pay_period_end,
+        payment_date=req.payment_date,
+        pay_frequency=req.pay_frequency,
+        earnings=[EarningItem(**e.dict()) for e in req.earnings],
+        deductions=[DeductionItem(**d.dict()) for d in req.deductions],
+        employer_contributions=[DeductionItem(**ec.dict()) for ec in req.employer_contributions],
+        bank_name=req.bank_name,
+        account_name=req.account_name,
+        bsb=req.bsb,
+        account_number=req.account_number,
+    )
+
+    pdf_bytes = generate_payslip_bytes(data, template=req.template, theme_name=req.theme)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="payslip.pdf"'},
+    )
+
+
+# ── Document library ──────────────────────────────────────────────────────────
+_DOC_TYPES = {
+    "payslip":   ["payslip", "pay_slip", "payroll", "wage", "salary", "earnings"],
+    "statement": ["statement", "bank", "anz", "westpac", "cba", "nab",
+                  "commbank", "bendigo", "suncorp", "ing", "macquarie"],
+}
+
+def _classify_doc(name: str) -> str:
+    nl = name.lower()
+    for doc_type, keywords in _DOC_TYPES.items():
+        if any(k in nl for k in keywords):
+            return doc_type
+    return "document"
+
+def _safe_doc_path(filename: str) -> pathlib.Path:
+    """Return a resolved path inside _DOCS_DIR, raising 400 on traversal attempts."""
+    safe_name = re.sub(r"[^\w\s\-\.]", "_", os.path.basename(filename)).lstrip(".") or "document"
+    resolved  = (_DOCS_DIR / safe_name).resolve()
+    if not str(resolved).startswith(str(_DOCS_DIR.resolve())):
+        raise HTTPException(400, "Invalid filename")
+    return resolved
+
+@app.get("/api/documents")
+def list_documents():
+    _DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    docs = []
+    for f in sorted(_DOCS_DIR.iterdir()):
+        if f.is_file():
+            stat = f.stat()
+            docs.append({
+                "name":     f.name,
+                "size":     stat.st_size,
+                "modified": stat.st_mtime,
+                "type":     _classify_doc(f.name),
+                "ext":      f.suffix.lower().lstrip("."),
+            })
+    return {"documents": docs}
+
+@app.post("/api/documents")
+async def upload_document(file: UploadFile = File(...)):
+    if (file.size or 0) > 50 * 1024 * 1024:
+        raise HTTPException(413, "File exceeds 50 MB limit")
+    _DOCS_DIR.mkdir(parents=True, exist_ok=True)
+
+    base = re.sub(r"[^\w\s\-\.]", "_", os.path.basename(file.filename or "document")).lstrip(".")
+    dest = (_DOCS_DIR / base).resolve()
+    # Deduplicate
+    if dest.exists():
+        stem, suffix = pathlib.Path(base).stem, pathlib.Path(base).suffix
+        i = 1
+        while (_DOCS_DIR / f"{stem}_{i}{suffix}").exists():
+            i += 1
+        dest = (_DOCS_DIR / f"{stem}_{i}{suffix}").resolve()
+
+    content = await file.read()
+    dest.write_bytes(content)
+    return {"name": dest.name, "size": len(content), "type": _classify_doc(dest.name)}
+
+@app.get("/api/documents/{filename}")
+def serve_document(filename: str):
+    path = _safe_doc_path(filename)
+    if not path.exists():
+        raise HTTPException(404, "Document not found")
+    return FileResponse(str(path), filename=filename)
+
+@app.delete("/api/documents/{filename}")
+def delete_document(filename: str):
+    path = _safe_doc_path(filename)
+    if not path.exists():
+        raise HTTPException(404, "Document not found")
+    path.unlink()
+    return {"ok": True}
+
+
+# ── Transaction import ────────────────────────────────────────────────────────
+_IMPORT_CATEGORY_KEYWORDS: dict[str, list[str]] = {
+    # ── Groceries ──
+    "supermarket":       ["woolworths", "coles", "aldi", "iga", "costco", "foodworks",
+                          "spudshed", "harris farm", "drakes", "ritchies", "spar",
+                          "foodland", "metcash"],
+    # ── Café & coffee ──
+    "cafe":              ["coffee", "cafe", "starbucks", "gloria jean", "hudsons",
+                          "muffin break", "the grounds", "espresso", "barista", "roasters"],
+    # ── Dining ──
+    "restaurant":        ["restaurant", "bistro", "grill", "mcdonalds", "mcdonald",
+                          "kfc", "hungry jacks", "nandos", "pizza", "dominos",
+                          "subway", "oporto", "guzman", "taco", "yum cha", "sushi",
+                          "thai", "indian", "italian", "chinese", "japanese"],
+    # ── Takeaway / delivery ──
+    "meal_takeaway":     ["uber eats", "deliveroo", "doordash", "menulog", "takeaway",
+                          "menulog", "hey you", "just eat"],
+    # ── Alcohol & nightlife ──
+    "bar":               ["pub ", "hotel", "tavern", " bar ", "bottle shop",
+                          "liquorland", "bws", "dan murphy", "first choice", "vintage"],
+    # ── Pharmacy ──
+    "pharmacy":          ["chemist", "pharmacy", "priceline", "terry white",
+                          "amcal", "guardian", "chemist warehouse", "blooms"],
+    # ── Convenience / petrol ──
+    "convenience_store": ["7-eleven", "7eleven", "on the run", "night owl"],
+    # ── Petrol / fuel ──
+    "transport":         ["ampol", "bp petrol", "shell petrol", "caltex", "puma energy",
+                          "united petroleum", "metro petroleum", "liberty oil",
+                          "uber trip", "didi", "ola ", "13cabs", "silver top",
+                          "linkt", "e-toll", "eastlink", "citylink", "opal",
+                          "myki", "translink", "go card", "metro trains", "transperth"],
+    # ── Bakery ──
+    "bakery":            ["bakery", "bakers delight", "bread top", "brumby", "breadtop"],
+    # ── Streaming & subscriptions ──
+    "streaming":         ["netflix", "spotify", "stan.com", "disney", "apple tv",
+                          "youtube premium", "amazon prime", "binge", "paramount",
+                          "foxtel", "kayo sports", "shudder", "hayu", "britbox"],
+    # ── Utilities ──
+    "utilities":         ["agl ", "origin energy", "red energy", "energyaustralia",
+                          "alinta energy", "powershop", "simply energy",
+                          "sydney water", "yarra valley water", "water corp",
+                          "jemena", "ausnet", "ausnetservices",
+                          "telstra", "optus", "vodafone", "tpg ", "aussie broadband",
+                          "belong ", "catch connect", "amaysim", "kogan mobile",
+                          "internode", "iinet", "dodo ", "superloop"],
+    # ── Insurance ──
+    "insurance":         ["nrma insur", "aami ", "racv ", "racq ", "rac insur",
+                          "budget direct", "allianz", "comminsure", "suncorp insur",
+                          "medibank", "bupa ", "hcf ", "nib ", "ahm health",
+                          "teachers health", "defense health", "qantas assure",
+                          "cgu ", "youi ", "real insurance"],
+    # ── Income ──
+    "salary":            ["payroll", "salary", "wages", "pay credit", "employer pay",
+                          "direct credit", "net pay", "payment - thank you"],
+    "freelance":         ["freelance", "invoice", "consulting fee", "abn payment"],
+    "investments":       ["dividend", "interest credit", "investment", "etf", "shares",
+                          "vanguard", "commsec", "selfwealth", "stake ", "pearler"],
+    "rental":            ["rent ", "rental income", "property income", "airbnb"],
+    "other_income":      ["refund", "cashback", "rebate", "transfer in", "centrelink",
+                          "ato refund", "tax return", "family payment"],
+}
+
+def _infer_category(description: str, is_income: bool) -> str:
+    dl = description.lower()
+    for cat, kws in _IMPORT_CATEGORY_KEYWORDS.items():
+        if any(kw in dl for kw in kws):
+            return cat
+    return "other_income" if is_income else "other"
+
+def _parse_df_to_transactions(df: pd.DataFrame) -> list[dict]:
+    """Auto-detect columns in a DataFrame and return normalised transaction dicts."""
+    col_map = {c.lower().strip().replace(" ", "_"): c for c in df.columns}
+    cl      = list(col_map.keys())
+
+    def _find(*needles):
+        for needle in needles:
+            for k in cl:
+                if needle in k:
+                    return col_map[k]
+        return None
+
+    date_col   = _find("date", "posted", "transaction_date", "when")
+    desc_col   = _find("desc", "narr", "detail", "merchant", "payee",
+                       "particulars", "transaction", "reference", "memo")
+    amount_col = _find("amount_(aud)", "amount_(nzd)", "amount_(usd)",
+                       "amount_(gbp)", "amount_(cad)", "amount")
+    debit_col  = _find("debit", "withdrawal", "payment", "spent")
+    credit_col = _find("credit", "deposit", "received")
+
+    if not date_col or not desc_col:
+        raise HTTPException(
+            422,
+            f"Could not detect Date/Description columns. Found: {list(df.columns)}"
+        )
+
+    txns: list[dict] = []
+    for _, row in df.iterrows():
+        # ── Date ──
+        raw_date = row.get(date_col)
+        if pd.isna(raw_date) or str(raw_date).strip() == "":
+            continue
+        try:
+            date_str = pd.to_datetime(str(raw_date), dayfirst=True).strftime("%Y-%m-%d")
+        except Exception:
+            continue
+
+        # ── Amount ──
+        amount:    float | None = None
+        is_income: bool         = False
+
+        if amount_col:
+            raw = str(row.get(amount_col, "")).replace("$", "").replace(",", "").strip()
+            try:
+                val = float(raw)
+                is_income = val > 0
+                amount    = abs(val)
+            except ValueError:
+                pass
+
+        if amount is None and (debit_col or credit_col):
+            def _to_f(c):
+                if not c:
+                    return 0.0
+                try:
+                    return abs(float(str(row.get(c, 0) or 0)
+                                    .replace("$", "").replace(",", "").strip()))
+                except ValueError:
+                    return 0.0
+            debit  = _to_f(debit_col)
+            credit = _to_f(credit_col)
+            if credit > 0:
+                amount, is_income = credit, True
+            elif debit > 0:
+                amount, is_income = debit, False
+
+        if not amount:
+            continue
+
+        name = str(row.get(desc_col, "Unknown")).strip() or "Unknown"
+        txns.append({
+            "date":     date_str,
+            "name":     name,
+            "category": _infer_category(name, is_income),
+            "type":     "income" if is_income else "expense",
+            "amount":   round(amount, 2),
+            "source":   "imported",
+        })
+
+    return sorted(txns, key=lambda t: t["date"])
+
+
+@app.post("/api/import-transactions")
+async def import_transactions(file: UploadFile = File(...)):
+    content  = await file.read()
+    filename = (file.filename or "").lower()
+
+    # 10 MB guard
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(413, "File exceeds 10 MB limit")
+
+    try:
+        if filename.endswith(".csv"):
+            df   = pd.read_csv(io.BytesIO(content), dtype=str)
+            txns = _parse_df_to_transactions(df)
+
+        elif filename.endswith((".xlsx", ".xls")):
+            df   = pd.read_excel(io.BytesIO(content), dtype=str)
+            txns = _parse_df_to_transactions(df)
+
+        elif filename.endswith(".pdf"):
+            try:
+                import pdfplumber
+            except ImportError:
+                raise HTTPException(422, "PDF import requires pdfplumber (run: pip install pdfplumber)")
+            all_rows: list[list] = []
+            with pdfplumber.open(io.BytesIO(content)) as pdf:
+                for page in pdf.pages:
+                    for tbl in (page.extract_tables() or []):
+                        all_rows.extend(tbl)
+            if len(all_rows) < 2:
+                raise HTTPException(422, "No tables found in PDF — try exporting as CSV instead")
+            header = [str(h or f"col{i}") for i, h in enumerate(all_rows[0])]
+            df     = pd.DataFrame(all_rows[1:], columns=header, dtype=object)
+            txns   = _parse_df_to_transactions(df)
+
+        elif filename.endswith(".docx"):
+            try:
+                import docx as _docx
+            except ImportError:
+                raise HTTPException(422, "DOCX import requires python-docx (run: pip install python-docx)")
+            doc      = _docx.Document(io.BytesIO(content))
+            all_rows = []
+            for tbl in doc.tables:
+                for row in tbl.rows:
+                    all_rows.append([c.text.strip() for c in row.cells])
+            if len(all_rows) < 2:
+                raise HTTPException(422, "No tables found in DOCX — try saving as CSV instead")
+            df   = pd.DataFrame(all_rows[1:], columns=all_rows[0], dtype=object)
+            txns = _parse_df_to_transactions(df)
+
+        else:
+            raise HTTPException(400, f"Unsupported format '{file.filename}'. Use CSV, XLSX, PDF or DOCX.")
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, f"Parse error: {exc}")
+
+    if not txns:
+        raise HTTPException(422, "No transactions found — check the file has Date, Description and Amount columns")
+
+    return {"transactions": txns, "count": len(txns)}
+
+
+# ── Statement export ──────────────────────────────────────────────────────────
+class ExportStatementRequest(BaseModel):
+    transactions:    list[dict]
+    bank:            str   = "generic"
+    account_name:    str   = ""
+    bsb:             str   = ""
+    account_number:  str   = ""
+    opening_balance: float = 0.0
+    period_start:    str   = ""
+    period_end:      str   = ""
+
+@app.post("/api/export-statement")
+def export_statement(req: ExportStatementRequest):
+    from statement_exporter import generate_statement_pdf
+    try:
+        pdf_bytes = generate_statement_pdf(
+            transactions    = req.transactions,
+            bank_key        = req.bank,
+            account_name    = req.account_name,
+            bsb             = req.bsb,
+            account_number  = req.account_number,
+            opening_balance = req.opening_balance,
+            period_start    = req.period_start,
+            period_end      = req.period_end,
+        )
+    except Exception as exc:
+        raise HTTPException(500, f"PDF generation failed: {exc}")
+
+    safe_bank = re.sub(r"[^\w\-]", "", req.bank) or "statement"
+    return Response(
+        content     = pdf_bytes,
+        media_type  = "application/pdf",
+        headers     = {"Content-Disposition": f'attachment; filename="statement-{safe_bank}.pdf"'},
+    )
+
+
+# ── Pipeline: one persona -> consistent document bundle ───────────────────────
+class PipelineRequest(BaseModel):
+    name:              str
+    id_type:           str = "passport"
+    id_number:         str = ""
+    dob:               str = ""
+    address:           str = ""
+    employer:          str = ""
+    employer_abn:      str = ""
+    position:          str = ""
+    department:        str = ""
+    employment_type:   str = "Full-time"
+    award:             str = ""
+    salary_per_period: float = 0.0
+    pay_frequency:     str = "fortnightly"
+    pay_periods:       int = 3
+    overtime_hours:    float = 0.0
+    overtime_rate:     float = 0.0
+    allowances:        list = []
+    statements:        int = 3
+    employee_contribution: float = 0.0
+    bank_key:          str = "generic"
+    bsb:               str = ""
+    account_number:    str = ""
+    opening_balance:   float = 1_500.0
+    fund_key:          str = "australiansuper"
+    member_number:     str = ""
+    super_opening:     float = 25_000.0
+    bureau_key:        str = "equifax"
+    credit_score:      int = 750
+
+
+@app.post("/api/pipeline")
+def pipeline(req: PipelineRequest):
+    spec = PersonaSpec(
+        name=req.name, id_type=req.id_type, id_number=req.id_number,
+        dob=req.dob, address=req.address,
+        employer=req.employer, employer_abn=req.employer_abn,
+        position=req.position, department=req.department,
+        employment_type=req.employment_type, award=req.award,
+        salary_per_period=req.salary_per_period,
+        pay_frequency=req.pay_frequency, pay_periods=req.pay_periods,
+        overtime_hours=req.overtime_hours, overtime_rate=req.overtime_rate,
+        allowances=req.allowances, statements=req.statements,
+        employee_contribution=req.employee_contribution,
+        bank_key=req.bank_key, bsb=req.bsb, account_number=req.account_number,
+        opening_balance=req.opening_balance,
+        fund_key=req.fund_key, member_number=req.member_number,
+        super_opening=req.super_opening,
+        bureau_key=req.bureau_key, credit_score=req.credit_score,
+    )
+    errs = spec.validate()
+    if errs:
+        raise HTTPException(422, "; ".join(errs))
+    try:
+        result = run_pipeline(spec)
+    except Exception as exc:
+        raise HTTPException(500, f"Pipeline generation failed: {exc}")
+    slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
+    return Response(
+        content=result.as_zip(),
+        media_type="application/zip",
+        headers={"Content-Disposition":
+                 f'attachment; filename="{slug}-bundle.zip"'},
+    )
+
+
+# ── Static frontend (production only) ─────────────────────────────────────────
+# In dev mode the Vite dev server handles the frontend; this only activates
+# when a pre-built dist/ directory exists alongside the backend.
+_DIST_DIR = os.path.join(_SCRIPT_DIR, "..", "frontend", "dist")
+if os.path.isdir(_DIST_DIR):
+    app.mount("/", StaticFiles(directory=_DIST_DIR, html=True), name="static")

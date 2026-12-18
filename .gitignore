@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.spend_cache/
+.DS_Store
+.~lock.*
+.pytest_cache/
+assets/
+profiles.json
+*.log

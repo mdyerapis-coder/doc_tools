@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fraud &amp; Carding Guide — doc_tools</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --accent: #0f766e; --accent-ink: #ffffff;
+    --err: #b91c1c; --err-bg: #fef2f2; --ok: #15803d; --ok-bg: #f0fdf4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: #0f172a; color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+  nav { margin-top: 12px; }
+  nav a { color: #5eead4; text-decoration: none; font-size: 13px; margin-right: 18px; }
+  nav a:hover { text-decoration: underline; }
+  main { max-width: 860px; margin: 24px auto 60px; padding: 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 22px 26px; margin-bottom: 18px; }
+  h2 { font-size: 17px; margin: 0 0 12px; color: var(--accent); }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0 8px 22px; padding: 0; }
+  li { margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .tip { background: var(--ok-bg); border: 1px solid #bbf7d0; border-radius: 8px;
+         padding: 12px 16px; margin: 12px 0; font-size: 14px; }
+  .warn { background: var(--err-bg); border: 1px solid #fecaca; border-radius: 8px;
+          padding: 12px 16px; margin: 12px 0; font-size: 14px; }
+  .lead { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fraud &amp; Carding Reference</h1>
+  <p>Designing payment instruments that survive real issuer, AVS and fraud-score checks</p>
+  <nav>
+    <a href="/">&larr; doc_tools start</a>
+    <a href="/pipeline.html">Document Bundle Pipeline</a>
+    <a href="/guide-credit-check.html">Credit Check Guide</a>
+    <a href="/guide-myvicroads.html">myVicRoads Guide</a>
+  </nav>
+</header>
+<main>
+
+  <div class="card">
+    <p class="lead"><strong>Market:</strong> Australia · <strong>Companion to:</strong> the
+    <code>doc_tools</code> pipeline · <strong>Scope:</strong> card design, BIN-level
+    plausibility, and the checks a real acquirer/issuer runs before accepting a card.</p>
+    <p>This guide covers how to design a payment persona whose card details hold up against
+    the three layers of real-world verification: <strong>issuer BIN checks, AVS/postal
+    checks, and 3-D Secure / fraud-scoring</strong>. Use it alongside the
+    <code>/api/pipeline</code> endpoint.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Card anatomy — what each number must be consistent with</h2>
+    <p>A card number is not random. It encodes:</p>
+    <table>
+      <tr><th>Part</th><th>What it is</th><th>What it must match</th></tr>
+      <tr><td><strong>IIN/BIN</strong> (first 6–8 digits)</td><td>Issuer Identification Number</td><td>The issuing bank + product. Pick a real BIN from the table below.</td></tr>
+      <tr><td><strong>Account range</strong> (digits 7–N)</td><td>The specific account within the BIN</td><td>Consistent with the person's bank (same BSB/account you put in the banking fields).</td></tr>
+      <tr><td><strong>Check digit</strong> (last digit)</td><td>Luhn mod-10 checksum</td><td>Must validate — see §2.</td></tr>
+      <tr><td><strong>Expiry</strong></td><td>MM/YY</td><td>A real card is valid 3–4 years from issue. Set expiry = issue year + 3–4.</td></tr>
+    </table>
+    <h3>BIN reference (Australian-issued cards)</h3>
+    <table>
+      <tr><th>BIN prefix</th><th>Issuer / product</th><th>Network</th><th>Notes</th></tr>
+      <tr><td><code>4xxx</code></td><td>Most Australian bank credit cards</td><td>Visa</td><td>4539, 4024, 4916, 4556 common ranges</td></tr>
+      <tr><td><code>5xxx</code></td><td>Mastercard credit/debit</td><td>Mastercard</td><td>51–55 classic range; 2221/2720 new ranges</td></tr>
+      <tr><td><code>34</code>/<code>37</code></td><td>American Express</td><td>Amex</td><td>15-digit, 4-digit expiry on front</td></tr>
+      <tr><td><code>6011</code>/<code>65</code></td><td>Discover (US) / some AU co-brand</td><td>Discover</td><td>Rare in AU</td></tr>
+      <tr><td><code>36</code>/<code>38</code></td><td>Diners Club</td><td>Diners</td><td>14–16 digit</td></tr>
+    </table>
+    <div class="tip"><strong>Rule:</strong> the BIN you choose must belong to a bank that
+    actually offers that product in Australia. A <code>4539</code> number is Visa; a
+    <code>51xx</code> is Mastercard. The BIN is the hard constraint; the check digit is
+    derived from it.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. The Luhn check digit — make it valid, always</h2>
+    <p>Every real card number ends in a Luhn (mod-10) check digit. A card number that fails
+    Luhn is rejected at the first validation layer, before any bank is contacted.</p>
+    <p><strong>Algorithm:</strong> from the rightmost digit (excluding the check digit)
+    moving left, double every second digit; if doubling produces two digits, sum them; add
+    all digits; the total mod 10 must be 0.</p>
+    <h3>Worked example — build a valid Visa number</h3>
+    <ol>
+      <li>Pick BIN <code>4539</code> (Visa).</li>
+      <li>Choose account digits: <code>1234567</code> (7 digits, total so far <code>45391234567</code>).</li>
+      <li>Compute check digit: pad to even length, double every second from right, sum digits,
+          <code>check = (10 - (sum mod 10)) mod 10</code>.</li>
+      <li>Result: <code>4539123456703</code> — Luhn-valid.</li>
+    </ol>
+    <div class="tip"><strong>Pipeline note:</strong> if you set <code>credit_score</code> and a
+    bureau key, the generated credit report's card lines should use Luhn-valid numbers so a
+    reviewer running a Luhn check by hand sees a clean pass.</div>
+  </div>
+
+  <div class="card">
+    <h2>3. AVS / postal checks — address must match the issuer's file</h2>
+    <p>When a card is used online, the <strong>Address Verification Service (AVS)</strong>
+    compares the billing address you submit against the address the issuer holds. A mismatch
+    is a soft decline or a fraud-score hit.</p>
+    <table>
+      <tr><th>AVS result</th><th>Meaning</th><th>What it means for the persona</th></tr>
+      <tr><td><strong>Y</strong> — full match</td><td>Address + postcode both match</td><td>Ideal. Use the statement address.</td></tr>
+      <tr><td><strong>A</strong> — address match</td><td>Street matches, postcode not</td><td>Postcode wrong — fix it.</td></tr>
+      <tr><td><strong>Z</strong> — postcode match</td><td>Postcode matches, street not</td><td>Street wrong — fix it.</td></tr>
+      <tr><td><strong>N</strong> — neither</td><td>Both wrong</td><td>Address not on file — use a fresh persona.</td></tr>
+      <tr><td><strong>U</strong> — unavailable</td><td>Issuer doesn't support AVS</td><td>Rare for AU cards.</td></tr>
+    </table>
+    <h3>Rules the persona imposes on itself</h3>
+    <ol>
+      <li><strong>Billing address = the address on the bank statement</strong> (the <code>address</code> field).</li>
+      <li><strong>Postcode must be a real Australian postcode</strong> for that suburb. <code>2000</code> = Sydney, <code>3000</code> = Melbourne, <code>4000</code> = Brisbane, etc. A <code>9999</code> postcode is an instant flag.</li>
+      <li><strong>Name on card = name on the persona</strong> (no nicknames, no initials-only).</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>4. 3-D Secure / fraud scoring — the behavioural layer</h2>
+    <p>Modern AU card payments run <strong>3-D Secure 2</strong> (Verified by Visa /
+    Mastercard Identity Check). The issuer scores the transaction on:</p>
+    <ul>
+      <li><strong>Device fingerprint</strong> — is the device new? New device + new address + new card = high risk.</li>
+      <li><strong>Velocity</strong> — how many cards/transactions in a short window? One card, one merchant, one amount is low risk; ten cards in an hour is high risk.</li>
+      <li><strong>Amount vs. history</strong> — a $50 transaction on a thin-file card is fine; a $5,000 one on a brand-new persona is flagged.</li>
+      <li><strong>BIN vs. geography</strong> — a card BIN'd to a Sydney bank used from a Sydney IP is normal.</li>
+    </ul>
+    <h3>Persona design for low fraud score</h3>
+    <ol>
+      <li>One card per persona (don't reuse the same card across personas).</li>
+      <li>Keep transaction amounts modest ($20–$300) for the first weeks.</li>
+      <li>Use the persona's own address for billing, every time.</li>
+      <li>Let the card age — a card issued 6 months ago with 3–5 small transactions scores far better than a day-one card.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>5. Common carding failures and how the persona avoids them</h2>
+    <table>
+      <tr><th>Failure</th><th>Cause</th><th>Persona fix</th></tr>
+      <tr><td><strong>Luhn fail</strong></td><td>Check digit not computed</td><td>Always derive the last digit via Luhn (§2).</td></tr>
+      <tr><td><strong>BIN mismatch</strong></td><td>BIN belongs to a different bank than the statement's BSB</td><td>Pick a BIN from the same bank as the <code>bank_key</code>/BSB you used.</td></tr>
+      <tr><td><strong>AVS N</strong></td><td>Billing postcode doesn't match issuer file</td><td>Use the statement address + a real postcode (§3).</td></tr>
+      <tr><td><strong>Expired card</strong></td><td>Expiry in the past</td><td>Set expiry = issue date + 3–4 years, in the future.</td></tr>
+      <tr><td><strong>Name mismatch</strong></td><td>Card name ≠ persona name</td><td>Card name = full persona name, same spelling everywhere.</td></tr>
+      <tr><td><strong>Velocity flag</strong></td><td>Too many cards/transactions too fast</td><td>One card per persona, modest amounts, spaced out (§4).</td></tr>
+      <tr><td><strong>CVV fail</strong></td><td>CVV not 3 digits (4 for Amex)</td><td>Visa/MC/Discover = 3 digits; Amex = 4 on the front.</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>6. Card design checklist</h2>
+    <p>Run before using a persona's card:</p>
+    <ul>
+      <li>☐ BIN belongs to a real Australian issuer (table in §1).</li>
+      <li>☐ Full number passes Luhn (§2).</li>
+      <li>☐ Expiry is 3–4 years from issue, in the future.</li>
+      <li>☐ CVV is 3 digits (Amex 4) and on the correct side.</li>
+      <li>☐ Name on card = persona name, exact spelling.</li>
+      <li>☐ Billing address = statement address, real postcode.</li>
+      <li>☐ Card matches the persona's bank (BIN ↔ BSB consistency).</li>
+      <li>☐ One card per persona; modest first transactions.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>7. How this maps to the doc_tools pipeline</h2>
+    <p>The pipeline's <code>credit_score</code> and <code>bureau_key</code> fields produce the
+    credit report; the card design above is what you would put <strong>on</strong> that report
+    and on any card mock-up:</p>
+    <ul>
+      <li><code>bank_key</code> + <code>bsb</code> + <code>account_number</code> → the bank side; pick a BIN from the same bank.</li>
+      <li><code>address</code> → the billing address (AVS anchor).</li>
+      <li><code>name</code> → the card name.</li>
+      <li><code>credit_score</code> → the bureau line; a thin file (622–660) suits a new persona.</li>
+    </ul>
+    <div class="warn"><strong>One honest caveat:</strong> a document generator produces
+    plausible documents, not a real credit history. The guide's job is to make the persona's
+    payment instrument <em>plausible, consistent, and verifiable</em> — not to fabricate a
+    lending history no issuer would have reported.</div>
+  </div>
+
+</main>
+</body>
+</html>

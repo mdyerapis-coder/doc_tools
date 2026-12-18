@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="doc_tools" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="description" content="Generate consistent payslips, bank statements, super statements and credit reports from one persona — or drop your existing documents in to pre-fill the form." />
+
+<title>doc_tools — Document Generator</title>
+
+<link rel="manifest" href="/manifest.json" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" href="/favicon.ico" />
+
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --accent: #0f766e; --accent-ink: #ffffff; --accent-soft: #f0fdfa;
+    --err: #b91c1c; --err-bg: #fef2f2; --ok: #15803d; --ok-bg: #f0fdf4;
+    --dark: #0f172a; --dark-2: #1e293b; --dark-ink: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+  header { background: var(--dark); color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 13px; color: var(--dark-ink); }
+  header nav { margin-top: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+  header nav a { color: #5eead4; text-decoration: none; font-size: 13px; font-weight: 600; }
+  header nav a:hover { text-decoration: underline; }
+
+  main { max-width: 980px; margin: 24px auto 60px; padding: 0 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 22px 24px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase;
+             letter-spacing: .04em; color: var(--muted); }
+
+  .banner { border-radius: 8px; padding: 12px 16px; font-size: 14px; margin-bottom: 18px;
+            display: none; white-space: pre-line; }
+  .banner.err { display: block; background: var(--err-bg); color: var(--err);
+                border: 1px solid #fecaca; }
+  .banner.ok { display: block; background: var(--ok-bg); color: var(--ok);
+               border: 1px solid #bbf7d0; }
+
+  /* ── Start screen ── */
+  .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .entry-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+                padding: 26px 24px; cursor: pointer; text-align: left;
+                transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .entry-card:hover { border-color: var(--accent); box-shadow: 0 4px 18px rgba(15,118,110,.12);
+                      transform: translateY(-2px); }
+  .entry-card .icon { font-size: 30px; margin-bottom: 10px; }
+  .entry-card h3 { margin: 0 0 6px; font-size: 17px; }
+  .entry-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  @media (max-width: 720px) { .entry-grid { grid-template-columns: 1fr; } }
+
+  /* ── Forms ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .grid .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+                  border-radius: 7px; font-size: 14px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px;
+                              border-color: var(--accent); }
+  input.invalid { border-color: var(--err); }
+  .field-err { color: var(--err); font-size: 12px; margin-top: 3px; }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 11px 22px; font-size: 15px;
+           font-weight: 600; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  button.primary:hover { background: #115e59; }
+  button.primary:disabled { background: #94a3b8; cursor: wait; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.ghost:hover { background: var(--accent-soft); }
+  button.linkish { background: none; color: var(--accent); padding: 11px 6px; text-decoration: underline; }
+  #status { font-size: 14px; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+  pre { background: var(--dark); color: #e2e8f0; border-radius: 8px; padding: 14px;
+        font-size: 12.5px; overflow-x: auto; }
+
+  /* ── Drop screen ── */
+  .dropzone { border: 2px dashed #94a3b8; border-radius: 12px; padding: 44px 24px;
+              text-align: center; background: var(--card); cursor: pointer;
+              transition: border-color .15s, background .15s; }
+  .dropzone:hover, .dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone .big { font-size: 34px; margin-bottom: 8px; }
+  .dropzone h3 { margin: 0 0 6px; font-size: 16px; }
+  .dropzone p { margin: 0; font-size: 13px; color: var(--muted); }
+  .dropzone .btn-row { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .file-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .file-table th { text-align: left; color: var(--muted); font-size: 12px; text-transform: uppercase;
+                   letter-spacing: .04em; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .file-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px;
+           font-weight: 600; }
+  .badge.payslip  { background: #dbeafe; color: #1d4ed8; }
+  .badge.stmt     { background: #dcfce7; color: #15803d; }
+  .badge.super    { background: #fef9c3; color: #a16207; }
+  .badge.credit   { background: #fae8ff; color: #a21caf; }
+  .badge.id       { background: #ffedd5; color: #c2410c; }
+  .badge.other    { background: #f1f5f9; color: #475569; }
+  .badge.archive  { background: #e0e7ff; color: #4338ca; }
+
+  /* ── Result screen ── */
+  .result-hero { text-align: center; padding: 34px 24px; }
+  .result-hero .tick { font-size: 42px; }
+  .result-hero h2 { margin: 10px 0 4px; font-size: 20px; }
+  .result-hero p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .bundle-list { max-width: 460px; margin: 0 auto; text-align: left; }
+  .bundle-list li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .bundle-list li:last-child { border-bottom: 0; }
+
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>doc_tools</h1>
+  <p>One persona &rarr; consistent payslips, bank statement, super statement and credit report</p>
+  <nav>
+    <a href="#/start">Start</a>
+    <a href="#/id">ID details</a>
+    <a href="#/drop">Drop files</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide &rarr;</a>
+  </nav>
+</header>
+
+<main>
+  <div id="banner" class="banner"></div>
+
+  <!-- ══════════ Screen 1: Start ══════════ -->
+  <section class="screen" id="screen-start">
+    <div class="entry-grid">
+      <div class="entry-card" id="card-id" role="button" tabindex="0">
+        <div class="icon">&#128100;</div>
+        <h3>Enter ID Details</h3>
+        <p>Type a persona in &mdash; identity, employment, banking, super and credit &mdash; and generate a consistent document bundle.</p>
+      </div>
+      <div class="entry-card" id="card-drop" role="button" tabindex="0">
+        <div class="icon">&#128193;</div>
+        <h3>Drop folder / archive in</h3>
+        <p>Drop a folder, ZIP archive or loose documents. We inventory what you gave us and carry the details into the form.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>Guides &amp; references</h2>
+      <div class="grid">
+        <div><a href="/guide.html">Fraud &amp; Carding Guide &rarr;</a><br /><span style="color:var(--muted);font-size:13px">How credit checks, carding and fraud reviews work</span></div>
+        <div><a href="/pipeline.html">Classic form &rarr;</a><br /><span style="color:var(--muted);font-size:13px">The original single-page persona form, kept as a deep link</span></div>
+        <div><a href="/guide-credit-check.html">Credit check guide &rarr;</a><br /><span style="color:var(--muted);font-size:13px">Equifax / Experian explained for a complete beginner</span></div>
+        <div><a href="/guide-myvicroads.html">MyVicRoads guide &rarr;</a><br /><span style="color:var(--muted);font-size:13px">The myVicRoads app as a source-ID reference</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>What you get</h2>
+      <div class="grid">
+        <div><strong>6 payslips</strong><br /><span style="color:var(--muted);font-size:13px">Standard layout, per pay period</span></div>
+        <div><strong>Bank statement</strong><br /><span style="color:var(--muted);font-size:13px">Tailored to real merchants near the persona's postcode</span></div>
+        <div><strong>Super statement</strong><br /><span style="color:var(--muted);font-size:13px">Fund-branded, with SG contributions</span></div>
+        <div><strong>Credit report</strong><br /><span style="color:var(--muted);font-size:13px">Bureau-branded, consistent with the persona</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ Screen 2: ID Details ══════════ -->
+  <section class="screen" id="screen-id">
+    <form id="persona-form" novalidate>
+      <div class="card">
+        <h2>Identity &mdash; anchored to a valid source ID</h2>
+        <div class="grid">
+          <div class="full">
+            <label for="f-name">Full name</label>
+            <input id="f-name" name="name" placeholder="e.g. Alex Morgan" required />
+            <div class="field-err" data-for="f-name"></div>
+          </div>
+          <div>
+            <label for="f-id_type">Source ID type</label>
+            <select id="f-id_type" name="id_type">
+              <option value="passport" selected>Australian passport</option>
+              <option value="licence">Driver's licence (myVicRoads app reference)</option>
+              <option value="medicare">Medicare card</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-id_number">Source ID number <span class="hint" id="id-hint"></span></label>
+            <input id="f-id_number" name="id_number" placeholder="e.g. N4821356" />
+            <div class="field-err" data-for="f-id_number"></div>
+          </div>
+          <div>
+            <label for="f-dob">Date of birth</label>
+            <input id="f-dob" name="dob" type="date" required />
+            <div class="field-err" data-for="f-dob"></div>
+          </div>
+          <div class="full">
+            <label for="f-address">Residential address <span class="hint">(drives the tailored bank statement)</span></label>
+            <input id="f-address" name="address" placeholder="e.g. 12 Bay St, Manly NSW 2095" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Employment</h2>
+        <div class="grid">
+          <div>
+            <label for="f-employer">Employer</label>
+            <input id="f-employer" name="employer" placeholder="e.g. Coastal Logistics Pty Ltd" required />
+            <div class="field-err" data-for="f-employer"></div>
+          </div>
+          <div>
+            <label for="f-employer_abn">Employer ABN <span class="hint">(11 digits)</span></label>
+            <input id="f-employer_abn" name="employer_abn" placeholder="e.g. 45 612 446 249" required />
+            <div class="field-err" data-for="f-employer_abn"></div>
+          </div>
+          <div>
+            <label for="f-position">Position</label>
+            <input id="f-position" name="position" placeholder="e.g. Dispatch Officer" />
+          </div>
+          <div>
+            <label for="f-department">Department</label>
+            <input id="f-department" name="department" placeholder="e.g. Operations" />
+          </div>
+          <div>
+            <label for="f-employment_type">Employment type</label>
+            <select id="f-employment_type" name="employment_type">
+              <option value="Full-time">Full-time</option>
+              <option value="Part-time">Part-time</option>
+              <option value="Casual">Casual</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-award">Award / agreement <span class="hint">(optional)</span></label>
+            <input id="f-award" name="award" placeholder="e.g. General Retail Industry Award 2020" />
+          </div>
+          <div>
+            <label for="f-overtime_hours">Overtime hours <span class="hint">(per period, optional)</span></label>
+            <input id="f-overtime_hours" name="overtime_hours" type="number" step="0.5" min="0" placeholder="e.g. 8" />
+          </div>
+          <div>
+            <label for="f-overtime_rate">Overtime rate ($/hr) <span class="hint">(blank = auto 1.5&times;)</span></label>
+            <input id="f-overtime_rate" name="overtime_rate" type="number" step="0.01" min="0" placeholder="e.g. 42.50" />
+          </div>
+          <div>
+            <label for="f-allowance_name">Allowance name <span class="hint">(optional)</span></label>
+            <input id="f-allowance_name" name="allowance_name" placeholder="e.g. Tools allowance" />
+          </div>
+          <div>
+            <label for="f-allowance_amount">Allowance amount ($ per period)</label>
+            <input id="f-allowance_amount" name="allowance_amount" type="number" step="0.01" min="0" placeholder="e.g. 60.00" />
+          </div>
+          <div>
+            <label for="f-salary">Salary per period ($)</label>
+            <input id="f-salary" name="salary_per_period" type="number" step="0.01" min="0.01" placeholder="e.g. 2450.50" required />
+            <div class="field-err" data-for="f-salary"></div>
+          </div>
+          <div>
+            <label for="f-pay_frequency">Pay frequency</label>
+            <select id="f-pay_frequency" name="pay_frequency">
+              <option value="weekly">Weekly</option>
+              <option value="fortnightly" selected>Fortnightly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div class="full">
+            <label for="f-pay_periods">Payslip periods <span class="hint">(1&ndash;26)</span></label>
+            <input id="f-pay_periods" name="pay_periods" type="number" min="1" max="26" value="6" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Banking</h2>
+        <div class="grid">
+          <div>
+            <label for="f-bank_key">Bank</label>
+            <select id="f-bank_key" name="bank_key">
+              <option value="anz" selected>ANZ</option>
+              <option value="cba">Commonwealth Bank</option>
+              <option value="westpac">Westpac</option>
+              <option value="nab">NAB</option>
+              <option value="suncorp">Suncorp</option>
+              <option value="bendigo">Bendigo Bank</option>
+              <option value="ing">ING</option>
+              <option value="macquarie">Macquarie</option>
+              <option value="generic">Generic</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-bsb">BSB <span class="hint">(3 digits)</span></label>
+            <input id="f-bsb" name="bsb" placeholder="e.g. 062-000" pattern="\d{3}[-\s]?\d{3}" />
+            <div class="field-err" data-for="f-bsb"></div>
+          </div>
+          <div>
+            <label for="f-account_number">Account number</label>
+            <input id="f-account_number" name="account_number" placeholder="e.g. 4521 8890" />
+          </div>
+          <div>
+            <label for="f-opening_balance">Opening balance ($)</label>
+            <input id="f-opening_balance" name="opening_balance" type="number" step="0.01" placeholder="e.g. 3200.00" />
+          </div>
+          <div>
+            <label for="f-statements">Monthly statements <span class="hint">(1&ndash;12)</span></label>
+            <input id="f-statements" name="statements" type="number" min="1" max="12" value="3" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Superannuation &amp; Credit</h2>
+        <div class="grid">
+          <div>
+            <label for="f-fund_key">Super fund</label>
+            <select id="f-fund_key" name="fund_key">
+              <option value="australiansuper">AustralianSuper</option>
+              <option value="hostplus" selected>Hostplus</option>
+              <option value="rest">Rest</option>
+              <option value="industryfund">Industry Fund</option>
+              <option value="ausgroup">AustralianSuper Group</option>
+              <option value="care">Care Super</option>
+              <option value="generic">Generic</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-member_number">Member number</label>
+            <input id="f-member_number" name="member_number" placeholder="e.g. HP-48213" />
+          </div>
+          <div>
+            <label for="f-super_opening">Super opening balance ($)</label>
+            <input id="f-super_opening" name="super_opening" type="number" step="0.01" placeholder="e.g. 12500.00" />
+          </div>
+          <div>
+            <label for="f-employee_contribution">Salary sacrifice ($/period) <span class="hint">(optional)</span></label>
+            <input id="f-employee_contribution" name="employee_contribution" type="number" step="0.01" min="0" placeholder="e.g. 100.00" />
+          </div>
+          <div>
+            <label for="f-bureau_key">Credit bureau</label>
+            <select id="f-bureau_key" name="bureau_key">
+              <option value="equifax" selected>Equifax</option>
+              <option value="illion">Experian (illion)</option>
+              <option value="generic">Generic</option>
+            </select>
+          </div>
+          <div class="full">
+            <label for="f-credit_score">Credit score <span class="hint">(0&ndash;1200)</span></label>
+            <input id="f-credit_score" name="credit_score" type="number" min="0" max="1200" placeholder="e.g. 680" />
+            <div class="field-err" data-for="f-credit_score"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card actions">
+        <button type="submit" class="primary" id="submit-btn">Generate bundle</button>
+        <button type="button" class="ghost" id="json-btn">Preview JSON</button>
+        <button type="button" class="linkish" id="back-to-start">&larr; Back to start</button>
+        <span id="status"></span>
+        <details style="width:100%" id="json-wrap" hidden>
+          <summary>Request JSON</summary>
+          <pre id="json-pre"></pre>
+        </details>
+      </div>
+    </form>
+  </section>
+
+  <!-- ══════════ Screen 3: Drop files ══════════ -->
+  <section class="screen" id="screen-drop">
+    <div class="card">
+      <h2>Drop your documents in</h2>
+      <div class="dropzone" id="dropzone" role="button" tabindex="0">
+        <div class="big">&#128229;</div>
+        <h3>Drag &amp; drop here</h3>
+        <p>Files, a folder, or a ZIP archive &mdash; payslips, statements, IDs, anything document-shaped.</p>
+        <div class="btn-row">
+          <button type="button" class="ghost" id="pick-files-btn">Choose files</button>
+          <button type="button" class="ghost" id="pick-folder-btn">Choose folder</button>
+        </div>
+        <input type="file" id="file-input" multiple hidden />
+        <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
+      </div>
+      <div id="drop-hint" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
+    </div>
+
+    <div class="card" id="inventory-card" hidden>
+      <h2>Inventory <span id="inv-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <table class="file-table">
+        <thead><tr><th>File</th><th>Detected as</th><th>Size</th></tr></thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+      <div class="actions" style="margin-top:16px">
+        <button type="button" class="primary" id="continue-btn">Continue to ID details &rarr;</button>
+        <button type="button" class="ghost" id="drop-clear-btn">Clear</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:10px 0 0">
+        Detected types pre-fill hints only &mdash; you confirm every field on the next screen.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════ Screen 4: Result ══════════ -->
+  <section class="screen" id="screen-result">
+    <div class="card result-hero">
+      <div class="tick">&#9989;</div>
+      <h2>Bundle ready</h2>
+      <p id="result-sub">All documents generated from one persona &mdash; consistent names, dates, amounts and addresses.</p>
+      <ul class="bundle-list" id="result-list"></ul>
+      <div class="actions" style="justify-content:center;margin-top:20px">
+        <button type="button" class="primary" id="redownload-btn">Download again</button>
+        <button type="button" class="ghost" id="new-persona-btn">New persona</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── Router ──────────────────────────────────────────────────────────────
+  var SCREENS = ["start", "id", "drop", "result"];
+  var lastBundle = null;  // {blob, filename} of the most recent generation
+
+  function show(name) {
+    SCREENS.forEach(function (s) {
+      document.getElementById("screen-" + s).classList.toggle("active", s === name);
+    });
+  }
+  function route() {
+    var h = (location.hash || "#/start").replace(/^#\/?/, "") || "start";
+    if (SCREENS.indexOf(h) === -1) h = "start";
+    show(h);
+  }
+  window.addEventListener("hashchange", route);
+
+  function go(name) { location.hash = "#/" + name; }
+
+  function banner(msg, kind) {
+    var el = document.getElementById("banner");
+    el.className = "banner" + (kind ? " " + kind : "");
+    el.textContent = msg || "";
+  }
+
+  // ── Start screen ────────────────────────────────────────────────────────
+  document.getElementById("card-id").addEventListener("click", function () { go("id"); });
+  document.getElementById("card-drop").addEventListener("click", function () { go("drop"); });
+  ["card-id", "card-drop"].forEach(function (id) {
+    document.getElementById(id).addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(id === "card-id" ? "id" : "drop"); }
+    });
+  });
+
+  // ── ID Details screen ───────────────────────────────────────────────────
+  var form = document.getElementById("persona-form");
+  var submitBtn = document.getElementById("submit-btn");
+  var statusEl = document.getElementById("status");
+
+  var ID_HINTS = {
+    passport: "1–2 letters + 6–8 digits, e.g. N1234567",
+    licence:  "state-issued number, e.g. VIC 8 digits",
+    medicare: "10-digit IRN, e.g. 3456 78901 2"
+  };
+  var ID_PATTERNS = {
+    passport: /^[A-Z]{1,2}\d{6,8}$/,
+    licence:  /^[A-Z0-9\- ]{5,12}$/,
+    medicare: /^\d{10}$/
+  };
+
+  function val(id) { return document.getElementById(id).value.trim(); }
+
+  function setFieldError(id, msg) {
+    var input = document.getElementById(id);
+    var box = form.querySelector('.field-err[data-for="' + id + '"]');
+    if (msg) { input.classList.add("invalid"); if (box) box.textContent = msg; }
+    else { input.classList.remove("invalid"); if (box) box.textContent = ""; }
+    return !msg;
+  }
+
+  function updateIdHint() {
+    var t = val("f-id_type");
+    document.getElementById("id-hint").textContent = ID_HINTS[t] || "";
+    var n = val("f-id_number").replace(/[\s\-]/g, "");
+    setFieldError("f-id_number", n && !ID_PATTERNS[t].test(n)
+      ? "Doesn't match a valid " + t + " format" : "");
+  }
+  document.getElementById("f-id_type").addEventListener("change", updateIdHint);
+  document.getElementById("f-id_number").addEventListener("input", updateIdHint);
+
+  function clientValidate() {
+    var ok = true;
+    ok = setFieldError("f-name", val("f-name") ? "" : "Name is required") && ok;
+    updateIdHint();
+    ok = setFieldError("f-dob", /^\d{4}-\d{2}-\d{2}$/.test(val("f-dob")) ? "" : "Date of birth is required") && ok;
+    ok = setFieldError("f-employer", val("f-employer") ? "" : "Employer is required") && ok;
+    ok = setFieldError("f-employer_abn",
+      val("f-employer_abn").replace(/\D/g, "").length === 11 ? "" : "ABN must be 11 digits") && ok;
+    ok = setFieldError("f-salary", parseFloat(val("f-salary")) > 0 ? "" : "Salary must be greater than 0") && ok;
+    var score = parseInt(val("f-credit_score"), 10);
+    ok = setFieldError("f-credit_score",
+      (score >= 0 && score <= 1200) ? "" : "Score must be between 0 and 1200") && ok;
+    return ok;
+  }
+
+  function buildPayload() {
+    return {
+      name: val("f-name"), id_type: val("f-id_type"), id_number: val("f-id_number"),
+      dob: val("f-dob"), address: val("f-address"),
+      employer: val("f-employer"), employer_abn: val("f-employer_abn"),
+      position: val("f-position"), department: val("f-department"),
+      employment_type: val("f-employment_type"), award: val("f-award"),
+      salary_per_period: parseFloat(val("f-salary")) || 0,
+      pay_frequency: val("f-pay_frequency"),
+      pay_periods: parseInt(val("f-pay_periods"), 10) || 1,
+      overtime_hours: parseFloat(val("f-overtime_hours")) || 0,
+      overtime_rate: parseFloat(val("f-overtime_rate")) || 0,
+      allowances: (val("f-allowance_amount") && parseFloat(val("f-allowance_amount")) > 0)
+        ? [{ name: val("f-allowance_name") || "Allowance",
+             amount: parseFloat(val("f-allowance_amount")) }] : [],
+      statements: parseInt(val("f-statements"), 10) || 3,
+      employee_contribution: parseFloat(val("f-employee_contribution")) || 0,
+      bank_key: val("f-bank_key"), bsb: val("f-bsb"), account_number: val("f-account_number"),
+      opening_balance: parseFloat(val("f-opening_balance")) || 0,
+      fund_key: val("f-fund_key"), member_number: val("f-member_number"),
+      super_opening: parseFloat(val("f-super_opening")) || 0,
+      bureau_key: val("f-bureau_key"),
+      credit_score: parseInt(val("f-credit_score"), 10) || 0
+    };
+  }
+
+  function slug(name) {
+    return name.toLowerCase().replace(/[^\w\-]/g, "_").replace(/^_+|_+$/g, "") || "persona";
+  }
+
+  var FUND_LABELS = {
+    australiansuper: "AustralianSuper", hostplus: "Hostplus", rest: "Rest",
+    industryfund: "Industry Fund", australiansupergroup: "AustralianSuper Group",
+    care: "Care", generic: "Generic"
+  };
+  var BUREAU_LABELS = {
+    equifax: "Equifax", experian: "Experian (illion)", generic: "Generic"
+  };
+  function titleCase(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  function renderResult(payload, blob, filename) {
+    var periods = payload.pay_periods;
+    var items = [];
+    for (var i = 1; i <= periods; i++) {
+      items.push("payslip_" + String(i).padStart(2, "0") + ".pdf — pay period " + i + " of " + periods);
+    }
+    var months = payload.statements || 3;
+    for (var j = 1; j <= months; j++) {
+      items.push("bank_statement_" + String(j).padStart(2, "0") + ".pdf — monthly statement " + j + " of " + months + ", tailored to " + (payload.address || "the persona address"));
+    }
+    var fundName = FUND_LABELS[payload.fund_key] || titleCase(payload.fund_key || "Generic");
+    var bureauName = BUREAU_LABELS[payload.bureau_key] || titleCase(payload.bureau_key || "Generic");
+    items.push("super_statement.pdf — " + fundName + " fund, SG contributions");
+    items.push("credit_report.pdf — " + bureauName + " bureau, score " + payload.credit_score);
+    var list = document.getElementById("result-list");
+    list.innerHTML = items.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+    document.getElementById("result-sub").textContent =
+      payload.name + " — " + Math.round(blob.size / 1024) + " KB zip, " + items.length + " documents.";
+    lastBundle = { blob: blob, filename: filename };
+    go("result");
+  }
+
+  function downloadBundle() {
+    if (!lastBundle) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(lastBundle.blob);
+    a.download = lastBundle.filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    banner("");
+    if (!clientValidate()) { banner("Fix the highlighted fields and try again.", "err"); return; }
+    var payload = buildPayload();
+    submitBtn.disabled = true;
+    statusEl.className = ""; statusEl.textContent = "Generating bundle…";
+    // location.origin strips any credentials embedded in the page URL
+    // (e.g. https://user:pass@host/) — a bare relative URL there throws.
+    fetch(location.origin + "/api/pipeline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.json().then(function (j) {
+          throw new Error(j.detail || ("HTTP " + resp.status));
+        }, function () { throw new Error("HTTP " + resp.status); });
+      }
+      var cd = resp.headers.get("Content-Disposition") || "";
+      var m = cd.match(/filename="([^"]+)"/);
+      var fname = m ? m[1] : slug(payload.name) + "-bundle.zip";
+      return resp.blob().then(function (blob) {
+        statusEl.className = "ok";
+        statusEl.textContent = "Done — " + fname;
+        renderResult(payload, blob, fname);
+      });
+    }).catch(function (err) {
+      statusEl.className = "err"; statusEl.textContent = "";
+      banner("Generation failed: " + err.message, "err");
+    }).finally(function () { submitBtn.disabled = false; });
+  });
+
+  document.getElementById("json-btn").addEventListener("click", function () {
+    var wrap = document.getElementById("json-wrap");
+    wrap.hidden = !wrap.hidden;
+    document.getElementById("json-pre").textContent = JSON.stringify(buildPayload(), null, 2);
+  });
+  document.getElementById("back-to-start").addEventListener("click", function () { go("start"); });
+  document.getElementById("redownload-btn").addEventListener("click", downloadBundle);
+  document.getElementById("new-persona-btn").addEventListener("click", function () {
+    form.reset();
+    inventory = [];
+    lastBundle = null;
+    updateIdHint();
+    banner("");
+    go("id");
+  });
+
+  // ── Drop screen ─────────────────────────────────────────────────────────
+  var dropzone = document.getElementById("dropzone");
+  var fileInput = document.getElementById("file-input");
+  var folderInput = document.getElementById("folder-input");
+  var inventory = [];   // {name, size, kind}
+
+  function detectKind(name) {
+    var n = name.toLowerCase();
+    if (/\.(zip|tar|gz|7z|rar)$/.test(n)) return ["archive", "Archive"];
+    if (/payslip|pay-slip|pay_slip/.test(n)) return ["payslip", "Payslip"];
+    if (/super|superann|pension/.test(n)) return ["super", "Super statement"];
+    if (/credit|report|bureau|equifax|illion/.test(n)) return ["credit", "Credit report"];
+    if (/bank|statement|txn|transaction/.test(n)) return ["stmt", "Bank statement"];
+    if (/passport|licence|license|medicare|id[_\-\s]?(card|doc)?/.test(n)) return ["id", "ID document"];
+    if (/\.(pdf|csv|docx?|xlsx?|png|jpe?g|webp)$/.test(n)) return ["other", "Document"];
+    return ["other", "Unknown"];
+  }
+
+  function fmtSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function addFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    files.forEach(function (f) {
+      var rel = f.webkitRelativePath || f.name;
+      inventory.push({ name: rel, size: f.size, kind: detectKind(rel) });
+    });
+    renderInventory();
+  }
+
+  function renderInventory() {
+    var card = document.getElementById("inventory-card");
+    var body = document.getElementById("inv-body");
+    if (!inventory.length) { card.hidden = true; return; }
+    card.hidden = false;
+    document.getElementById("inv-count").textContent =
+      "(" + inventory.length + " file" + (inventory.length === 1 ? "" : "s") + ")";
+    body.innerHTML = inventory.map(function (it) {
+      var disp = it.name.length > 52 ? "…" + it.name.slice(-49) : it.name;
+      return "<tr><td title=\"" + it.name.replace(/"/g, "&quot;") + "\">" + disp +
+        "</td><td><span class=\"badge " + it.kind[0] + "\">" + it.kind[1] +
+        "</span></td><td>" + fmtSize(it.size) + "</td></tr>";
+    }).join("");
+    var hint = document.getElementById("drop-hint");
+    var names = inventory.map(function (i) { return i.name; });
+    var nameHit = names.find(function (n) { return /name|person|alex|morgan/i.test(n); });
+    hint.textContent = nameHit
+      ? "Looks like a person's documents (" + nameHit + ") — we'll carry any detected details into the form."
+      : "Add more files or continue when you're happy with the inventory.";
+  }
+
+  dropzone.addEventListener("click", function () { fileInput.click(); });
+  dropzone.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove("over"); });
+  });
+  dropzone.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+  fileInput.addEventListener("change", function () { addFiles(fileInput.files); fileInput.value = ""; });
+  folderInput.addEventListener("change", function () { addFiles(folderInput.files); folderInput.value = ""; });
+  document.getElementById("pick-files-btn").addEventListener("click", function (e) {
+    e.stopPropagation(); fileInput.click();
+  });
+  document.getElementById("pick-folder-btn").addEventListener("click", function (e) {
+    e.stopPropagation(); folderInput.click();
+  });
+  document.getElementById("drop-clear-btn").addEventListener("click", function () {
+    inventory = []; renderInventory();
+  });
+  document.getElementById("continue-btn").addEventListener("click", function () {
+    // Carry a detected person-name hint into the form if we can find one.
+    var nameHit = inventory.map(function (i) { return i.name; })
+      .find(function (n) { return /name|alex|morgan/i.test(n); });
+    if (nameHit && !val("f-name")) {
+      var stem = nameHit.replace(/\.[a-z0-9]+$/i, "").replace(/[_\-]+/g, " ")
+        .replace(/name|payslip|statement|doc/ig, "").trim();
+      if (stem && stem.length > 2 && stem.length < 40) {
+        document.getElementById("f-name").value =
+          stem.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+    }
+    go("id");
+  });
+
+  // ── Boot ────────────────────────────────────────────────────────────────
+  route();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js")
+        .catch(function (err) { console.warn("SW registration failed:", err); });
+    });
+  }
+})();
+</script>
+</body>
+</html>

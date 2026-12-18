@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Document Bundle Pipeline — doc_tools</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --accent: #0f766e; --accent-ink: #ffffff;
+    --err: #b91c1c; --err-bg: #fef2f2; --ok: #15803d; --ok-bg: #f0fdf4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: #0f172a; color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+  main { max-width: 980px; margin: 24px auto 60px; padding: 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 22px 24px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase;
+             letter-spacing: .04em; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .grid .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input, select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+                  border-radius: 7px; font-size: 14px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px;
+                              border-color: var(--accent); }
+  input.invalid { border-color: var(--err); }
+  .field-err { color: var(--err); font-size: 12px; margin-top: 3px; min-height: 0; }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { border: 0; border-radius: 8px; padding: 11px 22px; font-size: 15px;
+           font-weight: 600; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  button.primary:hover { background: #115e59; }
+  button.primary:disabled { background: #94a3b8; cursor: wait; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.ghost:hover { background: #f0fdfa; }
+  #status { font-size: 14px; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+  .banner { border-radius: 8px; padding: 12px 16px; font-size: 14px; margin-bottom: 18px;
+            display: none; white-space: pre-line; }
+  .banner.err { display: block; background: var(--err-bg); color: var(--err);
+                border: 1px solid #fecaca; }
+  .banner.ok { display: block; background: var(--ok-bg); color: var(--ok);
+               border: 1px solid #bbf7d0; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+  pre { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 14px;
+        font-size: 12.5px; overflow-x: auto; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Document Bundle Pipeline</h1>
+  <p>One persona &rarr; consistent payslips, bank statement, super statement and credit report</p>
+  <nav style="margin-top:12px">
+    <a href="/guide.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Fraud &amp; Carding Guide &rarr;</a>
+  </nav>
+</header>
+<main>
+  <div id="banner" class="banner"></div>
+  <form id="persona-form" novalidate>
+    <div class="card">
+      <h2>Identity — anchored to a valid source ID</h2>
+      <div class="grid">
+        <div class="full">
+          <label for="name">Full name</label>
+          <input id="name" name="name" value="Alex Morgan" required />
+          <div class="field-err" data-for="name"></div>
+        </div>
+        <div>
+          <label for="id_type">Source ID type</label>
+          <select id="id_type" name="id_type">
+            <option value="passport" selected>Australian passport</option>
+            <option value="licence">Driver's licence (myVicRoads app reference)</option>
+            <option value="medicare">Medicare card</option>
+          </select>
+          <div class="field-err" data-for="id_type"></div>
+        </div>
+        <div>
+          <label for="id_number">Source ID number
+            <span class="hint" id="id-hint"></span></label>
+          <input id="id_number" name="id_number" value="N4821356" />
+          <div class="field-err" data-for="id_number"></div>
+        </div>
+        <div>
+          <label for="dob">Date of birth</label>
+          <input id="dob" name="dob" type="date" value="1992-07-14" required />
+          <div class="field-err" data-for="dob"></div>
+        </div>
+        <div class="full">
+          <label for="address">Residential address</label>
+          <input id="address" name="address" value="42 River Road, Parramatta NSW 2150" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Employment</h2>
+      <div class="grid">
+        <div>
+          <label for="employer">Employer</label>
+          <input id="employer" name="employer" value="Coastal Logistics Pty Ltd" required />
+          <div class="field-err" data-for="employer"></div>
+        </div>
+        <div>
+          <label for="employer_abn">Employer ABN <span class="hint">(11 digits)</span></label>
+          <input id="employer_abn" name="employer_abn" value="45 612 446 249" required />
+          <div class="field-err" data-for="employer_abn"></div>
+        </div>
+        <div>
+          <label for="position">Position</label>
+          <input id="position" name="position" value="Dispatch Officer" />
+        </div>
+        <div>
+          <label for="department">Department</label>
+          <input id="department" name="department" value="Operations" />
+        </div>
+        <div>
+          <label for="employment_type">Employment type</label>
+          <select id="employment_type" name="employment_type">
+            <option value="Full-time">Full-time</option>
+            <option value="Part-time">Part-time</option>
+            <option value="Casual">Casual</option>
+          </select>
+        </div>
+        <div>
+          <label for="award">Award / agreement <span class="hint">(optional)</span></label>
+          <input id="award" name="award" placeholder="e.g. General Retail Industry Award 2020" />
+        </div>
+        <div>
+          <label for="salary_per_period">Salary per period ($)</label>
+          <input id="salary_per_period" name="salary_per_period" type="number" step="0.01" min="0.01" value="2280" required />
+          <div class="field-err" data-for="salary_per_period"></div>
+        </div>
+        <div>
+          <label for="overtime_hours">Overtime hours <span class="hint">(per period, optional)</span></label>
+          <input id="overtime_hours" name="overtime_hours" type="number" step="0.5" min="0" placeholder="e.g. 8" />
+        </div>
+        <div>
+          <label for="overtime_rate">Overtime rate ($/hr) <span class="hint">(blank = auto 1.5&times;)</span></label>
+          <input id="overtime_rate" name="overtime_rate" type="number" step="0.01" min="0" placeholder="e.g. 42.50" />
+        </div>
+        <div>
+          <label for="allowance_name">Allowance name <span class="hint">(optional)</span></label>
+          <input id="allowance_name" name="allowance_name" placeholder="e.g. Tools allowance" />
+        </div>
+        <div>
+          <label for="allowance_amount">Allowance amount ($ per period)</label>
+          <input id="allowance_amount" name="allowance_amount" type="number" step="0.01" min="0" placeholder="e.g. 60.00" />
+        </div>
+        <div>
+          <label for="pay_frequency">Pay frequency</label>
+          <select id="pay_frequency" name="pay_frequency">
+            <option value="weekly">Weekly</option>
+            <option value="fortnightly" selected>Fortnightly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+        <div>
+          <label for="pay_periods">Payslip periods</label>
+          <input id="pay_periods" name="pay_periods" type="number" min="1" max="26" value="3" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Banking</h2>
+      <div class="grid">
+        <div>
+          <label for="bank_key">Bank</label>
+          <select id="bank_key" name="bank_key">
+            <option value="anz" selected>ANZ</option>
+            <option value="cba">Commonwealth Bank</option>
+            <option value="westpac">Westpac</option>
+            <option value="nab">NAB</option>
+            <option value="suncorp">Suncorp</option>
+            <option value="bendigo">Bendigo Bank</option>
+            <option value="ing">ING</option>
+            <option value="macquarie">Macquarie</option>
+            <option value="generic">Generic</option>
+          </select>
+        </div>
+        <div>
+          <label for="bsb">BSB <span class="hint">(3 digits)</span></label>
+          <input id="bsb" name="bsb" value="062-000" pattern="\d{3}[-\s]?\d{3}" />
+          <div class="field-err" data-for="bsb"></div>
+        </div>
+        <div>
+          <label for="account_number">Account number</label>
+          <input id="account_number" name="account_number" value="4521 8890" />
+        </div>
+        <div>
+          <label for="opening_balance">Opening balance ($)</label>
+          <input id="opening_balance" name="opening_balance" type="number" step="0.01" value="2400" />
+        </div>
+        <div>
+          <label for="statements">Monthly statements <span class="hint">(1&ndash;12)</span></label>
+          <input id="statements" name="statements" type="number" min="1" max="12" value="3" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Superannuation &amp; Credit</h2>
+      <div class="grid">
+        <div>
+          <label for="fund_key">Super fund</label>
+          <select id="fund_key" name="fund_key">
+            <option value="australiansuper">AustralianSuper</option>
+            <option value="hostplus" selected>Hostplus</option>
+            <option value="rest">Rest</option>
+            <option value="industryfund">Industry Fund</option>
+            <option value="ausgroup">AustralianSuper Group</option>
+            <option value="care">Care Super</option>
+            <option value="generic">Generic</option>
+          </select>
+        </div>
+        <div>
+          <label for="member_number">Member number</label>
+          <input id="member_number" name="member_number" value="HP-48213" />
+        </div>
+        <div>
+          <label for="super_opening">Super opening balance ($)</label>
+          <input id="super_opening" name="super_opening" type="number" step="0.01" value="18000" />
+        </div>
+        <div>
+          <label for="employee_contribution">Salary sacrifice ($/period) <span class="hint">(optional)</span></label>
+          <input id="employee_contribution" name="employee_contribution" type="number" step="0.01" min="0" placeholder="e.g. 100.00" />
+        </div>
+        <div>
+          <label for="bureau_key">Credit bureau</label>
+          <select id="bureau_key" name="bureau_key">
+            <option value="equifax" selected>Equifax</option>
+            <option value="illion">Experian (illion)</option>
+            <option value="generic">Generic</option>
+          </select>
+        </div>
+        <div>
+          <label for="credit_score">Credit score <span class="hint">(0–1200)</span></label>
+          <input id="credit_score" name="credit_score" type="number" min="0" max="1200" value="680" />
+          <div class="field-err" data-for="credit_score"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card actions">
+      <button type="submit" class="primary" id="submit-btn">Generate bundle</button>
+      <button type="button" class="ghost" id="json-btn">Preview JSON</button>
+      <span id="status"></span>
+      <details style="width:100%" id="json-wrap" hidden>
+        <summary>Request JSON</summary>
+        <pre id="json-pre"></pre>
+      </details>
+    </div>
+  </form>
+</main>
+
+<script>
+(function () {
+  var form = document.getElementById("persona-form");
+  var banner = document.getElementById("banner");
+  var statusEl = document.getElementById("status");
+  var submitBtn = document.getElementById("submit-btn");
+
+  var ID_HINTS = {
+    passport: "1–2 letters + 6–8 digits, e.g. N1234567",
+    licence:  "state-issued number, e.g. VIC 8 digits",
+    medicare: "10-digit IRN, e.g. 3456 78901 2"
+  };
+  var ID_PATTERNS = {
+    passport: /^[A-Z]{1,2}\d{6,8}$/,
+    licence:  /^[A-Z0-9\- ]{5,12}$/,
+    medicare: /^\d{10}$/
+  };
+
+  function val(id) { return document.getElementById(id).value.trim(); }
+
+  function setFieldError(id, msg) {
+    var input = document.getElementById(id);
+    var box = form.querySelector('.field-err[data-for="' + id + '"]');
+    if (msg) { input.classList.add("invalid"); if (box) box.textContent = msg; }
+    else { input.classList.remove("invalid"); if (box) box.textContent = ""; }
+    return !msg;
+  }
+
+  function updateIdHint() {
+    var t = val("id_type");
+    document.getElementById("id-hint").textContent = ID_HINTS[t] || "";
+    var n = val("id_number").replace(/[\s\-]/g, "");
+    var ok = ID_PATTERNS[t] ? ID_PATTERNS[t].test(n) : true;
+    setFieldError("id_number", n && !ok ? "Doesn't match a valid " + t + " format" : "");
+  }
+  document.getElementById("id_type").addEventListener("change", updateIdHint);
+  document.getElementById("id_number").addEventListener("input", updateIdHint);
+
+  function clientValidate() {
+    var ok = true;
+    ok = setFieldError("name", val("name") ? "" : "Name is required") && ok;
+    updateIdHint();
+    ok = setFieldError("id_number",
+      val("id_number") && !ID_PATTERNS[val("id_type")].test(val("id_number").replace(/[\s\-]/g, ""))
+        ? "Doesn't match a valid " + val("id_type") + " format" : "") && ok;
+    ok = setFieldError("dob", /^\d{4}-\d{2}-\d{2}$/.test(val("dob")) ? "" : "Date of birth is required") && ok;
+    ok = setFieldError("employer", val("employer") ? "" : "Employer is required") && ok;
+    ok = setFieldError("employer_abn",
+      val("employer_abn").replace(/\D/g, "").length === 11 ? "" : "ABN must be 11 digits") && ok;
+    ok = setFieldError("salary_per_period",
+      parseFloat(val("salary_per_period")) > 0 ? "" : "Salary must be greater than 0") && ok;
+    var score = parseInt(val("credit_score"), 10);
+    ok = setFieldError("credit_score",
+      (score >= 0 && score <= 1200) ? "" : "Score must be between 0 and 1200") && ok;
+    return ok;
+  }
+
+  function buildPayload() {
+    return {
+      name: val("name"), id_type: val("id_type"), id_number: val("id_number"),
+      dob: val("dob"), address: val("address"),
+      employer: val("employer"), employer_abn: val("employer_abn"),
+      position: val("position"), department: val("department"),
+      employment_type: val("employment_type"), award: val("award"),
+      salary_per_period: parseFloat(val("salary_per_period")) || 0,
+      pay_frequency: val("pay_frequency"),
+      pay_periods: parseInt(val("pay_periods"), 10) || 1,
+      overtime_hours: parseFloat(val("overtime_hours")) || 0,
+      overtime_rate: parseFloat(val("overtime_rate")) || 0,
+      allowances: (val("allowance_amount") && parseFloat(val("allowance_amount")) > 0)
+        ? [{ name: val("allowance_name") || "Allowance",
+             amount: parseFloat(val("allowance_amount")) }] : [],
+      statements: parseInt(val("statements"), 10) || 3,
+      employee_contribution: parseFloat(val("employee_contribution")) || 0,
+      bank_key: val("bank_key"), bsb: val("bsb"), account_number: val("account_number"),
+      opening_balance: parseFloat(val("opening_balance")) || 0,
+      fund_key: val("fund_key"), member_number: val("member_number"),
+      super_opening: parseFloat(val("super_opening")) || 0,
+      bureau_key: val("bureau_key"),
+      credit_score: parseInt(val("credit_score"), 10) || 0
+    };
+  }
+
+  function slug(name) {
+    return name.toLowerCase().replace(/[^\w\-]/g, "_").replace(/^_+|_+$/g, "") || "persona";
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    banner.className = "banner"; banner.textContent = "";
+    if (!clientValidate()) {
+      banner.className = "banner err";
+      banner.textContent = "Fix the highlighted fields and try again.";
+      return;
+    }
+    var payload = buildPayload();
+    submitBtn.disabled = true;
+    statusEl.className = ""; statusEl.textContent = "Generating bundle…";
+    // location.origin strips any credentials embedded in the page URL
+    fetch(location.origin + "/api/pipeline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.json().then(function (j) {
+          throw new Error(j.detail || ("HTTP " + resp.status));
+        }, function () { throw new Error("HTTP " + resp.status); });
+      }
+      var cd = resp.headers.get("Content-Disposition") || "";
+      var m = cd.match(/filename="([^"]+)"/);
+      var fname = m ? m[1] : slug(payload.name) + "-bundle.zip";
+      return resp.blob().then(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        statusEl.className = "ok";
+        statusEl.textContent = "Downloaded " + fname + " (" + Math.round(blob.size / 1024) + " KB)";
+        banner.className = "banner ok";
+        banner.textContent = "Bundle generated: payslips, bank statement, super statement and credit report — all consistent with the persona above.";
+      });
+    }).catch(function (err) {
+      statusEl.className = "err"; statusEl.textContent = "";
+      banner.className = "banner err";
+      banner.textContent = "Generation failed: " + err.message;
+    }).finally(function () { submitBtn.disabled = false; });
+  });
+
+  document.getElementById("json-btn").addEventListener("click", function () {
+    var wrap = document.getElementById("json-wrap");
+    wrap.hidden = !wrap.hidden;
+    document.getElementById("json-pre").textContent =
+      JSON.stringify(buildPayload(), null, 2);
+  });
+
+  updateIdHint();
+})();
+</script>
+</body>
+</html>
