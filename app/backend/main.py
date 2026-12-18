@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 
 from spend_router import router as spend_router
@@ -41,6 +41,31 @@ app.add_middleware(
 # --- Basic auth gate (env-driven; constant-time compare) ---
 _DOC_TOOLS_USER = os.environ.get("DOC_TOOLS_USER", "admin")
 _DOC_TOOLS_PASSWORD = os.environ.get("DOC_TOOLS_PASSWORD", "change-me")
+
+
+# --- Per-IP rate limiting (token bucket, in-memory) ---
+_RATE_BUCKETS: dict[str, tuple[float, float]] = {}
+_RATE_LIMIT = 30.0        # requests per minute per IP for /api routes
+_RATE_BURST = 10.0
+
+
+@app.middleware("http")
+async def rate_limit_gate(request, call_next):
+    if request.url.path.startswith("/api/"):
+        fwd = request.headers.get("x-forwarded-for", "")
+        ip = (fwd.split(",")[0].strip() if fwd
+              else (request.client.host if request.client else "unknown"))
+        import time
+        now = time.monotonic()
+        tokens, ts = _RATE_BUCKETS.get(ip, (_RATE_BURST, now))
+        tokens = min(_RATE_BURST, tokens + (now - ts) * _RATE_LIMIT / 60.0)
+        if tokens < 1.0:
+            _RATE_BUCKETS[ip] = (tokens, now)
+            return Response(status_code=429, content="Rate limit exceeded",
+                            media_type="text/plain",
+                            headers={"Retry-After": "10"})
+        _RATE_BUCKETS[ip] = (tokens - 1.0, now)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -546,38 +571,42 @@ def export_statement(req: ExportStatementRequest):
 
 # ── Pipeline: one persona -> consistent document bundle ───────────────────────
 class PipelineRequest(BaseModel):
-    name:              str
+    name:              str = Field(max_length=120)
     id_type:           str = "passport"
-    id_number:         str = ""
-    dob:               str = ""
-    address:           str = ""
-    employer:          str = ""
-    employer_abn:      str = ""
-    position:          str = ""
-    department:        str = ""
+    id_number:         str = Field(default="", max_length=32)
+    dob:               str = Field(default="", max_length=10)
+    address:           str = Field(default="", max_length=200)
+    employer:          str = Field(default="", max_length=160)
+    employer_abn:      str = Field(default="", max_length=20)
+    position:          str = Field(default="", max_length=120)
+    department:        str = Field(default="", max_length=120)
     employment_type:   str = "Full-time"
-    award:             str = ""
-    salary_per_period: float = 0.0
+    award:             str = Field(default="", max_length=160)
+    salary_per_period: float = Field(default=0.0, ge=0, le=1_000_000)
     pay_frequency:     str = "fortnightly"
-    pay_periods:       int = 3
-    overtime_hours:    float = 0.0
-    overtime_rate:     float = 0.0
-    allowances:        list = []
-    statements:        int = 3
-    employee_contribution: float = 0.0
+    pay_periods:       int = Field(default=3, ge=1, le=52)
+    overtime_hours:    float = Field(default=0.0, ge=0, le=200)
+    overtime_rate:     float = Field(default=0.0, ge=0, le=10_000)
+    allowances:        list = Field(default=[], max_length=10)
+    statements:        int = Field(default=3, ge=1, le=24)
+    employee_contribution: float = Field(default=0.0, ge=0, le=100_000)
     bank_key:          str = "generic"
-    bsb:               str = ""
-    account_number:    str = ""
-    opening_balance:   float = 1_500.0
+    bsb:               str = Field(default="", max_length=10)
+    account_number:    str = Field(default="", max_length=32)
+    opening_balance:   float = Field(default=1_500.0, le=100_000_000,
+                                     ge=-100_000_000)
     fund_key:          str = "australiansuper"
-    member_number:     str = ""
-    super_opening:     float = 25_000.0
+    member_number:     str = Field(default="", max_length=32)
+    super_opening:     float = Field(default=25_000.0, ge=0, le=100_000_000)
     bureau_key:        str = "equifax"
-    credit_score:      int = 750
+    credit_score:      int = Field(default=750, ge=0, le=1200)
+    account_type:      str = Field(default="debit", pattern="^(debit|credit_card)$")
+    sample_watermark:  bool = True
+    tax_free_threshold: bool = True
+    help_debt:         bool = False
 
 
-@app.post("/api/pipeline")
-def pipeline(req: PipelineRequest):
+def _to_spec(req: PipelineRequest) -> PersonaSpec:
     spec = PersonaSpec(
         name=req.name, id_type=req.id_type, id_number=req.id_number,
         dob=req.dob, address=req.address,
@@ -594,21 +623,178 @@ def pipeline(req: PipelineRequest):
         fund_key=req.fund_key, member_number=req.member_number,
         super_opening=req.super_opening,
         bureau_key=req.bureau_key, credit_score=req.credit_score,
+        account_type=req.account_type,
+        sample_watermark=req.sample_watermark,
+        tax_free_threshold=req.tax_free_threshold,
+        help_debt=req.help_debt,
     )
     errs = spec.validate()
     if errs:
         raise HTTPException(422, "; ".join(errs))
+    return spec
+
+
+def _run(spec: PersonaSpec):
     try:
-        result = run_pipeline(spec)
+        return run_pipeline(spec)
     except Exception as exc:
         raise HTTPException(500, f"Pipeline generation failed: {exc}")
+
+
+def _bundle_response(req: PipelineRequest) -> Response:
+    result = _run(_to_spec(req))
     slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
     return Response(
         content=result.as_zip(),
         media_type="application/zip",
         headers={"Content-Disposition":
-                 f'attachment; filename="{slug}-bundle.zip"'},
+                 f'attachment; filename="{slug}-bundle.zip"',
+                 "X-Tailoring-Degraded":
+                     str(result.manifest.get("tailoring_degraded", False)).lower()},
     )
+
+
+@app.post("/api/pipeline")
+def pipeline(req: PipelineRequest):
+    return _bundle_response(req)
+
+
+@app.post("/api/pipeline/batch")
+def pipeline_batch(reqs: List[PipelineRequest]):
+    """One zip per persona, bundled into a single archive (max 20 personas)."""
+    import zipfile
+    if not reqs:
+        raise HTTPException(422, "No personas supplied")
+    if len(reqs) > 20:
+        raise HTTPException(422, "Batch is limited to 20 personas")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for req in reqs:
+            result = _run(_to_spec(req))
+            slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
+            z.writestr(f"{slug}/bundle.zip", result.as_zip())
+    buf.seek(0)
+    return Response(content=buf.read(), media_type="application/zip",
+                    headers={"Content-Disposition":
+                             'attachment; filename="batch-bundles.zip"'})
+
+
+@app.post("/api/pipeline/document/{kind}")
+def pipeline_document(kind: str, req: PipelineRequest, index: int = 1):
+    """Regenerate one document family without running the whole bundle.
+
+    kind: payslip | statement | super | credit. `index` selects which
+    payslip/statement (1-based) via the query string."""
+    result = _run(_to_spec(req))
+    files = result.file_map()
+    if kind == "super":
+        name = "super_statement.pdf"
+    elif kind == "credit":
+        name = "credit_report.pdf"
+    elif kind in ("payslip", "statement"):
+        prefix = "payslip" if kind == "payslip" else "bank_statement"
+        name = f"{prefix}_{index:02d}.pdf"
+    else:
+        raise HTTPException(404, "kind must be payslip|statement|super|credit")
+    if name not in files:
+        raise HTTPException(404, "Document not generated")
+    return Response(content=files[name], media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{name}"'})
+
+
+# ── Saved persona profiles ────────────────────────────────────────────────────
+_PROFILES_FILE = (
+    os.path.join(_DATA_DIR, "profiles.json") if _DATA_DIR
+    else os.path.join(_SCRIPT_DIR, "profiles.json"))
+
+
+def _load_profiles() -> dict:
+    try:
+        with open(_PROFILES_FILE) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_profiles(profiles: dict):
+    with open(_PROFILES_FILE, "w") as f:
+        json.dump(profiles, f, indent=2)
+
+
+@app.get("/api/profiles")
+def list_profiles():
+    return {"profiles": sorted(_load_profiles().keys())}
+
+
+@app.get("/api/profiles/{name}")
+def get_profile(name: str):
+    profile = _load_profiles().get(name)
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    return profile
+
+
+@app.post("/api/profiles/{name}")
+def save_profile(name: str, req: PipelineRequest):
+    profiles = _load_profiles()
+    profiles[name] = req.model_dump()
+    _save_profiles(profiles)
+    return {"saved": name}
+
+
+@app.delete("/api/profiles/{name}")
+def delete_profile(name: str):
+    profiles = _load_profiles()
+    if name not in profiles:
+        raise HTTPException(404, "Profile not found")
+    del profiles[name]
+    _save_profiles(profiles)
+    return {"deleted": name}
+
+
+# ── Document ingest → persona prefill ─────────────────────────────────────────
+@app.post("/api/ingest")
+async def ingest_document(file: UploadFile = File(...)):
+    """Extract persona fields from an uploaded digital PDF (payslip, statement,
+    tax return). Scanned/image PDFs return needs_ocr=true."""
+    import pdfplumber
+    data = await file.read()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "File too large (10 MB max)")
+    try:
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            text = "\n".join((p.extract_text() or "") for p in pdf.pages[:3])
+    except Exception:
+        raise HTTPException(422, "Could not read PDF")
+    if len(text.strip()) < 40:
+        return {"fields": {}, "needs_ocr": True,
+                "message": "No text layer — scanned document, OCR required"}
+
+    fields: dict = {}
+    m = re.search(r"\b(\d{2}\s?\d{3}\s?\d{3}\s?\d{3})\b", text)
+    if m:
+        fields["employer_abn"] = re.sub(r"\D", "", m.group(1))
+    m = re.search(r"([A-Z][A-Z &']+(?:PTY LTD|PTY\.LTD|LIMITED))", text)
+    if m:
+        fields["employer"] = m.group(1).title()
+    m = re.search(r"\b(\d{3})-?(\d{3})\b", text)          # BSB
+    if m:
+        fields["bsb"] = f"{m.group(1)}-{m.group(2)}"
+    m = re.search(r"(?i)account\s*(?:number|no\.?)?\s*[:#]?\s*(\d{6,16})", text)
+    if m:
+        fields["account_number"] = m.group(1)
+    m = re.search(r"(?i)(?:gross|total\s+income|salary)[^\n]*?\$([\d,]+\.\d{2})", text)
+    if m:
+        try:
+            fields["salary_per_period"] = float(m.group(1).replace(",", ""))
+        except ValueError:
+            pass
+    m = re.search(r"(?i)\b(\d{1,3}[A-Za-z0-9/ .'-]+,\s*[A-Za-z ]+\s+"
+                  r"(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s*\d{4})", text)
+    if m:
+        fields["address"] = m.group(1)
+    return {"fields": fields, "needs_ocr": False}
 
 
 # ── Static frontend (production only) ─────────────────────────────────────────

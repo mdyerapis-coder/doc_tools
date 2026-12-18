@@ -31,6 +31,7 @@ from reportlab.platypus import (
     Spacer, HRFlowable,
 )
 from reportlab.pdfgen import canvas as rl_canvas
+import pdf_common
 
 W, H = A4
 # Clean layout: no colour band. Header is a text block separated by a rule.
@@ -143,88 +144,49 @@ def _parse_period(iso: str) -> str:
 
 
 # ── Page template ─────────────────────────────────────────────────────────────
-def _make_page_template(bank_key: str, bank: dict,
-                         account_name: str, account_number: str,
-                         bsb: str, period_start: str, period_end: str,
-                         statement_date: str = ""):
+def _make_page_template(bank_key: str, bank: dict, ctx: dict):
     """Return (onFirstPage, onLaterPages) ReportLab callbacks.
 
     Clean black-on-white print layout: bank wordmark + address top-left,
     statement metadata top-right, a hairline rule, and a fine-print footer.
+    ctx carries account_name/account_number/bsb/period/statement_date/
+    watermark/doc_title.
     """
+    account_name    = ctx["account_name"]
+    account_number  = ctx["account_number"]
+    bsb             = ctx["bsb"]
+    period_start    = ctx["period_start"]
+    period_end      = ctx["period_end"]
+    statement_date  = ctx["statement_date"]
+    watermark       = ctx["watermark"]
+    doc_title       = ctx["doc_title"]
     # A stable statement number derived from the period + account, so the
     # three monthly statements in a bundle differ but are reproducible.
     key_src = f"{bank_key}{account_number}{period_start}".replace("-", "").replace(" ", "")
     stmt_no = "ST" + str(int(key_src[:9], 36) % 10**8).zfill(8) if key_src else "ST00000000"
     _issued = _fmt_date(statement_date) if statement_date else datetime.now().strftime("%d/%m/%Y")
 
-    def _draw(c: rl_canvas.Canvas, doc):
-        c.saveState()
-
-        # ── Header: bank wordmark + address (left) ───────────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 17)
-        wordmark = bank.get("name", "Bank").upper()
-        c.drawString(SIDE_M, H - 12 * mm, wordmark)
-        # single brand accent underline under the wordmark for recognition
-        _accent = colors.HexColor(bank.get("accent", "#1e293b"))
-        c.setStrokeColor(_accent)
-        c.setLineWidth(1.2)
-        _wm_w = c.stringWidth(wordmark, "Helvetica-Bold", 17)
-        c.line(SIDE_M, H - 13.6 * mm, SIDE_M + _wm_w, H - 13.6 * mm)
-
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 6.5)
-        addr_lines = []
-        if bank.get("full_name"):
-            addr_lines.append(bank["full_name"])
-        if bank.get("address"):
-            addr_lines.append(bank["address"])
-        contact = []
-        if bank.get("phone"):
-            contact.append(f"T {bank['phone']}")
-        if bank.get("website"):
-            contact.append(bank["website"])
-        if contact:
-            addr_lines.append("  ·  ".join(contact))
-        if bank.get("abn"):
-            addr_lines.append(f"ABN {bank['abn']}")
-        for i, line in enumerate(addr_lines):
-            c.drawString(SIDE_M, H - 16 * mm - i * 3.2 * mm, line)
-
-        # ── Header: statement metadata (right) ───────────────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 10)
-        c.drawRightString(W - SIDE_M, H - 12 * mm, "STATEMENT OF ACCOUNT")
-        c.setFont("Helvetica", 7)
-        c.setFillColor(INK_SOFT)
-        meta = [
-            f"Statement no.  {stmt_no}",
-        ]
-        if period_start and period_end:
-            meta.append(f"Period  {_fmt_date(period_start)} – {_fmt_date(period_end)}")
-        meta.append(f"Issued  {_issued}")
-        for i, line in enumerate(meta):
-            c.drawRightString(W - SIDE_M, H - 16 * mm - i * 3.2 * mm, line)
-
-        # ── Hairline rule under the header ───────────────────────────
-        c.setStrokeColor(RULE)
-        c.setLineWidth(0.7)
-        c.line(SIDE_M, H - HEAD_H + 4 * mm, W - SIDE_M, H - HEAD_H + 4 * mm)
-
-        # ── Footer: fine print ───────────────────────────────────────
-        c.setStrokeColor(RULE_LT)
-        c.setLineWidth(0.5)
-        c.line(SIDE_M, BOT_M - 3 * mm, W - SIDE_M, BOT_M - 3 * mm)
-        c.setFillColor(colors.HexColor("#888888"))
-        c.setFont("Helvetica", 5.5)
-        left = f"{bank.get('name', 'Bank')} account statement"
-        if bank.get("abn"):
-            left += f"  ·  ABN {bank['abn']}"
-        c.drawString(SIDE_M, BOT_M - 6.5 * mm, left)
-        c.drawRightString(W - SIDE_M, BOT_M - 6.5 * mm, f"Page {doc.page}")
-
-        c.restoreState()
+    left = [l for l in [
+        bank.get("full_name", ""), bank.get("address", ""),
+        "  ·  ".join(x for x in [f"T {bank['phone']}" if bank.get("phone")
+                                 else "", bank.get("website", "")] if x),
+        f"ABN {bank['abn']}" if bank.get("abn") else "",
+    ] if l]
+    right = [f"Statement no. {stmt_no}"]
+    if period_start and period_end:
+        right.append(f"Period  {_fmt_date(period_start)} – {_fmt_date(period_end)}")
+    right.append(f"Issued {_issued}")
+    _draw = pdf_common.make_page_drawer(dict(
+        W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        doc_title=doc_title, author=bank.get("full_name", ""),
+        subject="Account Statement",
+        wordmark=bank.get("name", "Bank").upper(),
+        accent=bank.get("accent", "#1e293b"),
+        left_lines=left, title="STATEMENT OF ACCOUNT",
+        right_lines=right, head_h=HEAD_H / mm,
+        footer_text=f"{bank.get('name', 'Bank')} account statement"
+                    + (f"  ·  ABN {bank['abn']}" if bank.get("abn") else ""),
+        rule_off=3.0, text_off=6.5, footer_font=5.5))
 
     return _draw, _draw
 
@@ -242,6 +204,7 @@ def generate_statement_pdf(
     statement_date:  str   = "",
     doc_title:       str   = "",
     account_address: str   = "",
+    watermark:       bool  = False,
 ) -> bytes:
 
     bank = BANKS.get(bank_key, BANKS["generic"])
@@ -256,10 +219,11 @@ def generate_statement_pdf(
         balance = balance + amt if r.get("type") == "income" else balance - amt
     closing_balance = balance
 
-    on_first, on_later = _make_page_template(
-        bank_key, bank, account_name, account_number,
-        bsb, period_start, period_end, statement_date,
-    )
+    on_first, on_later = _make_page_template(bank_key, bank, dict(
+        account_name=account_name, account_number=account_number, bsb=bsb,
+        period_start=period_start, period_end=period_end,
+        statement_date=statement_date, watermark=watermark,
+        doc_title=doc_title))
 
     title = doc_title or f"{bank['name']} Account Statement"
     doc = SimpleDocTemplate(
@@ -463,6 +427,178 @@ def generate_statement_pdf(
         ("LEFTPADDING",   (0, 0), (-1, -1), 3),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 3),
         ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story.append(txn_tbl)
+
+    doc.build(story, onFirstPage=on_first, onLaterPages=on_later)
+    buf.seek(0)
+    return buf.read()
+
+
+# ── Credit card statement ─────────────────────────────────────────────────────
+def generate_credit_card_statement_pdf(
+    transactions:    list[dict],
+    bank_key:        str   = "generic",
+    account_name:    str   = "",
+    bsb:             str   = "",
+    account_number:  str   = "",
+    opening_balance: float = 0.0,
+    period_start:    str   = "",
+    period_end:      str   = "",
+    statement_date:  str   = "",
+    doc_title:       str   = "",
+    account_address: str   = "",
+    watermark:       bool  = False,
+) -> bytes:
+    """Credit card statement: balance is money OWED (positive = debt).
+
+    Adds the elements debit statements don't have — minimum repayment, payment
+    due date, interest charged — and drops salary credits from the feed."""
+    bank = BANKS.get(bank_key, BANKS["generic"])
+    buf = io.BytesIO()
+
+    # Purchases only; a card statement has no payroll credits.
+    rows = sorted((t for t in transactions
+                   if t.get("method") == "card" or t.get("type") != "income"),
+                  key=lambda t: t.get("date", ""))
+    purchases = round(sum(float(r["amount"]) for r in rows
+                          if r.get("type") != "income"), 2)
+    payments  = round(sum(float(r["amount"]) for r in rows
+                          if r.get("type") == "income"), 2)
+    # Interest at 19.99% p.a. on the carried balance, charged on statement date.
+    carried = max(opening_balance + purchases - payments, 0.0)
+    interest = round(carried * 0.1999 * 30 / 365, 2) if carried > 0 else 0.0
+    closing_balance = round(opening_balance + purchases - payments + interest, 2)
+    min_payment = 0.0 if closing_balance <= 0 else round(
+        max(25.0, closing_balance * 0.02), 2)
+    try:
+        due_date = (datetime.strptime(statement_date or period_end, "%Y-%m-%d")
+                    + timedelta(days=20)).strftime("%d/%m/%Y")
+    except ValueError:
+        due_date = ""
+
+    on_first, on_later = _make_page_template(bank_key, bank, dict(
+        account_name=account_name, account_number=account_number, bsb=bsb,
+        period_start=period_start, period_end=period_end,
+        statement_date=statement_date, watermark=watermark,
+        doc_title=doc_title))
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4,
+        leftMargin=SIDE_M, rightMargin=SIDE_M,
+        topMargin=TOP_OFF, bottomMargin=BOT_M,
+        title=doc_title or f"{bank['name']} Credit Card Statement",
+        author=bank["full_name"], subject="Credit Card Statement",
+    )
+
+    def _sty(name, **kw):
+        d = dict(fontName="Helvetica", fontSize=8, leading=10)
+        d.update(kw)
+        return ParagraphStyle(name, **d)
+
+    normal  = _sty("n")
+    bold    = _sty("b",  fontName="Helvetica-Bold")
+    right   = _sty("r",  alignment=TA_RIGHT)
+    bold_r  = _sty("br", fontName="Helvetica-Bold", alignment=TA_RIGHT)
+    small   = _sty("sm", fontSize=7, leading=9, textColor=colors.HexColor("#666666"))
+    sub_sty = ParagraphStyle("sub", fontName="Helvetica", fontSize=6.5,
+                             leading=8, textColor=INK_SOFT, leftIndent=8)
+    usable_w = W - 2 * SIDE_M
+    story = []
+
+    # ── Account summary + payment due ─────────────────────────────────────────
+    summary_rows = [
+        ("Previous balance",    _fmt_money(opening_balance)),
+        ("Payments and credits", _fmt_money(payments)),
+        ("Purchases and debits", _fmt_money(purchases)),
+        ("Interest charged",    _fmt_money(interest)),
+        ("Closing balance",     _fmt_money(closing_balance)),
+    ]
+    sum_tbl = Table([[Paragraph(l, small), Paragraph(v, bold_r)]
+                     for l, v in summary_rows],
+                    colWidths=[usable_w * 0.6, usable_w * 0.4])
+    sum_tbl.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("BOX", (0, 0), (-1, -1), 0.5, RULE),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.3, RULE_LT),
+        ("LINEABOVE", (0, -1), (-1, -1), 0.75, RULE),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    pay_tbl = Table([
+        [Paragraph("Minimum payment due", bold),
+         Paragraph(_fmt_money(min_payment), bold_r)],
+        [Paragraph("Payment due date", small),
+         Paragraph(due_date, bold_r)],
+    ], colWidths=[usable_w * 0.6, usable_w * 0.4])
+    pay_tbl.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("BOX", (0, 0), (-1, -1), 0.5, RULE),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.3, RULE_LT),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(Paragraph("Account summary", bold))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(sum_tbl)
+    story.append(Spacer(1, 3 * mm))
+    story.append(pay_tbl)
+    story.append(Spacer(1, 4 * mm))
+    story.append(Paragraph("Please retain this statement for taxation purposes", small))
+    story.append(Spacer(1, 2 * mm))
+
+    # ── Transactions (debt increases with purchases) ──────────────────────────
+    labels = bank.get("col_labels", ("Date", "Transaction", "Debit", "Credit", "Balance"))
+    def _c(label, align=TA_LEFT):
+        return Paragraph(label, ParagraphStyle(
+            f"c{align}", fontName="Helvetica-Bold", fontSize=7.5, leading=10,
+            textColor=INK, alignment=align))
+    table_data = [[_c(labels[0]), _c(labels[1]), _c(labels[2], TA_RIGHT),
+                   _c(labels[3], TA_RIGHT), _c(labels[4], TA_RIGHT)]]
+    run_bal = opening_balance
+    for row in rows:
+        amt = float(row.get("amount", 0))
+        is_credit = row.get("type") == "income"
+        run_bal = round(run_bal - amt if is_credit else run_bal + amt, 2)
+        name = (row.get("name") or "Unknown")[:58]
+        cp = row.get("counterparty") or name
+        desc = [Paragraph(name, normal), Paragraph(cp, sub_sty)]
+        table_data.append([
+            Paragraph(_fmt_date(row.get("date", "")), normal),
+            desc,
+            Paragraph("" if is_credit else _fmt_money(amt), right),
+            Paragraph(_fmt_money(amt) if is_credit else "", right),
+            Paragraph(_fmt_money(run_bal), bold_r),
+        ])
+    if interest > 0:
+        table_data.append([
+            Paragraph(_fmt_date(statement_date or period_end), normal),
+            [Paragraph("Interest charged", normal),
+             Paragraph("On carried balance at 19.99% p.a.", sub_sty)],
+            Paragraph(_fmt_money(interest), right),
+            Paragraph("", right),
+            Paragraph(_fmt_money(closing_balance), bold_r),
+        ])
+    table_data.append([
+        Paragraph("", normal), Paragraph("Totals for this statement", bold),
+        Paragraph(_fmt_money(purchases + interest), bold_r),
+        Paragraph(_fmt_money(payments), bold_r),
+        Paragraph(_fmt_money(closing_balance), bold_r),
+    ])
+    txn_tbl = Table(table_data,
+                    colWidths=[20 * mm,
+                               usable_w - 20*mm - 22*mm - 22*mm - 24*mm,
+                               22 * mm, 22 * mm, 24 * mm],
+                    repeatRows=1)
+    txn_tbl.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE_LT),
+        ("LINEABOVE", (0, -1), (-1, -1), 0.75, RULE),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     story.append(txn_tbl)
 

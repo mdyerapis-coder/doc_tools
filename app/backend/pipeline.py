@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from payslip_generator import PayslipData, EarningItem, DeductionItem, generate_payslip_bytes
-from statement_exporter import bank_display_name, generate_statement_pdf
+from statement_exporter import (bank_display_name, generate_statement_pdf,
+                                generate_credit_card_statement_pdf)
 from super_generator import generate_super_pdf
 from credit_report_generator import generate_credit_report_pdf
 import spend_router
@@ -77,6 +78,11 @@ class PersonaSpec:
     # Credit
     bureau_key:      str = "equifax"
     credit_score:    int = 750
+    # Options
+    account_type:    str = "debit"       # debit | credit_card
+    sample_watermark: bool = True        # diagonal SAMPLE watermark on every PDF
+    tax_free_threshold: bool = True      # claim the tax-free threshold
+    help_debt:       bool = False        # HELP/HECS repayment withheld
 
     def validate(self) -> list[str]:
         """Return a list of human-readable problems; empty list == valid."""
@@ -132,6 +138,21 @@ def _derive_dates(spec: PersonaSpec) -> tuple[str, str]:
     return start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
 
 
+def _build_earnings(spec: PersonaSpec, a: dict) -> list[EarningItem]:
+    earnings = [EarningItem(description="Salary", hours=38, rate=0,
+                            amount=a["salary_amt"], ytd_amount=a["ytd_salary"])]
+    if a["overtime_amt"]:
+        earnings.append(EarningItem(description="Overtime",
+                                    hours=spec.overtime_hours, rate=a["rate"],
+                                    amount=a["overtime_amt"],
+                                    ytd_amount=a["ytd_ot"]))
+    for name, amt in a["allowance_items"]:
+        earnings.append(EarningItem(description=name, hours=0.0, rate=0.0,
+                                    amount=amt,
+                                    ytd_amount=a["ytd_allow"][name]))
+    return earnings
+
+
 def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
     out: list[PayslipData] = []
     freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
@@ -142,6 +163,7 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
     # M-14: overtime line (auto rate = 1.5× the base hourly) and allowance
     # lines are synthesized as extra EarningItems; all templates render them.
     overtime_amt = 0.0
+    rate = 0.0
     if spec.overtime_hours > 0:
         rate = spec.overtime_rate or round(spec.salary_per_period / 38, 2) * 1.5
         overtime_amt = round(spec.overtime_hours * rate, 2)
@@ -155,6 +177,8 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
     ytd_salary = 0.0
     ytd_ot = 0.0
     ytd_allow = {a[0]: 0.0 for a in allowance_items}
+    ytd_sacrifice = 0.0
+    sacrifice = round(spec.employee_contribution, 2)  # pre-tax super per period
     super_rate = 12.0   # Superannuation Guarantee rate
     # Permanent staff accrue annual + personal leave; casuals don't.
     is_permanent = (spec.employment_type or "").strip().lower() != "casual"
@@ -167,8 +191,12 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
         salary_amt = round(spec.salary_per_period, 2)
         gross = round(salary_amt + overtime_amt
                       + sum(amt for _, amt in allowance_items), 2)
-        payg = _payg_withholding(gross, spec.pay_frequency)
+        # Salary sacrifice comes out pre-tax: PAYG is assessed on the reduced
+        # taxable gross; the sacrifice itself is a separate deduction line.
+        payg = _payg_withholding(round(gross - sacrifice, 2), spec.pay_frequency,
+                                 spec.tax_free_threshold, spec.help_debt)
         super_amt = round(gross * super_rate / 100, 2)
+        ytd_sacrifice = round(ytd_sacrifice + sacrifice, 2)
         ytd_gross = round(ytd_gross + gross, 2)
         ytd_payg = round(ytd_payg + payg, 2)
         ytd_super = round(ytd_super + super_amt, 2)
@@ -177,16 +205,10 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
         for a_name, a_amt in allowance_items:
             ytd_allow[a_name] = round(ytd_allow[a_name] + a_amt, 2)
 
-        earnings = [EarningItem(description="Salary", hours=38, rate=0,
-                                amount=salary_amt,
-                                ytd_amount=ytd_salary)]
-        if overtime_amt:
-            earnings.append(EarningItem(description="Overtime",
-                                        hours=spec.overtime_hours, rate=rate,
-                                        amount=overtime_amt, ytd_amount=ytd_ot))
-        for a_name, a_amt in allowance_items:
-            earnings.append(EarningItem(description=a_name, hours=0.0, rate=0.0,
-                                        amount=a_amt, ytd_amount=ytd_allow[a_name]))
+        earnings = _build_earnings(spec, dict(
+            salary_amt=salary_amt, overtime_amt=overtime_amt, rate=rate,
+            allowance_items=allowance_items, ytd_salary=ytd_salary,
+            ytd_ot=ytd_ot, ytd_allow=ytd_allow))
 
         out.append(PayslipData(
             company_name=spec.employer,
@@ -205,8 +227,12 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
             payment_date=pay_date.strftime("%Y-%m-%d"),
             pay_frequency=spec.pay_frequency,
             earnings=earnings,
-            deductions=[DeductionItem(description="PAYG Withholding",
-                                      amount=payg, ytd_amount=ytd_payg)],
+            deductions=(
+                ([DeductionItem(description="Salary sacrifice super (pre-tax)",
+                                amount=sacrifice, ytd_amount=ytd_sacrifice)]
+                 if sacrifice > 0 else [])
+                + [DeductionItem(description="PAYG Withholding",
+                                 amount=payg, ytd_amount=ytd_payg)]),
             employer_contributions=[DeductionItem(
                 description=f"Superannuation Guarantee ({super_rate:.0f}%)",
                 amount=super_amt, ytd_amount=ytd_super)],
@@ -225,28 +251,54 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
     return out
 
 
-def _payg_withholding(period_gross: float, pay_frequency: str) -> float:
+def _help_repayment(annual_income: float) -> float:
+    """HELP/HECS annual repayment on repayment income (2024-25 thresholds)."""
+    bands = [(100_174, 0.10), (94_503, 0.09), (89_154, 0.08), (84_107, 0.07),
+             (79_346, 0.06), (74_855, 0.05), (70_618, 0.04), (66_620, 0.03),
+             (62_850, 0.02), (54_435, 0.01)]
+    for floor, rate in bands:
+        if annual_income > floor:
+            return annual_income * rate
+    return 0.0
+
+
+def _payg_withholding(period_gross: float, pay_frequency: str,
+                      tax_free_threshold: bool = True,
+                      help_debt: bool = False) -> float:
     """PAYG withholding per period using the 2024-25 resident tax scale
-    (stage-3 rates from 1 Jul 2024) plus the 2% Medicare levy.
+    (stage-3 rates from 1 Jul 2024) plus the 2% Medicare levy, with
+    optional no-tax-free-threshold scale and HELP/HECS repayment.
 
     Annualises the period gross, applies the bracket scale, then divides
     back across the year's pay periods — the same approach as ATO
-    withholding schedules. Assumes the tax-free threshold is claimed."""
+    withholding schedules."""
     periods = {"weekly": 52, "fortnightly": 26, "fortnight": 26,
                "monthly": 12, "quarterly": 4, "annual": 1}.get(pay_frequency, 26)
     annual = period_gross * periods
-    if annual <= 18_200:
-        tax = 0.0
-    elif annual <= 45_000:
-        tax = (annual - 18_200) * 0.16
-    elif annual <= 135_000:
-        tax = 4_288 + (annual - 45_000) * 0.30
-    elif annual <= 190_000:
-        tax = 31_288 + (annual - 135_000) * 0.37
+    if tax_free_threshold:
+        if annual <= 18_200:
+            tax = 0.0
+        elif annual <= 45_000:
+            tax = (annual - 18_200) * 0.16
+        elif annual <= 135_000:
+            tax = 4_288 + (annual - 45_000) * 0.30
+        elif annual <= 190_000:
+            tax = 31_288 + (annual - 135_000) * 0.37
+        else:
+            tax = 51_638 + (annual - 190_000) * 0.45
     else:
-        tax = 51_638 + (annual - 190_000) * 0.45
+        # No tax-free threshold claimed — tax from the first dollar.
+        if annual <= 45_000:
+            tax = annual * 0.16
+        elif annual <= 135_000:
+            tax = 7_200 + (annual - 45_000) * 0.30
+        elif annual <= 190_000:
+            tax = 34_200 + (annual - 135_000) * 0.37
+        else:
+            tax = 54_550 + (annual - 190_000) * 0.45
     medicare = annual * 0.02
-    return round((tax + medicare) / periods, 2)
+    help_rep = _help_repayment(annual) if help_debt else 0.0
+    return round((tax + medicare + help_rep) / periods, 2)
 
 
 def _suburb_from_address(address: str) -> str:
@@ -308,13 +360,16 @@ def _tailored_statement_transactions(spec: PersonaSpec, start: str,
     """
     postcode = _postcode_from_address(spec.address)
     if not postcode:
+        spec.tailoring_degraded = True   # type: ignore[attr-defined]
         return _make_transactions(spec, start, end)
     try:
         lat, lon = spend_router.postcode_to_latlon(postcode)
         places   = spend_router.fetch_nearby_places_osm(lat, lon, 2000)
     except Exception:
+        spec.tailoring_degraded = True   # type: ignore[attr-defined]
         return _make_transactions(spec, start, end)
     if not places:
+        spec.tailoring_degraded = True   # type: ignore[attr-defined]
         return _make_transactions(spec, start, end)
 
     d0 = datetime.strptime(start, "%Y-%m-%d")
@@ -399,41 +454,49 @@ class PipelineResult:
     statements: list[bytes] = field(default_factory=list)   # M-11: one per month
     super_stmt: bytes = b""
     credit_report: bytes = b""
+    manifest:   dict = field(default_factory=dict)
+
+    def file_map(self) -> dict[str, bytes]:
+        out: dict[str, bytes] = {}
+        for i, p in enumerate(self.payslips, 1):
+            out[f"payslip_{i:02d}.pdf"] = p
+        for i, s in enumerate(self.statements, 1):
+            out[f"bank_statement_{i:02d}.pdf"] = s
+        if self.super_stmt:
+            out["super_statement.pdf"] = self.super_stmt
+        if self.credit_report:
+            out["credit_report.pdf"] = self.credit_report
+        return out
 
     def as_zip(self) -> bytes:
+        import json
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-            for i, p in enumerate(self.payslips, 1):
-                z.writestr(f"payslip_{i:02d}.pdf", p)
-            for i, s in enumerate(self.statements, 1):
-                z.writestr(f"bank_statement_{i:02d}.pdf", s)
-            if self.super_stmt:
-                z.writestr("super_statement.pdf", self.super_stmt)
-            if self.credit_report:
-                z.writestr("credit_report.pdf", self.credit_report)
+            manifest = dict(self.manifest)
+            manifest["files"] = [
+                {"name": name, "bytes": len(data)}
+                for name, data in sorted(self.file_map().items())]
+            z.writestr("manifest.json",
+                       json.dumps(manifest, indent=2, default=str))
+            for name, data in self.file_map().items():
+                z.writestr(name, data)
         buf.seek(0)
         return buf.read()
 
 
-def run_pipeline(spec: PersonaSpec) -> PipelineResult:
-    errs = spec.validate()
-    if errs:
-        raise ValueError("Persona validation failed: " + "; ".join(errs))
+def _render_payslips(spec: PersonaSpec, wm: bool) -> list[bytes]:
+    return [generate_payslip_bytes(data, template="standard",
+                                   theme_name="navy", watermark=wm)
+            for data in _make_payslips(spec)]
 
-    start, end = _derive_dates(spec)
-    res = PipelineResult()
 
-    # Payslips
-    for data in _make_payslips(spec):
-        res.payslips.append(generate_payslip_bytes(data, template="standard",
-                                                   theme_name="navy"))
-
-    # M-11: N consecutive monthly statements ending today. Each month's
-    # closing balance (opening + credits − debits) becomes the next month's
-    # opening, so the statements chain into one continuous account history.
+def _render_statements(spec: PersonaSpec, end: str, wm: bool) -> list[bytes]:
+    # N consecutive monthly statements ending today. Each month's closing
+    # balance becomes the next month's opening — one continuous history.
     n_months = max(1, spec.statements)
     end_d = datetime.strptime(end, "%Y-%m-%d")
     balance = spec.opening_balance
+    out: list[bytes] = []
     for m in range(n_months):
         m_end = end_d - timedelta(days=30 * (n_months - 1 - m))
         m_start = m_end - timedelta(days=30)
@@ -444,75 +507,104 @@ def run_pipeline(spec: PersonaSpec) -> PipelineResult:
                                       if t.get("type") == "income")
                         - sum(float(t["amount"]) for t in txns
                               if t.get("type") != "income"), 2)
-        res.statements.append(generate_statement_pdf(
-            transactions=txns,
-            bank_key=spec.bank_key,
-            account_name=spec.name,
-            bsb=spec.bsb,
-            account_number=spec.account_number,
-            opening_balance=balance,
+        kwargs = dict(
+            transactions=txns, bank_key=spec.bank_key,
+            account_name=spec.name, bsb=spec.bsb,
+            account_number=spec.account_number, opening_balance=balance,
             period_start=m_start.strftime("%Y-%m-%d"),
             period_end=m_end.strftime("%Y-%m-%d"),
             statement_date=m_end.strftime("%Y-%m-%d"),
-            account_address=spec.address,
+            account_address=spec.address, watermark=wm,
             doc_title=f"{spec.name} — Account Statement "
-                      f"({m_start.strftime('%B %Y')})",
-        ))
+                      f"({m_start.strftime('%B %Y')})")
+        if spec.account_type == "credit_card":
+            out.append(generate_credit_card_statement_pdf(**kwargs))
+        else:
+            out.append(generate_statement_pdf(**kwargs))
         balance = closing
+    return out
 
-    # Super statement
-    res.super_stmt = generate_super_pdf(
-        member_name=spec.name,
-        fund_key=spec.fund_key,
-        member_number=spec.member_number,
-        member_address=spec.address,
+
+def _render_super(spec: PersonaSpec, start: str, end: str, wm: bool) -> bytes:
+    return generate_super_pdf(
+        member_name=spec.name, fund_key=spec.fund_key,
+        member_number=spec.member_number, member_address=spec.address,
         opening_balance=spec.super_opening,
         period_start=start, period_end=end,
         contributions=_make_contributions(spec, start, end),
-        doc_title=f"{spec.name} — Superannuation Statement",
-    )
+        watermark=wm,
+        doc_title=f"{spec.name} — Superannuation Statement")
 
-    # Credit report
-    res.credit_report = generate_credit_report_pdf(
-        subject_name=spec.name,
-        bureau_key=spec.bureau_key,
-        score=spec.credit_score,
-        date_of_birth=spec.dob,
+
+def _render_credit(spec: PersonaSpec, start: str, wm: bool) -> bytes:
+    return generate_credit_report_pdf(
+        subject_name=spec.name, bureau_key=spec.bureau_key,
+        score=spec.credit_score, date_of_birth=spec.dob,
         address=spec.address,
         source_id="%s %s" % (spec.id_type.capitalize(), spec.id_number),
-        # Enquiries spread over the past ~6 months, named real lenders,
-        # realistic enquiry types (no employer "income verification").
         enquiries=[
             {"date": (datetime.strptime(start, "%Y-%m-%d")
-                      - timedelta(days=12)).strftime("%Y-%m-%d"),
-             "lender": "National Australia Bank",
-             "amount": 10_000, "type": "Credit card application"},
-            {"date": (datetime.strptime(start, "%Y-%m-%d")
-                      - timedelta(days=74)).strftime("%Y-%m-%d"),
-             "lender": "Latitude Financial Services",
-             "amount": 15_000, "type": "Personal loan application"},
-            {"date": (datetime.strptime(start, "%Y-%m-%d")
-                      - timedelta(days=141)).strftime("%Y-%m-%d"),
-             "lender": "Telstra Corporation",
-             "amount": 0, "type": "Service enquiry"},
-        ],
+                      - timedelta(days=d)).strftime("%Y-%m-%d"),
+             "lender": lender, "amount": amt, "type": typ}
+            for d, lender, amt, typ in [
+                (12, "National Australia Bank", 10_000, "Credit card application"),
+                (74, "Latitude Financial Services", 15_000,
+                 "Personal loan application"),
+                (141, "Telstra Corporation", 0, "Service enquiry")]],
         accounts=[
-            {"type": "Credit Card", "lender": "National Australia Bank",
-             "limit": 10_000, "balance": 1_200, "status": "Current",
+            {"type": typ, "lender": lender, "limit": lim, "balance": bal,
+             "status": "Current",
              "opened": (datetime.strptime(start, "%Y-%m-%d")
-                        - timedelta(days=430)).strftime("%Y-%m-%d")},
-            {"type": "Personal Loan", "lender": "Latitude Financial Services",
-             "limit": 15_000, "balance": 6_400, "status": "Current",
-             "opened": (datetime.strptime(start, "%Y-%m-%d")
-                        - timedelta(days=190)).strftime("%Y-%m-%d")},
-        ],
-        # M-13: six past monthly repayments on the NAB card, all paid on time
+                        - timedelta(days=days)).strftime("%Y-%m-%d")}
+            for typ, lender, lim, bal, days in [
+                ("Credit Card", "National Australia Bank", 10_000, 1_200, 430),
+                ("Personal Loan", "Latitude Financial Services", 15_000,
+                 6_400, 190)]],
         repayments=[{"date": (datetime.strptime(start, "%Y-%m-%d")
                               - timedelta(days=30 * k)).strftime("%Y-%m-%d"),
                      "lender": "National Australia Bank",
                      "amount": round(120 + 25 * (k % 3), 2),
                      "status": "Paid on time"}
                     for k in range(1, 7)],
-        doc_title=f"{spec.name} — Credit Report",
-    )
+        watermark=wm,
+        doc_title=f"{spec.name} — Credit Report")
+
+
+def run_pipeline(spec: PersonaSpec) -> PipelineResult:
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import asdict
+
+    errs = spec.validate()
+    if errs:
+        raise ValueError("Persona validation failed: " + "; ".join(errs))
+
+    start, end = _derive_dates(spec)
+    res = PipelineResult()
+    wm = spec.sample_watermark
+
+    # Independent document families render concurrently (network-bound OSM
+    # lookups in the statement batch overlap the CPU-bound payslip renders).
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_pay = pool.submit(_render_payslips, spec, wm)
+        f_stmt = pool.submit(_render_statements, spec, end, wm)
+        f_super = pool.submit(_render_super, spec, start, end, wm)
+        f_credit = pool.submit(_render_credit, spec, start, wm)
+        res.payslips = f_pay.result()
+        res.statements = f_stmt.result()
+        res.super_stmt = f_super.result()
+        res.credit_report = f_credit.result()
+
+    degraded = bool(getattr(spec, "tailoring_degraded", False))
+    res.manifest = {
+        "generator": "doc_tools",
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "persona": asdict(spec),
+        "sample_watermark": wm,
+        "tailoring_degraded": degraded,
+        "notes": ([
+            "Merchant tailoring unavailable; generic transaction set used."
+        ] if degraded else []),
+        "disclaimer": ("Synthetic documents generated for testing. Not issued "
+                       "by the named employers, banks, funds or bureaus."),
+    }
     return res

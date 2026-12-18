@@ -17,6 +17,7 @@ from reportlab.platypus import (
     SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer,
 )
 from reportlab.pdfgen import canvas as rl_canvas
+import pdf_common
 
 W, H = A4
 SIDE_M = 15 * mm
@@ -141,6 +142,7 @@ def generate_super_pdf(
     period_end:     str   = "",
     contributions:  list[dict] | None = None,
     doc_title:      str   = "",
+    watermark:      bool  = False,
 ) -> bytes:
     """contributions: list of {date, employer, amount, type} where type is
     'sg' (super guarantee), 'salary_sacrifice', or 'employer_additional'."""
@@ -188,64 +190,26 @@ def generate_super_pdf(
     units_added = round(net_contrib / unit_price, 2) if unit_price else 0.0
     units_close = round(units_open + units_added, 2)
 
-    def _draw(c: rl_canvas.Canvas, doc):
-        c.saveState()
-        # ── Header: fund wordmark + identity (left) ──────────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 17)
-        wordmark = fund["name"]
-        c.drawString(SIDE_M, H - 12 * mm, wordmark)
-        # brand accent underline under the wordmark
-        c.setStrokeColor(colors.HexColor(fund["accent"]))
-        c.setLineWidth(1.2)
-        c.line(SIDE_M, H - 13.6 * mm,
-               SIDE_M + c.stringWidth(wordmark, "Helvetica-Bold", 17), H - 13.6 * mm)
-
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 8.5)
-        if fund.get("full_name"):
-            c.drawString(SIDE_M, H - 17.5 * mm, fund["full_name"])
-        if fund.get("abn"):
-            c.drawString(SIDE_M, H - 21.5 * mm, f"ABN {fund['abn']}")
-        contact_bits = []
-        if fund.get("phone"):
-            contact_bits.append(f"T {fund['phone']}")
-        if fund.get("website"):
-            contact_bits.append(fund["website"])
-        if contact_bits:
-            c.drawString(SIDE_M, H - 25.5 * mm, "  ·  ".join(contact_bits))
-
-        # ── Header: statement title + metadata (right) ───────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 12)
-        c.drawRightString(W - SIDE_M, H - 12 * mm, "SUPER STATEMENT")
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 8.5)
-        c.drawRightString(W - SIDE_M, H - 16.5 * mm, f"Statement no. {stmt_no}")
-        if period_start and period_end:
-            c.drawRightString(W - SIDE_M, H - 20.5 * mm,
-                              f"Period  {_fmt_date(period_start)} – {_fmt_date(period_end)}")
-        if member_number:
-            c.drawRightString(W - SIDE_M, H - 24.5 * mm,
-                              f"Member  {member_number}")
-
-        # rule under the header block
-        c.setStrokeColor(RULE)
-        c.setLineWidth(0.8)
-        c.line(SIDE_M, H - HEAD_H, W - SIDE_M, H - HEAD_H)
-
-        # ── Footer ────────────────────────────────────────────────────
-        c.setStrokeColor(RULE_LT)
-        c.setLineWidth(0.6)
-        c.line(SIDE_M, BOT_M - 4 * mm, W - SIDE_M, BOT_M - 4 * mm)
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 7)
-        left = f"{fund['full_name']} super statement"
-        if fund.get("abn"):
-            left += f" · ABN {fund['abn']}"
-        c.drawString(SIDE_M, BOT_M - 8 * mm, left)
-        c.drawRightString(W - SIDE_M, BOT_M - 8 * mm, f"Page {doc.page}")
-        c.restoreState()
+    left = [l for l in [
+        fund.get("full_name", ""),
+        f"ABN {fund['abn']}" if fund.get("abn") else "",
+        "  ·  ".join(x for x in [f"T {fund['phone']}" if fund.get("phone")
+                                 else "", fund.get("website", "")] if x),
+    ] if l]
+    right = [f"Statement no. {stmt_no}"]
+    if period_start and period_end:
+        right.append(f"Period  {_fmt_date(period_start)} – {_fmt_date(period_end)}")
+    if member_number:
+        right.append(f"Member  {member_number}")
+    _draw = pdf_common.make_page_drawer(dict(
+        W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        doc_title=doc_title, author=fund["full_name"],
+        subject="Superannuation Statement",
+        wordmark=fund["name"], accent=fund["accent"],
+        left_lines=left, title="SUPER STATEMENT",
+        right_lines=right, head_h=HEAD_H / mm,
+        footer_text=f"{fund['full_name']} super statement"
+                    + (f" · ABN {fund['abn']}" if fund.get("abn") else "")))
 
     title = doc_title or f"{fund['name']} Superannuation Statement"
     doc = SimpleDocTemplate(

@@ -250,6 +250,40 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>Options</h2>
+      <div class="grid">
+        <div>
+          <label for="account_type">Account type</label>
+          <select id="account_type" name="account_type">
+            <option value="debit" selected>Debit / transaction account</option>
+            <option value="credit_card">Credit card</option>
+          </select>
+        </div>
+        <div>
+          <label><input type="checkbox" id="sample_watermark" checked /> SAMPLE watermark</label>
+          <label><input type="checkbox" id="tax_free_threshold" checked /> Claim tax-free threshold</label>
+          <label><input type="checkbox" id="help_debt" /> HELP/HECS debt</label>
+        </div>
+      </div>
+      <h2>Saved profiles</h2>
+      <div class="grid">
+        <div>
+          <select id="profile-list"><option value="">— select profile —</option></select>
+        </div>
+        <div>
+          <input id="profile-name" placeholder="Profile name" />
+          <button type="button" class="ghost" id="profile-save">Save</button>
+          <button type="button" class="ghost" id="profile-load">Load</button>
+          <button type="button" class="ghost" id="profile-delete">Delete</button>
+        </div>
+      </div>
+      <h2>Prefill from a real document</h2>
+      <input type="file" id="ingest-file" accept="application/pdf" />
+      <button type="button" class="ghost" id="ingest-btn">Extract fields</button>
+      <span id="ingest-status" class="hint"></span>
+    </div>
+
     <div class="card actions">
       <button type="submit" class="primary" id="submit-btn">Generate bundle</button>
       <button type="button" class="ghost" id="json-btn">Preview JSON</button>
@@ -341,9 +375,79 @@
       fund_key: val("fund_key"), member_number: val("member_number"),
       super_opening: parseFloat(val("super_opening")) || 0,
       bureau_key: val("bureau_key"),
-      credit_score: parseInt(val("credit_score"), 10) || 0
+      credit_score: parseInt(val("credit_score"), 10) || 0,
+      account_type: val("account_type"),
+      sample_watermark: document.getElementById("sample_watermark").checked,
+      tax_free_threshold: document.getElementById("tax_free_threshold").checked,
+      help_debt: document.getElementById("help_debt").checked
     };
   }
+
+  // ── Profiles: save / load / delete ─────────────────────────────────────────
+  function refreshProfiles() {
+    fetch(location.origin + "/api/profiles").then(function (r) { return r.json(); })
+      .then(function (j) {
+        var sel = document.getElementById("profile-list");
+        sel.innerHTML = '<option value="">— select profile —</option>';
+        (j.profiles || []).forEach(function (p) {
+          var o = document.createElement("option");
+          o.value = p; o.textContent = p; sel.appendChild(o);
+        });
+      }).catch(function () {});
+  }
+  refreshProfiles();
+
+  document.getElementById("profile-save").addEventListener("click", function () {
+    var name = document.getElementById("profile-name").value.trim();
+    if (!name) { return; }
+    fetch(location.origin + "/api/profiles/" + encodeURIComponent(name), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildPayload())
+    }).then(refreshProfiles);
+  });
+  document.getElementById("profile-delete").addEventListener("click", function () {
+    var name = document.getElementById("profile-list").value;
+    if (!name) { return; }
+    fetch(location.origin + "/api/profiles/" + encodeURIComponent(name),
+          { method: "DELETE" }).then(refreshProfiles);
+  });
+  document.getElementById("profile-load").addEventListener("click", function () {
+    var name = document.getElementById("profile-list").value;
+    if (!name) { return; }
+    fetch(location.origin + "/api/profiles/" + encodeURIComponent(name))
+      .then(function (r) { return r.json(); })
+      .then(function (p) { fillForm(p); });
+  });
+
+  function fillForm(p) {
+    Object.keys(p).forEach(function (k) {
+      var el = document.getElementById(k);
+      if (!el) { return; }
+      if (el.type === "checkbox") { el.checked = !!p[k]; }
+      else if (k !== "allowances") { el.value = p[k]; }
+    });
+    if (p.allowances && p.allowances[0]) {
+      document.getElementById("allowance_name").value = p.allowances[0].name || "";
+      document.getElementById("allowance_amount").value = p.allowances[0].amount || "";
+    }
+  }
+
+  // ── Ingest a digital PDF to prefill the form ───────────────────────────────
+  document.getElementById("ingest-btn").addEventListener("click", function () {
+    var f = document.getElementById("ingest-file").files[0];
+    var st = document.getElementById("ingest-status");
+    if (!f) { st.textContent = "Choose a PDF first"; return; }
+    st.textContent = "Extracting…";
+    var fd = new FormData();
+    fd.append("file", f);
+    fetch(location.origin + "/api/ingest", { method: "POST", body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.needs_ocr) { st.textContent = j.message; return; }
+        fillForm(j.fields || {});
+        st.textContent = "Filled: " + Object.keys(j.fields || {}).join(", ");
+      }).catch(function () { st.textContent = "Extraction failed"; });
+  });
 
   function slug(name) {
     return name.toLowerCase().replace(/[^\w\-]/g, "_").replace(/^_+|_+$/g, "") || "persona";

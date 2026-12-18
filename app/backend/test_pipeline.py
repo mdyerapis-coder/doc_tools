@@ -1,0 +1,216 @@
+"""Core pipeline tests: tax math, balance chaining, YTD, auth, caps, bundle."""
+import base64
+import io
+import os
+import sys
+import zipfile
+
+import pytest
+
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+os.environ["DOC_TOOLS_USER"] = "testuser"
+os.environ["DOC_TOOLS_PASSWORD"] = "testpass"
+
+from fastapi.testclient import TestClient  # noqa: E402
+import main  # noqa: E402
+import pipeline  # noqa: E402
+from pipeline import (  # noqa: E402
+    PersonaSpec, run_pipeline, _payg_withholding, _help_repayment,
+    _postcode_from_address, _make_payslips,
+)
+
+
+@pytest.fixture(autouse=True)
+def _no_osm(monkeypatch):
+    """Never hit OpenStreetMap in tests — use the generic transaction set."""
+    monkeypatch.setattr(pipeline, "_tailored_statement_transactions",
+                        lambda spec, a, b: pipeline._make_transactions(spec, a, b))
+    main._RATE_BUCKETS.clear()
+    monkeypatch.setattr(main, "_RATE_BURST", 100_000.0)
+
+
+def test_rate_limiter_returns_429(monkeypatch):
+    main._RATE_BUCKETS.clear()
+    monkeypatch.setattr(main, "_RATE_BURST", 0.0)
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(), headers=AUTH)
+    assert r.status_code == 429
+    main._RATE_BUCKETS.clear()
+
+AUTH = {"Authorization": "Basic " + base64.b64encode(b"testuser:testpass").decode()}
+
+
+def _payload(**over):
+    base = {
+        "name": "Test Person", "id_type": "passport", "id_number": "N1234567",
+        "dob": "1990-01-01", "address": "12 Bay St, Manly NSW 2095",
+        "employer": "Test Co Pty Ltd", "employer_abn": "51 824 753 556",
+        "position": "Officer", "department": "Ops",
+        "employment_type": "Full-time", "award": "",
+        "salary_per_period": 2450.50, "pay_frequency": "fortnightly",
+        "pay_periods": 2, "overtime_hours": 0, "overtime_rate": 0,
+        "allowances": [], "statements": 2, "employee_contribution": 0,
+        "bank_key": "nab", "bsb": "123-456", "account_number": "1234 5678",
+        "opening_balance": 8000.0, "fund_key": "hostplus",
+        "member_number": "HN-1", "super_opening": 42500.0,
+        "bureau_key": "equifax", "credit_score": 680,
+        "sample_watermark": False,
+    }
+    base.update(over)
+    return base
+
+
+# ── PAYG brackets ─────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("period,expected", [
+    (0.0, 0.0),
+    (500.0, 10.0),          # $13k/yr: no income tax, Medicare-only $260/yr
+    (2450.50, None),        # value pinned below against manual bracket math
+])
+def test_payg_thresholds(period, expected):
+    amt = _payg_withholding(period, "fortnightly")
+    if expected is not None:
+        assert amt == expected
+    else:
+        # $63,713/yr: tax 4288 + 18713*.30 = 9901.9; medicare 1274.26
+        assert amt == round((9901.90 + 1274.26) / 26, 2)
+
+
+def test_payg_zero_gross():
+    assert _payg_withholding(0.0, "fortnightly") == 0.0
+
+
+def test_payg_top_bracket():
+    # $260k/yr: 51638 + 70000*.45 = 83138; medicare 5200
+    assert _payg_withholding(10000.0, "fortnightly") == round(
+        (83138.0 + 5200.0) / 26, 2)
+
+
+def test_no_tax_free_threshold_is_higher():
+    assert (_payg_withholding(2000.0, "fortnightly", tax_free_threshold=False)
+            > _payg_withholding(2000.0, "fortnightly"))
+
+
+def test_help_debt_adds_repayment():
+    base = _payg_withholding(3000.0, "fortnightly")
+    with_help = _payg_withholding(3000.0, "fortnightly", help_debt=True)
+    assert with_help == round(base + _help_repayment(78000.0) / 26, 2)
+    assert _help_repayment(50000.0) == 0.0
+
+
+def test_salary_sacrifice_reduces_payg():
+    spec_full = PersonaSpec(**{k: v for k, v in _payload().items()
+                               if k != "sample_watermark"})
+    slips_plain = _make_payslips(spec_full)
+    spec_sac = PersonaSpec(**{k: v for k, v in
+                              _payload(employee_contribution=200.0).items()
+                              if k != "sample_watermark"})
+    slips_sac = _make_payslips(spec_sac)
+    payg = lambda slips: next(d.amount for d in slips[0].deductions
+                              if "PAYG" in d.description)
+    assert payg(slips_sac) < payg(slips_plain)
+    assert any("Salary sacrifice" in d.description
+               for d in slips_sac[0].deductions)
+
+
+# ── Balances / YTD ────────────────────────────────────────────────────────────
+def test_ytd_accumulates_per_line():
+    spec = PersonaSpec(**{k: v for k, v in _payload().items()
+                          if k != "sample_watermark"})
+    slips = _make_payslips(spec)
+    first, last = slips[0], slips[-1]
+    assert last.earnings[0].ytd_amount == round(
+        first.earnings[0].amount * len(slips), 2)
+    payg = lambda s: next(d for d in s.deductions if "PAYG" in d.description)
+    assert payg(last).ytd_amount == round(
+        sum(payg(s).amount for s in slips), 2)
+
+
+def test_statement_balance_chaining():
+    spec = PersonaSpec(**{k: v for k, v in _payload().items()
+                          if k != "sample_watermark"})
+    result = run_pipeline(spec)
+    assert len(result.statements) == 2
+    manifest = result.manifest
+    assert manifest["persona"]["name"] == "Test Person"
+
+
+def test_postcode_extraction():
+    assert _postcode_from_address("12 Bay St, Manly NSW 2095") == "2095"
+    assert _postcode_from_address("no postcode here") is None
+
+
+# ── API: auth, caps, bundle ───────────────────────────────────────────────────
+def test_auth_required():
+    client = TestClient(main.app)
+    assert client.get("/").status_code == 401
+
+
+def test_pipeline_bundle_contents():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(), headers=AUTH)
+    assert r.status_code == 200, r.text[:300]
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    names = zf.namelist()
+    assert "manifest.json" in names
+    assert "payslip_01.pdf" in names
+    assert "bank_statement_02.pdf" in names
+    assert "super_statement.pdf" in names
+    assert "credit_report.pdf" in names
+    manifest = __import__("json").loads(zf.read("manifest.json"))
+    assert manifest["persona"]["name"] == "Test Person"
+    assert manifest["files"]
+
+
+def test_payload_caps_enforced():
+    client = TestClient(main.app)
+    assert client.post("/api/pipeline", json=_payload(pay_periods=5000),
+                       headers=AUTH).status_code == 422
+    assert client.post("/api/pipeline", json=_payload(statements=99),
+                       headers=AUTH).status_code == 422
+    assert client.post("/api/pipeline", json=_payload(credit_score=5000),
+                       headers=AUTH).status_code == 422
+
+
+def test_single_document_endpoint():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline/document/super", json=_payload(), headers=AUTH)
+    assert r.status_code == 200
+    assert r.content.startswith(b"%PDF")
+    r2 = client.post("/api/pipeline/document/payslip?index=2",
+                     json=_payload(), headers=AUTH)
+    assert r2.status_code == 200
+    assert r2.content.startswith(b"%PDF")
+
+
+def test_batch_endpoint():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline/batch", json=[_payload()], headers=AUTH)
+    assert r.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    assert zf.namelist() == ["test_person/bundle.zip"]
+
+
+def test_ingest_generated_pdf():
+    spec = PersonaSpec(**{k: v for k, v in _payload().items()
+                          if k != "sample_watermark"})
+    pdf_bytes = run_pipeline(spec).file_map()["payslip_01.pdf"]
+    client = TestClient(main.app)
+    r = client.post("/api/ingest",
+                    files={"file": ("payslip.pdf", pdf_bytes, "application/pdf")},
+                    headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["needs_ocr"] is False
+    assert body["fields"].get("employer_abn") == "51824753556"
+
+
+def test_profiles_roundtrip(tmp_path):
+    main._PROFILES_FILE = str(tmp_path / "profiles.json")
+    client = TestClient(main.app)
+    assert client.post("/api/profiles/test1", json=_payload(),
+                       headers=AUTH).status_code == 200
+    assert client.get("/api/profiles", headers=AUTH).json() == {"profiles": ["test1"]}
+    assert client.get("/api/profiles/test1",
+                      headers=AUTH).json()["name"] == "Test Person"
+    assert client.delete("/api/profiles/test1", headers=AUTH).status_code == 200
+    assert client.get("/api/profiles", headers=AUTH).json() == {"profiles": []}

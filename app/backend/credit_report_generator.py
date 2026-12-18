@@ -17,6 +17,7 @@ from reportlab.platypus import (
     SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer,
 )
 from reportlab.pdfgen import canvas as rl_canvas
+import pdf_common
 
 W, H = A4
 SIDE_M = 15 * mm
@@ -110,6 +111,7 @@ def generate_credit_report_pdf(
     source_id:     str  = "",
     doc_title:     str  = "",
     seed:          int  | None = None,
+    watermark:     bool = False,
 ) -> bytes:
     """enquiries:    [{date, lender, amount, type}]
     accounts:       [{type, lender, limit, balance, status, opened}]
@@ -129,53 +131,22 @@ def generate_credit_report_pdf(
     _key_src = f"{subject_name}{date_of_birth}{today_iso}".replace("-", "").replace(" ", "")
     report_ref = "CR" + str(int(_key_src[:9], 36) % 10**9).zfill(9) if _key_src else "CR000000000"
 
-    def _draw(c: rl_canvas.Canvas, doc):
-        c.saveState()
-        # ── Header: bureau wordmark (left) ────────────────────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 17)
-        wordmark = bureau["name"]
-        c.drawString(SIDE_M, H - 11 * mm, wordmark)
-        c.setStrokeColor(colors.HexColor(bureau["accent"]))
-        c.setLineWidth(1.2)
-        c.line(SIDE_M, H - 12.6 * mm,
-               SIDE_M + c.stringWidth(wordmark, "Helvetica-Bold", 17), H - 12.6 * mm)
-
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 8.5)
-        if bureau.get("full_name"):
-            c.drawString(SIDE_M, H - 16.5 * mm, bureau["full_name"])
-        contact_bits = []
-        if bureau.get("address"):
-            contact_bits.append(bureau["address"])
-        if bureau.get("phone"):
-            contact_bits.append(f"T {bureau['phone']}")
-        if contact_bits:
-            c.drawString(SIDE_M, H - 20.5 * mm, "  ·  ".join(contact_bits))
-
-        # ── Header: report title + metadata (right) ───────────────────
-        c.setFillColor(INK)
-        c.setFont("Helvetica-Bold", 12)
-        c.drawRightString(W - SIDE_M, H - 11 * mm, "CREDIT REPORT")
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 8.5)
-        c.drawRightString(W - SIDE_M, H - 15.5 * mm, f"Report reference {report_ref}")
-        c.drawRightString(W - SIDE_M, H - 19.5 * mm, f"Report date {_fmt_date(today_iso)}")
-
-        # rule under the header block
-        c.setStrokeColor(RULE)
-        c.setLineWidth(0.8)
-        c.line(SIDE_M, H - HEAD_H, W - SIDE_M, H - HEAD_H)
-
-        # ── Footer ────────────────────────────────────────────────────
-        c.setStrokeColor(RULE_LT)
-        c.setLineWidth(0.6)
-        c.line(SIDE_M, BOT_M - 4 * mm, W - SIDE_M, BOT_M - 4 * mm)
-        c.setFillColor(INK_SOFT)
-        c.setFont("Helvetica", 7)
-        c.drawString(SIDE_M, BOT_M - 8 * mm, f"{bureau['full_name']} credit report")
-        c.drawRightString(W - SIDE_M, BOT_M - 8 * mm, f"Page {doc.page}")
-        c.restoreState()
+    left = [l for l in [
+        bureau.get("full_name", ""),
+        "  ·  ".join(x for x in [bureau.get("address", ""),
+                                 f"T {bureau['phone']}" if bureau.get("phone")
+                                 else ""] if x),
+    ] if l]
+    _draw = pdf_common.make_page_drawer(dict(
+        W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        doc_title=doc_title, author=bureau["full_name"],
+        subject="Credit Report",
+        wordmark=bureau["name"], accent=bureau["accent"],
+        left_lines=left, title="CREDIT REPORT",
+        right_lines=[f"Report reference {report_ref}",
+                     f"Report date {_fmt_date(today_iso)}"],
+        head_h=HEAD_H / mm,
+        footer_text=f"{bureau['full_name']} credit report"))
 
     title = doc_title or "Credit Report"
     doc = SimpleDocTemplate(
