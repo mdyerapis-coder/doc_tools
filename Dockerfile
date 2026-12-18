@@ -2,10 +2,14 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# System deps for pandas/pdfplumber wheels + fonts
+# System deps for pandas/pdfplumber wheels + fonts + server-side OCR
 RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-dejavu-core \
+        tesseract-ocr \
+        tesseract-ocr-eng \
+        poppler-utils \
     && rm -rf /var/lib/apt/lists/*
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
 
 COPY app/backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt

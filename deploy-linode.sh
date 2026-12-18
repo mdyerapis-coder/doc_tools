@@ -15,9 +15,16 @@ PORT=8088
 DOC_TOOLS_USER="${DOC_TOOLS_USER:-doctools}"
 DOC_TOOLS_PASSWORD="${DOC_TOOLS_PASSWORD:-doctools123.}"
 
+# 0. Pre-deploy test gate: don't ship a broken backend.
+if [ -x "$SRC/.venv/bin/python" ]; then
+  echo "Running backend test gate..."
+  (cd "$SRC/app/backend" && "$SRC/.venv/bin/python" -m pytest test_pipeline.py -q)
+fi
+
 # 1. Sync source (exclude venv/caches/assets — the image doesn't need them)
 rsync -a -e "ssh -o ConnectTimeout=10" \
   --exclude='.venv' --exclude='__pycache__' --exclude='/assets' \
+  --exclude='profiles.json' \
   --exclude='*.pyc' --exclude='.spend_cache' --exclude='.~lock.*' \
   --delete --delete-excluded \
   "$SRC/" "$HOST:/opt/doc_tools/"

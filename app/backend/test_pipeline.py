@@ -204,11 +204,27 @@ def test_ingest_generated_pdf():
     assert body["fields"].get("employer_abn") == "51824753556"
 
 
+def test_ingest_blank_pdf_needs_ocr_boolean():
+    from reportlab.pdfgen import canvas
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    c.showPage()
+    c.save()
+    client = TestClient(main.app)
+    r = client.post("/api/ingest",
+                    files={"file": ("blank.pdf", buf.getvalue(), "application/pdf")},
+                    headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert isinstance(body.get("needs_ocr"), bool)
+
+
 def test_profiles_roundtrip(tmp_path):
     main._PROFILES_FILE = str(tmp_path / "profiles.json")
     client = TestClient(main.app)
     assert client.post("/api/profiles/test1", json=_payload(),
                        headers=AUTH).status_code == 200
+    assert (os.stat(main._PROFILES_FILE).st_mode & 0o777) == 0o600
     assert client.get("/api/profiles", headers=AUTH).json() == {"profiles": ["test1"]}
     assert client.get("/api/profiles/test1",
                       headers=AUTH).json()["name"] == "Test Person"

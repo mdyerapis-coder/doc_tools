@@ -471,6 +471,11 @@
       body: JSON.stringify(payload)
     }).then(function (resp) {
       if (!resp.ok) {
+        if (resp.status === 429) {
+          var e429 = new Error("Too many requests — wait a minute and retry");
+          e429.rateLimited = true;
+          throw e429;
+        }
         return resp.json().then(function (j) {
           throw new Error(j.detail || ("HTTP " + resp.status));
         }, function () { throw new Error("HTTP " + resp.status); });
@@ -492,7 +497,9 @@
     }).catch(function (err) {
       statusEl.className = "err"; statusEl.textContent = "";
       banner.className = "banner err";
-      banner.textContent = "Generation failed: " + err.message;
+      banner.textContent = err.rateLimited
+        ? err.message
+        : "Generation failed: " + err.message;
     }).finally(function () { submitBtn.disabled = false; });
   });
 

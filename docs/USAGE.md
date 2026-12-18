@@ -1,0 +1,96 @@
+# doc_tools — Usage
+
+End-to-end workflow for generating, verifying, and delivering synthetic document bundles.
+
+## 1. Generate a bundle (UI)
+
+Open `/pipeline.html` (Basic auth required) and fill the persona form:
+
+- **Identity** — full name, source ID type (passport / driver's licence / Medicare),
+  ID number, date of birth, residential address.
+- **Employment** — employer, ABN, position, department, employment type, award,
+  salary per period, optional overtime hours/rate and allowance, pay frequency
+  (weekly/fortnightly/monthly), payslip periods.
+- **Banking** — bank, BSB, account number, opening balance, number of monthly statements.
+- **Super & credit** — fund, member number, opening balance, optional salary
+  sacrifice, bureau, credit score.
+
+**Options**
+- **Account type** — Debit / transaction account or Credit card.
+- **SAMPLE watermark** — on by default; untick for realism output.
+- **Claim tax-free threshold** — on by default (affects PAYG withholding).
+- **HELP/HECS debt** — off by default.
+
+**Saved profiles** — name a profile and Save/Load/Delete via `/api/profiles`.
+
+**Prefill from a real document** — upload a PDF; digital PDFs are text-extracted,
+scanned PDFs are OCR'd (first two pages via `pdftoppm` + `tesseract`) and the
+recognised fields fill the form. If OCR finds too little text, the UI reports
+`needs_ocr` and fields are left unchanged.
+
+Click **Generate bundle** to download `<slug>-bundle.zip`. **Preview JSON** shows
+the exact request payload. For multiple personas, POST a JSON array (max 20) to
+`/api/pipeline/batch`; the response is one zip containing `<slug>/bundle.zip` per persona.
+
+## 2. What the zip contains
+
+- `payslip_01.pdf` … `payslip_NN.pdf` (one per pay period)
+- `bank_statement_01.pdf` … `bank_statement_MM.pdf` (consecutive months; each
+  closing balance carries into the next opening balance)
+- `super_statement.pdf`
+- `credit_report.pdf`
+- `manifest.json` — `generator`, `generated_at`, `persona` (full effective spec),
+  `sample_watermark`, `tailoring_degraded`, `notes`, `disclaimer`, and `files`
+  (array of `{name, bytes}`).
+
+## 3. Verify output
+
+```bash
+unzip -l bundle.zip
+unzip bundle.zip -d out
+pdftotext -layout out/payslip_01.pdf -     # text and layout look sane
+pdffonts out/payslip_01.pdf                # embedded LiberationSans*
+pdfinfo out/payslip_01.pdf | grep Producer  # Producer: doc_tools
+jq . out/manifest.json                     # persona matches request; files list matches archive
+```
+
+Check `sample_watermark` in the manifest matches the checkbox and that
+`tailoring_degraded` is `false` unless merchant tailoring was unavailable.
+
+## 4. Final deliverables
+
+1. Untick **SAMPLE watermark** (and confirm other options), regenerate the bundle.
+2. Spot-check figures:
+   - PAYG withholding follows Australian resident tax brackets
+     (plus Medicare levy; tax-free threshold only when ticked, HELP when ticked).
+   - Each bank statement's closing balance equals opening plus the net of all
+     transactions; next month opens at the previous close.
+   - Super closing balance = opening + net contributions + earnings.
+3. Keep `manifest.json` with the deliverables as the record of parameters.
+
+## 5. Redeploy (Linode)
+
+```bash
+./deploy-linode.sh
+```
+
+Runs the backend pytest gate (`app/backend/test_pipeline.py`), rsyncs the source
+tree to the host, rebuilds/restarts the `doc-tools` Docker container on port 8088,
+then runs smoke checks (401 auth gate, HTML/API routes, real `/api/pipeline` zip).
+Override host with `HOST=...`. After any frontend edit, bump `CACHE` in
+`app/frontend/dist/sw.js` (`doc-tools-vN` → `doc-tools-vN+1`) so clients refresh.
+
+## 6. API endpoints
+
+All routes require HTTP Basic auth (`DOC_TOOLS_USER` / `DOC_TOOLS_PASSWORD`) and
+are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
+
+| Method & path | Purpose |
+| --- | --- |
+| `POST /api/pipeline` | Generate full zip bundle for one persona |
+| `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20) |
+| `POST /api/pipeline/document/{kind}?index=N` | Generate one document: `kind` = `payslip`, `statement`, `super`, `credit`; `index` is 1-based |
+| `GET /api/profiles`, `GET/POST/DELETE /api/profiles/{name}` | List / load / save / delete saved personas |
+| `POST /api/ingest` | Upload PDF (multipart `file`) → prefilled fields (OCR fallback) |
+| `POST /api/import-transactions` | Import transactions from uploaded statement/CSV |
+| `POST /api/export-statement` | Export a statement from supplied transactions/data |

@@ -138,8 +138,15 @@ def _derive_dates(spec: PersonaSpec) -> tuple[str, str]:
     return start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
 
 
+_PAY_PERIOD_HOURS = {
+    "weekly": 38, "fortnightly": 76, "fortnight": 76,
+    "monthly": 0, "quarterly": 0, "annual": 0,
+}
+
+
 def _build_earnings(spec: PersonaSpec, a: dict) -> list[EarningItem]:
-    earnings = [EarningItem(description="Salary", hours=38, rate=0,
+    hours = _PAY_PERIOD_HOURS.get(spec.pay_frequency, 0)
+    earnings = [EarningItem(description="Salary", hours=hours, rate=0,
                             amount=a["salary_amt"], ytd_amount=a["ytd_salary"])]
     if a["overtime_amt"]:
         earnings.append(EarningItem(description="Overtime",
@@ -418,6 +425,26 @@ def _tailored_statement_transactions(spec: PersonaSpec, start: str,
     return sorted(txns, key=lambda t: t["date"])
 
 
+def _make_card_transactions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
+    """Credit-card feed: merchant/bill purchases (no salary credits) plus one
+    monthly payment received."""
+    import random as _random
+    base = _tailored_statement_transactions(spec, start, end)
+    txns = [t for t in base
+            if t.get("type") != "income" and t.get("method") != "transfer"]
+    purchases = round(sum(float(t["amount"]) for t in txns), 2)
+    rng = _random.Random(f"{spec.name}:{start}")
+    payment = round(purchases * rng.uniform(0.75, 0.95), 2)
+    if payment > 0:
+        pay_date = (datetime.strptime(end, "%Y-%m-%d")
+                    - timedelta(days=rng.randint(1, 2)))
+        txns.append({"date": pay_date.strftime("%Y-%m-%d"),
+                     "name": "Payment received", "amount": payment,
+                     "type": "income", "ref": "Direct Debit",
+                     "counterparty": "Direct Debit", "method": "transfer"})
+    return sorted(txns, key=lambda t: t["date"])
+
+
 def _make_contributions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
     """M-12: SG employer contributions per pay cycle, plus any salary-sacrifice
     (employee contribution) rows. Rows carry employer/employee amounts so the
@@ -500,9 +527,14 @@ def _render_statements(spec: PersonaSpec, end: str, wm: bool) -> list[bytes]:
     for m in range(n_months):
         m_end = end_d - timedelta(days=30 * (n_months - 1 - m))
         m_start = m_end - timedelta(days=30)
-        txns = _tailored_statement_transactions(spec,
-                                                m_start.strftime("%Y-%m-%d"),
-                                                m_end.strftime("%Y-%m-%d"))
+        if spec.account_type == "credit_card":
+            txns = _make_card_transactions(spec,
+                                           m_start.strftime("%Y-%m-%d"),
+                                           m_end.strftime("%Y-%m-%d"))
+        else:
+            txns = _tailored_statement_transactions(spec,
+                                                    m_start.strftime("%Y-%m-%d"),
+                                                    m_end.strftime("%Y-%m-%d"))
         closing = round(balance + sum(float(t["amount"]) for t in txns
                                       if t.get("type") == "income")
                         - sum(float(t["amount"]) for t in txns
@@ -536,36 +568,85 @@ def _render_super(spec: PersonaSpec, start: str, end: str, wm: bool) -> bytes:
         doc_title=f"{spec.name} — Superannuation Statement")
 
 
+_CREDIT_BANKS = ["National Australia Bank", "Commonwealth Bank", "Westpac", "ANZ"]
+
+
+def _credit_enquiries(rng, start_d) -> list[dict]:
+    lenders = _CREDIT_BANKS + ["Latitude Financial Services",
+                               "Telstra Corporation", "Optus", "Afterpay"]
+    first_lender = rng.choice(_CREDIT_BANKS + ["Latitude Financial Services"])
+    rest_lenders = [l for l in lenders if l != first_lender]
+    enquiry_lenders = [first_lender] + rng.sample(rest_lenders, 2)
+    options = [
+        ("Credit card application", (3_000, 5_000, 8_000, 10_000, 15_000)),
+        ("Personal loan application", (5_000, 10_000, 15_000, 20_000)),
+        ("Home loan application", (350_000, 450_000, 550_000)),
+        ("Overdraft application", (1_000, 2_000, 5_000)),
+    ]
+    out = []
+    for i, lender in enumerate(enquiry_lenders):
+        if lender in _CREDIT_BANKS or lender == "Latitude Financial Services":
+            typ, amounts = rng.choice(options)
+            amt = rng.choice(amounts)
+        else:
+            typ, amt = "Service enquiry", 0
+        out.append({
+            "date": (start_d - timedelta(days=(12, 74, 141)[i])).strftime("%Y-%m-%d"),
+            "lender": lender, "amount": amt, "type": typ,
+        })
+    return out
+
+
+def _credit_accounts(rng, start_d) -> list[dict]:
+    card_lender, loan_lender = rng.sample(
+        _CREDIT_BANKS + ["Latitude Financial Services"], 2)
+    card_limit = rng.choice((3_000, 5_000, 8_000, 10_000, 15_000))
+    loan_limit = rng.choice((10_000, 15_000, 20_000, 25_000, 30_000))
+    return [
+        {"type": "Credit Card", "lender": card_lender, "limit": card_limit,
+         "balance": round(card_limit * rng.choice((0.12, 0.2, 0.35, 0.5)), 2),
+         "status": "Current",
+         "opened": (start_d - timedelta(
+             days=rng.choice((190, 240, 430, 600, 900, 1400)))).strftime("%Y-%m-%d")},
+        {"type": "Personal Loan", "lender": loan_lender, "limit": loan_limit,
+         "balance": round(loan_limit * rng.choice((0.15, 0.25, 0.4, 0.55, 0.7)), 2),
+         "status": "Current",
+         "opened": (start_d - timedelta(
+             days=rng.choice((90, 190, 320, 520, 800)))).strftime("%Y-%m-%d")},
+    ]
+
+
+def _credit_repayments(rng, start_d, accounts: list[dict]) -> list[dict]:
+    card_lender = accounts[0]["lender"]
+    loan_lender = accounts[1]["lender"]
+    repay_pools = {
+        card_lender: (80, 120, 150, 200, 250, 320),
+        loan_lender: (320, 380, 450, 520, 600),
+    }
+    out = []
+    for k in range(1, 7):
+        lender = rng.choice((card_lender, loan_lender))
+        out.append({
+            "date": (start_d - timedelta(days=30 * k)).strftime("%Y-%m-%d"),
+            "lender": lender, "amount": rng.choice(repay_pools[lender]),
+            "status": "Paid on time",
+        })
+    return out
+
+
 def _render_credit(spec: PersonaSpec, start: str, wm: bool) -> bytes:
+    import random as _random
+    rng = _random.Random(f"{spec.name}:{spec.dob}")
+    start_d = datetime.strptime(start, "%Y-%m-%d")
+    accounts = _credit_accounts(rng, start_d)
     return generate_credit_report_pdf(
         subject_name=spec.name, bureau_key=spec.bureau_key,
         score=spec.credit_score, date_of_birth=spec.dob,
         address=spec.address,
         source_id="%s %s" % (spec.id_type.capitalize(), spec.id_number),
-        enquiries=[
-            {"date": (datetime.strptime(start, "%Y-%m-%d")
-                      - timedelta(days=d)).strftime("%Y-%m-%d"),
-             "lender": lender, "amount": amt, "type": typ}
-            for d, lender, amt, typ in [
-                (12, "National Australia Bank", 10_000, "Credit card application"),
-                (74, "Latitude Financial Services", 15_000,
-                 "Personal loan application"),
-                (141, "Telstra Corporation", 0, "Service enquiry")]],
-        accounts=[
-            {"type": typ, "lender": lender, "limit": lim, "balance": bal,
-             "status": "Current",
-             "opened": (datetime.strptime(start, "%Y-%m-%d")
-                        - timedelta(days=days)).strftime("%Y-%m-%d")}
-            for typ, lender, lim, bal, days in [
-                ("Credit Card", "National Australia Bank", 10_000, 1_200, 430),
-                ("Personal Loan", "Latitude Financial Services", 15_000,
-                 6_400, 190)]],
-        repayments=[{"date": (datetime.strptime(start, "%Y-%m-%d")
-                              - timedelta(days=30 * k)).strftime("%Y-%m-%d"),
-                     "lender": "National Australia Bank",
-                     "amount": round(120 + 25 * (k % 3), 2),
-                     "status": "Paid on time"}
-                    for k in range(1, 7)],
+        enquiries=_credit_enquiries(rng, start_d),
+        accounts=accounts,
+        repayments=_credit_repayments(rng, start_d, accounts),
         watermark=wm,
         doc_title=f"{spec.name} — Credit Report")
 

@@ -194,3 +194,19 @@ App data is stored at:
   BOOTH TRANSPORT TOOLS v1.2.0
   Built for Booth Transport internal use
 ════════════════════════════════════════════════════════════════
+
+────────────────────────────────────────────────────────────────
+  TESTS
+────────────────────────────────────────────────────────────────
+
+Backend tests (run from app/backend):
+  cd app/backend
+  python -m pytest test_pipeline.py -q
+
+GitHub Actions CI (.github/workflows/ci.yml) runs the same test
+suite on ubuntu-latest with Python 3.12 on every push and pull
+request.
+
+Deploy gate: deploy-linode.sh runs the backend test suite before
+rsyncing to the server and exits on failure, so broken code is
+never deployed.

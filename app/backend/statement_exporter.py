@@ -453,14 +453,12 @@ def generate_credit_card_statement_pdf(
     """Credit card statement: balance is money OWED (positive = debt).
 
     Adds the elements debit statements don't have — minimum repayment, payment
-    due date, interest charged — and drops salary credits from the feed."""
+    due date, interest charged. All passed transactions are shown: purchases
+    increase the debt and credits/payments reduce it."""
     bank = BANKS.get(bank_key, BANKS["generic"])
     buf = io.BytesIO()
 
-    # Purchases only; a card statement has no payroll credits.
-    rows = sorted((t for t in transactions
-                   if t.get("method") == "card" or t.get("type") != "income"),
-                  key=lambda t: t.get("date", ""))
+    rows = sorted(transactions, key=lambda t: t.get("date", ""))
     purchases = round(sum(float(r["amount"]) for r in rows
                           if r.get("type") != "income"), 2)
     payments  = round(sum(float(r["amount"]) for r in rows

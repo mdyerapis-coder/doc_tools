@@ -3,7 +3,10 @@ import hmac
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import pathlib
 
 # Ensure the backend directory is first on sys.path so our local modules
@@ -705,8 +708,8 @@ def pipeline_document(kind: str, req: PipelineRequest, index: int = 1):
 
 # ── Saved persona profiles ────────────────────────────────────────────────────
 _PROFILES_FILE = (
-    os.path.join(_DATA_DIR, "profiles.json") if _DATA_DIR
-    else os.path.join(_SCRIPT_DIR, "profiles.json"))
+    os.environ.get("DOC_TOOLS_PROFILES")
+    or os.path.join(_SCRIPT_DIR, "..", "..", "profiles.json"))
 
 
 def _load_profiles() -> dict:
@@ -718,8 +721,14 @@ def _load_profiles() -> dict:
 
 
 def _save_profiles(profiles: dict):
+    parent = os.path.dirname(os.path.abspath(_PROFILES_FILE))
+    os.makedirs(parent, exist_ok=True)
     with open(_PROFILES_FILE, "w") as f:
         json.dump(profiles, f, indent=2)
+    try:
+        os.chmod(_PROFILES_FILE, 0o600)
+    except OSError:
+        pass
 
 
 @app.get("/api/profiles")
@@ -754,23 +763,7 @@ def delete_profile(name: str):
 
 
 # ── Document ingest → persona prefill ─────────────────────────────────────────
-@app.post("/api/ingest")
-async def ingest_document(file: UploadFile = File(...)):
-    """Extract persona fields from an uploaded digital PDF (payslip, statement,
-    tax return). Scanned/image PDFs return needs_ocr=true."""
-    import pdfplumber
-    data = await file.read()
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(413, "File too large (10 MB max)")
-    try:
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
-            text = "\n".join((p.extract_text() or "") for p in pdf.pages[:3])
-    except Exception:
-        raise HTTPException(422, "Could not read PDF")
-    if len(text.strip()) < 40:
-        return {"fields": {}, "needs_ocr": True,
-                "message": "No text layer — scanned document, OCR required"}
-
+def _extract_fields(text: str) -> dict:
     fields: dict = {}
     m = re.search(r"\b(\d{2}\s?\d{3}\s?\d{3}\s?\d{3})\b", text)
     if m:
@@ -794,7 +787,60 @@ async def ingest_document(file: UploadFile = File(...)):
                   r"(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s*\d{4})", text)
     if m:
         fields["address"] = m.group(1)
-    return {"fields": fields, "needs_ocr": False}
+    return fields
+
+
+def _ocr_pdf(data: bytes) -> str:
+    if not (shutil.which("pdftoppm") and shutil.which("tesseract")):
+        return ""
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf_path = os.path.join(tmp, "input.pdf")
+        with open(pdf_path, "wb") as f:
+            f.write(data)
+        prefix = os.path.join(tmp, "page")
+        try:
+            subprocess.run(
+                ["pdftoppm", "-png", "-r", "200", "-f", "1", "-l", "2",
+                 pdf_path, prefix],
+                capture_output=True, timeout=30, check=True)
+        except Exception:
+            return ""
+        texts = []
+        for name in sorted(os.listdir(tmp)):
+            if not name.endswith(".png"):
+                continue
+            try:
+                proc = subprocess.run(
+                    ["tesseract", os.path.join(tmp, name), "stdout"],
+                    capture_output=True, timeout=30)
+            except Exception:
+                continue
+            if proc.returncode == 0:
+                texts.append(proc.stdout.decode("utf-8", errors="replace"))
+        return "\n".join(texts)
+
+
+@app.post("/api/ingest")
+async def ingest_document(file: UploadFile = File(...)):
+    """Extract persona fields from an uploaded digital PDF (payslip, statement,
+    tax return). Scanned/image PDFs fall back to server-side OCR."""
+    import pdfplumber
+    data = await file.read()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "File too large (10 MB max)")
+    try:
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            text = "\n".join((p.extract_text() or "") for p in pdf.pages[:3])
+    except Exception:
+        raise HTTPException(422, "Could not read PDF")
+    if len(text.strip()) < 40:
+        ocr_text = _ocr_pdf(data)
+        if len(ocr_text.strip()) < 40:
+            return {"fields": {}, "needs_ocr": True,
+                    "message": "No text layer — scanned document, OCR required"}
+        return {"fields": _extract_fields(ocr_text), "needs_ocr": False,
+                "ocr": True}
+    return {"fields": _extract_fields(text), "needs_ocr": False}
 
 
 # ── Static frontend (production only) ─────────────────────────────────────────
