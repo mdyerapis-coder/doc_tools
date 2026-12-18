@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/backend/ ./app/backend/
 COPY app/frontend/dist/ ./app/frontend/dist/
+COPY assets/ ./assets/
 
 WORKDIR /app/app/backend
 

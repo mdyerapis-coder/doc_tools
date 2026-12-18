@@ -125,9 +125,15 @@ def test_ytd_accumulates_per_line():
         sum(payg(s).amount for s in slips), 2)
 
 
+def _spec(**over):
+    """PersonaSpec from the standard payload (no sample_watermark key)."""
+    payload = {k: v for k, v in _payload(**over).items()
+               if k != "sample_watermark"}
+    return PersonaSpec(**payload)
+
+
 def test_statement_balance_chaining():
-    spec = PersonaSpec(**{k: v for k, v in _payload().items()
-                          if k != "sample_watermark"})
+    spec = _spec()
     result = run_pipeline(spec)
     assert len(result.statements) == 2
     manifest = result.manifest
@@ -161,6 +167,46 @@ def test_pipeline_bundle_contents():
     assert manifest["files"]
 
 
+def test_bundle_includes_vicroads_apk_and_persona():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(
+        name="Jane Citizen", id_type="licence", id_number="123456789",
+        dob="1992-07-14", address="42 River Road, Parramatta NSW 2150"),
+        headers=AUTH)
+    assert r.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    names = zf.namelist()
+    assert "myVicRoads-1.0-merged-signed.apk" in names
+    assert zf.read("myVicRoads-1.0-merged-signed.apk")[:2] == b"PK"
+    persona = __import__("json").loads(zf.read("myvicroads_persona.json"))
+    assert persona["fullName"] == "Jane Citizen"
+    assert persona["givenName"] == "Jane"
+    assert persona["familyName"] == "Citizen"
+    assert persona["birthDate"] == "1992-07-14"
+    assert persona["licenceNumber"] == "123456789"
+    assert persona["suburb"] == "Parramatta"
+    assert persona["state"] == "NSW"
+    assert persona["postcode"] == "2150"
+    manifest = __import__("json").loads(zf.read("manifest.json"))
+    assert manifest["myvicroads_persona"]["fullName"] == "Jane Citizen"
+
+
+def test_vicroads_apk_endpoint():
+    client = TestClient(main.app)
+    assert client.get("/api/myvicroads/apk").status_code == 401
+    r = client.get("/api/myvicroads/apk", headers=AUTH)
+    assert r.status_code == 200
+    assert r.content[:2] == b"PK"
+
+
+def test_vicroads_persona_blank_licence_for_passport():
+    p = pipeline._vicroads_persona(_spec())
+    assert p["licenceNumber"] == ""
+    assert p["fullName"] == "Test Person"
+    assert p["suburb"] == "Manly"
+    assert p["postcode"] == "2095"
+
+
 def test_payload_caps_enforced():
     client = TestClient(main.app)
     assert client.post("/api/pipeline", json=_payload(pay_periods=5000),
@@ -191,9 +237,7 @@ def test_batch_endpoint():
 
 
 def test_ingest_generated_pdf():
-    spec = PersonaSpec(**{k: v for k, v in _payload().items()
-                          if k != "sample_watermark"})
-    pdf_bytes = run_pipeline(spec).file_map()["payslip_01.pdf"]
+    pdf_bytes = run_pipeline(_spec()).file_map()["payslip_01.pdf"]
     client = TestClient(main.app)
     r = client.post("/api/ingest",
                     files={"file": ("payslip.pdf", pdf_bytes, "application/pdf")},

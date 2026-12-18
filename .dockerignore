@@ -3,7 +3,6 @@ __pycache__/
 *.pyc
 .git/
 docs/
-/assets/
 README-package.txt
 Dockerfile
 .dockerignore

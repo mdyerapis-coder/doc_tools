@@ -39,7 +39,7 @@
   <div class="card" id="myvicroads">
 <h1>myVicRoads App — Source-ID Reference for the doc_tools Pipeline</h1>
 <p><strong>What this is:</strong> the official myVicRoads Android app (VicRoads, package <code>au.gov.vic.myvicroads</code>), merged from its Play Store split APKs into one sideloadable, re-signed APK, included here as the **source-ID reference for Victorian driver's licences** — the <code>licence</code> anchor in the persona pipeline.</p>
-<p><strong>Bundle location:</strong> <code>assets/myVicRoads-1.0-merged-signed.apk</code> (16.7 MB, merged from <code>myvicroads-base.apk</code> + <code>split_config.en</code> + <code>split_config.tvdpi</code> + <code>split_config.x86_64</code>, re-signed with a debug certificate).</p>
+<p><strong>Bundle location:</strong> <code>assets/myVicRoads-1.0-merged-signed.apk</code> (16.7 MB, merged from <code>myvicroads-base.apk</code> + <code>split_config.en</code> + <code>split_config.tvdpi</code> + <code>split_config.x86_64</code>, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus <code>myvicroads_persona.json</code> with the persona fields pre-filled for the app's editable screens. <a href="/api/myvicroads/apk">Download the merged APK &rarr;</a></p>
 <hr />
 <h2>1. Installing the merged APK</h2>
 <p>The merged APK replaces the four Play splits with a single installable file. It is signed with a <strong>debug certificate</strong> (CN=Android Debug), so it installs via sideload but will not auto-update from Google Play.</p>

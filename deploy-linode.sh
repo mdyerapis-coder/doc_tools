@@ -21,9 +21,9 @@ if [ -x "$SRC/.venv/bin/python" ]; then
   (cd "$SRC/app/backend" && "$SRC/.venv/bin/python" -m pytest test_pipeline.py -q)
 fi
 
-# 1. Sync source (exclude venv/caches/assets — the image doesn't need them)
+# 1. Sync source (exclude venv/caches — assets/ ships in the image)
 rsync -a -e "ssh -o ConnectTimeout=10" \
-  --exclude='.venv' --exclude='__pycache__' --exclude='/assets' \
+  --exclude='.venv' --exclude='__pycache__' \
   --exclude='profiles.json' \
   --exclude='*.pyc' --exclude='.spend_cache' --exclude='.~lock.*' \
   --delete --delete-excluded \
@@ -54,6 +54,9 @@ BASE="http://127.0.0.1:$PORT"
 # unauthenticated request must be rejected with 401 + WWW-Authenticate
 code=\$(curl -s -o /dev/null -w '%{http_code}' "\$BASE/")
 [ "\$code" = "401" ] || { echo "expected 401 unauthenticated, got \$code"; exit 1; }
+# the merged myVicRoads APK is served for the licence guide
+code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/myvicroads/apk")
+[ "\$code" = "200" ] || { echo "expected 200 on /api/myvicroads/apk, got \$code"; exit 1; }
 # authenticated pages + api respond
 for path in / /pipeline.html /api/settings /api/health; do
   code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")

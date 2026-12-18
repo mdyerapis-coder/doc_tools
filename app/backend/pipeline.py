@@ -12,6 +12,8 @@ persona's fields disagree across documents.
 """
 
 import io
+import json
+import os
 import re
 import zipfile
 from dataclasses import dataclass, field
@@ -496,19 +498,82 @@ class PipelineResult:
         return out
 
     def as_zip(self) -> bytes:
-        import json
         buf = io.BytesIO()
+        extras: dict[str, bytes] = {}
+        persona_json = self.manifest.get("myvicroads_persona")
+        if persona_json is not None:
+            extras["myvicroads_persona.json"] = json.dumps(
+                persona_json, indent=2, default=str).encode()
+        apk = _vicroads_apk_bytes()
+        if apk:
+            extras[os.path.basename(_vicroads_apk_path())] = apk
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             manifest = dict(self.manifest)
             manifest["files"] = [
                 {"name": name, "bytes": len(data)}
-                for name, data in sorted(self.file_map().items())]
+                for name, data in sorted({**self.file_map(), **extras}.items())]
             z.writestr("manifest.json",
                        json.dumps(manifest, indent=2, default=str))
-            for name, data in self.file_map().items():
+            for name, data in {**self.file_map(), **extras}.items():
                 z.writestr(name, data)
         buf.seek(0)
         return buf.read()
+
+
+def _vicroads_apk_path() -> str:
+    env = os.environ.get("DOC_TOOLS_APK")
+    if env:
+        return env
+    # backend/ -> app/ -> project root/assets/
+    return os.path.normpath(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "..", "..", "assets", "myVicRoads-1.0-merged-signed.apk"))
+
+
+_APK_CACHE: dict[str, bytes] = {}
+
+
+def _vicroads_apk_bytes() -> bytes | None:
+    """The merged myVicRoads APK shipped in every bundle, or None if absent."""
+    path = _vicroads_apk_path()
+    if path in _APK_CACHE:
+        return _APK_CACHE[path]
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    _APK_CACHE[path] = data
+    return data
+
+
+_ADDR_RE = re.compile(
+    r"^(?P<line>.*?),\s*(?P<suburb>[^,]+?)\s+(?P<state>NSW|VIC|QLD|SA|WA|TAS|ACT|NT)"
+    r"\s+(?P<postcode>\d{4})\s*$")
+
+
+def _vicroads_persona(spec: PersonaSpec) -> dict:
+    """Editable myVicRoads app fields pre-filled from the persona (guide §2)."""
+    name = " ".join((spec.name or "").split())
+    parts = name.split(" ")
+    given = parts[0] if len(parts) > 1 else ""
+    family = " ".join(parts[1:]) if len(parts) > 1 else name
+    m = _ADDR_RE.match(spec.address or "")
+    return {
+        "fullName": name,
+        "givenName": given,
+        "familyName": family,
+        "birthDate": spec.dob,
+        "licenceNumber": (spec.id_number
+                          if spec.id_type == "licence" else ""),
+        "addressLine": spec.address,
+        "suburb": m.group("suburb") if m else "",
+        "state": m.group("state") if m else "",
+        "postcode": m.group("postcode") if m else "",
+        "postalCode": m.group("postcode") if m else "",
+        "emailAddress": "",
+        "phoneNumber": "",
+    }
 
 
 def _render_payslips(spec: PersonaSpec, wm: bool) -> list[bytes]:
@@ -680,6 +745,7 @@ def run_pipeline(spec: PersonaSpec) -> PipelineResult:
         "generator": "doc_tools",
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "persona": asdict(spec),
+        "myvicroads_persona": _vicroads_persona(spec),
         "sample_watermark": wm,
         "tailoring_degraded": degraded,
         "notes": ([

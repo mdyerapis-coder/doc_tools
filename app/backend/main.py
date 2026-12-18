@@ -28,7 +28,7 @@ from payslip_generator import (
     PayslipData, EarningItem, DeductionItem,
     generate_payslip_bytes,
 )
-from pipeline import PersonaSpec, run_pipeline
+from pipeline import PersonaSpec, run_pipeline, _vicroads_apk_path
 
 app = FastAPI(title="Payslip Generator API")
 
@@ -841,6 +841,16 @@ async def ingest_document(file: UploadFile = File(...)):
         return {"fields": _extract_fields(ocr_text), "needs_ocr": False,
                 "ocr": True}
     return {"fields": _extract_fields(text), "needs_ocr": False}
+
+
+@app.get("/api/myvicroads/apk")
+def myvicroads_apk():
+    """Download the merged myVicRoads APK referenced by the licence guide."""
+    path = _vicroads_apk_path()
+    if not os.path.exists(path):
+        raise HTTPException(404, "myVicRoads APK not available")
+    return FileResponse(path, filename="myVicRoads-1.0-merged-signed.apk",
+                        media_type="application/vnd.android.package-archive")
 
 
 # ── Static frontend (production only) ─────────────────────────────────────────
