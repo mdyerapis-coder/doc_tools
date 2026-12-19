@@ -92,11 +92,14 @@ Check `sample_watermark` in the manifest matches the checkbox and that
 ```
 
 Runs the backend pytest gate (`app/backend/test_pipeline.py`), syncs the source
-tree to the host (including `assets/`), rebuilds/restarts the `doc-tools` Docker
-container on port 8088, then runs smoke checks (401 auth gate, HTML/API routes,
-static assets referenced by the index, `/api/myvicroads/apk`, real
-`/api/pipeline` zip). The `sw.js` cache name is stamped automatically on each
-deploy — no manual bump needed. Override host with `HOST=...`.
+tree to the host (`assets/` is excluded — it ships in the image), rebuilds and
+restarts the `doc-tools` Docker container on port 8088, then runs smoke checks
+(401 auth gate, HTML/API routes, static assets referenced by the index,
+`/api/myvicroads/apk`, real `/api/pipeline` zip). The `sw.js` cache name is
+stamped on the server copy on each deploy (the local tree stays clean), `/data`
+is a persistent volume for profiles, the rate-limit file and bundle history,
+`/opt/doc_tools.env` is passed to the container when present, and a
+`deploy-<stamp>` git tag is created. Override host with `HOST=...`.
 
 Guides are generated from source. Edit `docs/*.md` (the per-provider overview is
 `docs/applications/per-provider.md`; each provider has its own
@@ -124,7 +127,9 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | `POST /api/pipeline` | Generate full zip bundle for one persona |
 | `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20) |
 | `POST /api/pipeline/document/{kind}?index=N` | Generate one document: `kind` = `payslip`, `statement`, `super`, `credit`; `index` is 1-based |
-| `GET /api/profiles`, `GET/POST/DELETE /api/profiles/{name}` | List / load / save / delete saved personas |
+| `GET /api/bundles` | History of the last 20 generated bundles (newest first) |
+| `GET /api/bundles/{bundle_id}` | Download a bundle from the history |
+| `GET /api/profiles`, `GET/POST/DELETE /api/profiles/{name}` | List / load / save / delete saved personas (encrypted at rest with a 0600 Fernet key) |
 | `GET /api/profiles/{name}/myvicroads` | Pre-filled myVicRoads app fields for a saved profile |
 | `GET /api/myvicroads/apk` | Download the merged myVicRoads APK |
 | `POST /api/ingest` | Upload PDF (multipart `file`) → prefilled fields (OCR fallback) |
@@ -142,6 +147,25 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 
 OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
 same basic auth).
+
+**Bundle history** — every `POST /api/pipeline` zip is saved to
+`DOC_TOOLS_BUNDLES` (default `/data/bundles` on the server, newest 20 kept) and
+returned in the `X-Bundle-Id` response header. List/download via `/api/bundles`.
+
+**Optional R2 archival (R-11)** — when these env vars are set (put them in
+`/opt/doc_tools.env` on the box; the deploy passes it via `--env-file`), each
+bundle is also uploaded to Cloudflare R2 with a SigV4 PUT and the object key is
+returned in `X-Archive-Key`:
+
+```
+DOC_TOOLS_R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+DOC_TOOLS_R2_BUCKET=<bucket>
+DOC_TOOLS_R2_ACCESS_KEY=<access key id>
+DOC_TOOLS_R2_SECRET_KEY=<secret access key>
+DOC_TOOLS_R2_PREFIX=bundles
+```
+
+Unset → archival is a no-op and behaviour is unchanged.
 
 ## 7. Guides on the site
 
@@ -227,6 +251,7 @@ A validation failure returns **422** with a semicolon-joined reason (for example
 | Payslip shows no leave balances | `employment_type` is `Casual` | Use `Full-time` or `Part-time` |
 | Statement shows no salary credit | `account_type` is `credit_card` | Use `account_type: "debit"` for income proof |
 | PDF fonts look substituted | An old bundle was opened on a machine without LiberationSans | Regenerate: current PDFs embed the font subset |
+| Profiles gone after redeploy | Old profiles lived in the rsync'd tree | Profiles now live on the `/data` volume (`DOC_TOOLS_PROFILES=/data/profiles.json`); deploy migrates an existing `/opt/doc_tools/profiles.json` once |
 
 ## 10. Glossary
 

@@ -4,6 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Loan &amp; Card Approval Guides — doc_tools</title>
+<meta name="description" content="Getting approved for Australian credit/debit cards and loans — 12 guides." />
+<link rel="canonical" href="https://doctools.llmclouds.au/guide-loans.html" />
+<meta property="og:title" content="Loan &amp; Card Approval Guides — doc_tools" />
+<meta property="og:description" content="Getting approved for Australian credit/debit cards and loans — 12 guides." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/guide-loans.html" />
 <style>
   :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
   * { box-sizing:border-box; }
@@ -64,6 +70,11 @@
     a { color:#000; text-decoration:underline; }
     pre, code, th { background:#f2f2f2; }
   }
+
+  .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
+  .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  .calc input { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
 </style>
 </head>
 <body>
@@ -417,7 +428,42 @@
 <li>Equifax Australia — <a href="https://www.equifax.com.au/">https://www.equifax.com.au/</a></li>
 <li>Experian Australia — <a href="https://www.experian.com.au/">https://www.experian.com.au/</a></li>
 <li>AFCA — <a href="https://www.afca.org.au/">https://www.afca.org.au/</a></li>
-</ul><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li></ul></footer>
+</ul>
+<h2 id="calculator">Borrowing-power calculator</h2>
+<p>Rough serviceability check using the same maths as the guides: net income
+minus rent minus other repayments, with the new loan tested at the assessment
+rate. Estimates only.</p>
+<div class="calc">
+  <label>Weekly net income <input id="lc-income" type="number" min="0" value="1430" /></label>
+  <label>Weekly rent / board <input id="lc-rent" type="number" min="0" value="520" /></label>
+  <label>Other weekly repayments <input id="lc-debt" type="number" min="0" value="0" /></label>
+  <label>Loan amount <input id="lc-amount" type="number" min="0" value="15000" /></label>
+  <label>Annual rate % <input id="lc-rate" type="number" min="0" step="0.1" value="10.5" /></label>
+  <label>Term (years) <input id="lc-term" type="number" min="1" max="30" value="3" /></label>
+  <div id="lc-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var ids = ['lc-income','lc-rent','lc-debt','lc-amount','lc-rate','lc-term'];
+  var out = document.getElementById('lc-out');
+  function money(n) { return '$' + n.toLocaleString('en-AU', {maximumFractionDigits: 0}); }
+  function calc() {
+    var v = {}; ids.forEach(function (id) { v[id] = parseFloat(document.getElementById(id).value) || 0; });
+    var r = v['lc-rate'] / 100 / 12, n = v['lc-term'] * 12;
+    var repay = r > 0 ? v['lc-amount'] * r / (1 - Math.pow(1 + r, -n)) : v['lc-amount'] / n;
+    var buffered = v['lc-amount'] * (r + 0.03 / 12) / (1 - Math.pow(1 + (r + 0.03 / 12), -n));
+    var surplus = (v['lc-income'] - v['lc-rent'] - v['lc-debt']) * 52 / 12;
+    var ok = surplus >= repay;
+    out.innerHTML = 'Monthly repayment: <strong>' + money(repay) + '</strong> · at +3% buffer: <strong>'
+      + money(buffered) + '</strong> · monthly surplus: <strong>' + money(surplus) + '</strong><br />'
+      + (ok ? '<span style="color:var(--success,#16a34a)">Likely serviceable</span>'
+            : '<span style="color:var(--error,#dc2626)">Shortfall of ' + money(repay - surplus) + ' / month</span>');
+  }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+<footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li></ul></footer>
   </div>
 </main>
 <script>

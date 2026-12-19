@@ -21,13 +21,15 @@ from pipeline import (  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def _no_osm(monkeypatch):
+def _no_osm(monkeypatch, tmp_path):
     """Never hit OpenStreetMap in tests — use the generic transaction set."""
     monkeypatch.setattr(pipeline, "_tailored_statement_transactions",
                         lambda spec, a, b: pipeline._make_transactions(spec, a, b))
     monkeypatch.setattr(pipeline, "_employer_address", lambda abn: "")
     main._RATE_BUCKETS.clear()
     monkeypatch.setattr(main, "_RATE_BURST", 100_000.0)
+    monkeypatch.setattr(main, "_BUNDLES_DIR", str(tmp_path / "bundles"))
+    monkeypatch.setattr(main, "_BUNDLE_INDEX", str(tmp_path / "bundles" / "index.json"))
 
 
 def test_rate_limiter_returns_429(monkeypatch):
@@ -39,6 +41,15 @@ def test_rate_limiter_returns_429(monkeypatch):
     main._RATE_BUCKETS.clear()
 
 AUTH = {"Authorization": "Basic " + base64.b64encode(b"testuser:testpass").decode()}
+
+
+def _root() -> str:
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _dist(name: str) -> str:
+    path = os.path.join(_root(), "app", "frontend", "dist", name)
+    return open(path, encoding="utf-8").read()
 
 
 def _payload(**over):
@@ -459,6 +470,81 @@ def test_subdir_guides_one_per_topic():
             for field in fields:
                 assert field in text, (sub, name, field)
             assert "Checklist" in text and "Sources" in text, (sub, name)
+            assert "## Glossary" in text, (sub, name)
+
+
+def test_bundle_history_and_r2_archive(monkeypatch):
+    import archive
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(), headers=AUTH)
+    assert r.status_code == 200
+    bundle_id = r.headers.get("X-Bundle-Id")
+    assert bundle_id
+    listed = client.get("/api/bundles", headers=AUTH).json()["bundles"]
+    assert listed and listed[0]["id"] == bundle_id
+    dl = client.get(f"/api/bundles/{bundle_id}", headers=AUTH)
+    assert dl.status_code == 200 and dl.content.startswith(b"PK")
+    assert client.get("/api/bundles/does-not-exist", headers=AUTH).status_code == 404
+    # R2 archival is a no-op unless configured
+    assert "X-Archive-Key" not in r.headers
+    monkeypatch.setenv("DOC_TOOLS_R2_ENDPOINT", "https://acc.r2.cloudflarestorage.com")
+    monkeypatch.setenv("DOC_TOOLS_R2_BUCKET", "bundles")
+    monkeypatch.setenv("DOC_TOOLS_R2_ACCESS_KEY", "AKID")
+    monkeypatch.setenv("DOC_TOOLS_R2_SECRET_KEY", "SECRET")
+    sent = {}
+    monkeypatch.setattr(archive, "put_object",
+                        lambda key, payload, timeout=15: sent.setdefault("key", key))
+    r2 = client.post("/api/pipeline", json=_payload(name="Archived Person"), headers=AUTH)
+    assert r2.status_code == 200
+    assert r2.headers["X-Archive-Key"].startswith("bundles/archived_person-")
+    assert sent["key"] == r2.headers["X-Archive-Key"]
+
+
+def test_archive_sigv4_signing():
+    import datetime
+    import archive
+    now = datetime.datetime(2026, 12, 20, 1, 2, 3, tzinfo=datetime.timezone.utc)
+    h = archive.signed_headers("PUT", "acc.r2.cloudflarestorage.com",
+                               "/bucket/key.zip", b"data", "AKID", "SECRET", now)
+    assert h["x-amz-date"] == "20261220T010203Z"
+    assert h["Authorization"].startswith("AWS4-HMAC-SHA256 Credential=AKID/20261220/auto/s3/aws4_request")
+    assert h["x-amz-content-sha256"] == archive.hashlib.sha256(b"data").hexdigest()
+
+
+def test_profiles_encrypted_at_rest(tmp_path):
+    client = TestClient(main.app)
+    main._PROFILES_FILE = str(tmp_path / "profiles.json")
+    assert client.post("/api/profiles/p1", json=_payload(name="Secret Name"),
+                       headers=AUTH).status_code == 200
+    raw = open(main._PROFILES_FILE, "rb").read()
+    assert b"Secret Name" not in raw
+    assert os.path.exists(main._PROFILES_FILE + ".key")
+    assert (os.stat(main._PROFILES_FILE + ".key").st_mode & 0o777) == 0o600
+    assert client.get("/api/profiles/p1", headers=AUTH).json()["name"] == "Secret Name"
+
+
+def test_internal_links_ok():
+    import importlib.util
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    spec = importlib.util.spec_from_file_location(
+        "check_links", os.path.join(root, "scripts", "check_links.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.check() == []
+
+
+def test_guide_pages_have_meta_calculators_and_search():
+    for name in ("guide.html", "guide-loans.html", "guide-cashouts.html", "guides.html"):
+        page = _dist(name)
+        assert '<meta name="description"' in page, name
+        assert 'rel="canonical"' in page, name
+        assert 'property="og:title"' in page, name
+    loans = _dist("guide-loans.html")
+    assert 'id="calculator"' in loans and "lc-amount" in loans
+    cash = _dist("guide-cashouts.html")
+    assert 'id="calculator"' in cash and "cc-amount" in cash
+    guides = _dist("guides.html")
+    assert 'id="gsearch"' in guides and "gsearch-results" in guides
 
 
 def test_score_bands_match_published_bureaus():
@@ -490,10 +576,8 @@ def test_guide_pages_have_toc_filter_and_stamp():
 
 
 def test_guides_sort_providers_by_access_and_metadata():
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    pdir = os.path.join(root, "docs", "applications", "providers")
-    dist = os.path.join(root, "app", "frontend", "dist")
-    pages = open(os.path.join(dist, "guides.html"), encoding="utf-8").read()
+    pdir = os.path.join(_root(), "docs", "applications", "providers")
+    pages = _dist("guides.html")
     assert 'data-bucket="feed"' in pages and 'data-bucket="docs"' in pages
     assert 'id="guide-chips"' in pages and 'data-f="zero"' in pages and 'data-f="photo"' in pages
     assert pages.count('data-access="feed"') >= 5
@@ -504,7 +588,7 @@ def test_guides_sort_providers_by_access_and_metadata():
         text = open(os.path.join(pdir, name), encoding="utf-8").read()
         for field in ("**Access:**", "**ID:**", "**Cost:**"):
             assert field in text, (name, field)
-    overview = open(os.path.join(dist, "guide-applications.html"), encoding="utf-8").read()
+    overview = _dist("guide-applications.html")
     assert "Requires Open Banking / bank feed" in overview
     assert "Documents only — enough" in overview
     assert "Photo ID (myVicRoads)" in overview

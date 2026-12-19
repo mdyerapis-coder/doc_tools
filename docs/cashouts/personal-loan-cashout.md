@@ -80,3 +80,17 @@ Avoid payday loans for large amounts (fees are high relative to principal) and b
 - ASIC — Small amount credit contracts: https://asic.gov.au/regulatory-resources/credit/credit-licensing/small-amount-credit-contracts/
 - Finder — Personal loans: https://www.finder.com.au/personal-loans
 - RBA — Interest rates: https://www.rba.gov.au/statistics/interest-rates/
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| MDR | Merchant discount rate — the fee a merchant pays to accept a card (typically 1–2.5% in AU). |
+| Card-not-present (CNP) | A transaction where the card is not physically presented (online, phone, in-app). |
+| Chargeback | A cardholder dispute that reverses a transaction; the merchant carries the risk. |
+| Store credit | A non-cash balance issued by a retailer for returns or promotions; often resaleable. |
+| Store credit resale | Selling store credit/gift cards at a discount to convert them to cash. |
+| KYC | Know-your-customer identity checks (100-point ID, AUSTRAC AML/CTF). |
+| Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
+| Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
+| Haircut | The percentage discount taken when converting a card/credit balance to cash. |

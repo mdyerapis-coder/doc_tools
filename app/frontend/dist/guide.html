@@ -4,6 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Fraud &amp; Carding Guide — doc_tools</title>
+<meta name="description" content="Card anatomy, Luhn, BIN table, AVS, 3DS2 and fraud-review failure modes." />
+<link rel="canonical" href="https://doctools.llmclouds.au/guide.html" />
+<meta property="og:title" content="Fraud &amp; Carding Guide — doc_tools" />
+<meta property="og:description" content="Card anatomy, Luhn, BIN table, AVS, 3DS2 and fraud-review failure modes." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/guide.html" />
 <style>
   :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
   * { box-sizing:border-box; }
@@ -64,6 +70,11 @@
     a { color:#000; text-decoration:underline; }
     pre, code, th { background:#f2f2f2; }
   }
+
+  .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
+  .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  .calc input { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
 </style>
 </head>
 <body>

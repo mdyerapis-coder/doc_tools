@@ -30,6 +30,7 @@ from payslip_generator import (
 )
 from pipeline import PersonaSpec, run_pipeline, _vicroads_apk_path
 import pipeline as pipeline_module
+import archive
 
 app = FastAPI(title="Payslip Generator API")
 
@@ -696,17 +697,80 @@ def _run(spec: PersonaSpec):
         raise HTTPException(500, f"Pipeline generation failed: {exc}")
 
 
+# ── Bundle history + optional R2 archival (R-11 / W-07) ──────────────────────
+_BUNDLES_DIR = (os.environ.get("DOC_TOOLS_BUNDLES")
+                or os.path.join(_SCRIPT_DIR, "..", "..", "bundles"))
+_BUNDLE_INDEX = os.path.join(_BUNDLES_DIR, "index.json")
+_BUNDLE_KEEP = 20
+
+
+def _bundle_index() -> list:
+    try:
+        with open(_BUNDLE_INDEX) as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def _save_bundle(slug: str, payload: bytes, manifest: dict) -> str:
+    """Persist a generated bundle zip; keep the newest _BUNDLE_KEEP entries."""
+    import time
+    os.makedirs(_BUNDLES_DIR, exist_ok=True)
+    entries = _bundle_index()
+    bundle_id = f"{slug}-{int(time.time() * 1000)}"
+    fname = f"{bundle_id}.zip"
+    with open(os.path.join(_BUNDLES_DIR, fname), "wb") as f:
+        f.write(payload)
+    entries.append({"id": bundle_id, "file": fname, "name": manifest.get("persona", slug),
+                    "created": manifest.get("generated_at", ""),
+                    "bytes": len(payload), "files": manifest.get("files", [])})
+    for old in entries[:-_BUNDLE_KEEP]:
+        try:
+            os.remove(os.path.join(_BUNDLES_DIR, old["file"]))
+        except OSError:
+            pass
+    entries = entries[-_BUNDLE_KEEP:]
+    with open(_BUNDLE_INDEX, "w") as f:
+        json.dump(entries, f, indent=2)
+    return bundle_id
+
+
 def _bundle_response(req: PipelineRequest) -> Response:
     result = _run(_to_spec(req))
     slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
-    return Response(
-        content=result.as_zip(include_apk=req.include_apk),
-        media_type="application/zip",
-        headers={"Content-Disposition":
-                 f'attachment; filename="{slug}-bundle.zip"',
-                 "X-Tailoring-Degraded":
-                     str(result.manifest.get("tailoring_degraded", False)).lower()},
-    )
+    payload = result.as_zip(include_apk=req.include_apk)
+    headers = {"Content-Disposition":
+               f'attachment; filename="{slug}-bundle.zip"',
+               "X-Tailoring-Degraded":
+                   str(result.manifest.get("tailoring_degraded", False)).lower()}
+    try:
+        headers["X-Bundle-Id"] = _save_bundle(slug, payload, result.manifest)
+    except Exception:
+        pass
+    key = archive.archive_bundle(slug, payload)
+    if key:
+        headers["X-Archive-Key"] = key
+    return Response(content=payload, media_type="application/zip", headers=headers)
+
+
+@app.get("/api/bundles")
+def list_bundles():
+    """History of the most recent generated bundles (newest first)."""
+    return {"bundles": list(reversed(_bundle_index()))}
+
+
+@app.get("/api/bundles/{bundle_id}")
+def get_bundle(bundle_id: str):
+    if not re.fullmatch(r"[a-z0-9_-]+", bundle_id):
+        raise HTTPException(404, "Bundle not found")
+    entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
+    if entry is None:
+        raise HTTPException(404, "Bundle not found")
+    path = os.path.join(_BUNDLES_DIR, entry["file"])
+    if not os.path.exists(path):
+        raise HTTPException(404, "Bundle file missing")
+    return FileResponse(path, media_type="application/zip",
+                        filename=entry["file"])
 
 
 @app.post("/api/pipeline")
@@ -774,19 +838,50 @@ _PROFILES_FILE = (
     or os.path.join(_SCRIPT_DIR, "..", "..", "profiles.json"))
 
 
+def _profiles_key() -> bytes:
+    """Fernet key for profiles.json (created 0600 next to the file)."""
+    from cryptography.fernet import Fernet
+    key_path = _PROFILES_FILE + ".key"
+    try:
+        with open(key_path, "rb") as f:
+            return f.read().strip()
+    except OSError:
+        key = Fernet.generate_key()
+        os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
+        with open(key_path, "wb") as f:
+            f.write(key)
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+        return key
+
+
 def _load_profiles() -> dict:
     try:
-        with open(_PROFILES_FILE) as f:
-            return json.load(f)
+        with open(_PROFILES_FILE, "rb") as f:
+            raw = f.read()
+    except OSError:
+        return {}
+    try:
+        from cryptography.fernet import Fernet
+        text = Fernet(_profiles_key()).decrypt(raw).decode("utf-8")
+    except Exception:
+        text = raw.decode("utf-8", "replace")   # legacy plaintext JSON
+    try:
+        return json.loads(text)
     except Exception:
         return {}
 
 
 def _save_profiles(profiles: dict):
+    from cryptography.fernet import Fernet
     parent = os.path.dirname(os.path.abspath(_PROFILES_FILE))
     os.makedirs(parent, exist_ok=True)
-    with open(_PROFILES_FILE, "w") as f:
-        json.dump(profiles, f, indent=2)
+    data = Fernet(_profiles_key()).encrypt(
+        json.dumps(profiles, indent=2).encode("utf-8"))
+    with open(_PROFILES_FILE, "wb") as f:
+        f.write(data)
     try:
         os.chmod(_PROFILES_FILE, 0o600)
     except OSError:

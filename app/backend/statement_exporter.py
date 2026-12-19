@@ -151,24 +151,28 @@ _BANK_PROFILES = {
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "TRANSACTION SUMMARY",
+        "col_fracs": (0.115, 0.505, 0.125, 0.125, 0.13),
     },
     "westpac": {
         "balance_suffix": "", "signed_balances": True, "date_style": "short",
         "summary_labels": ("Opening Balance", "Total Credits",
                            "Total Debits", "Closing Balance"),
         "title": "ELECTRONIC STATEMENT",
+        "col_fracs": (0.11, 0.51, 0.125, 0.125, 0.13),
     },
     "nab": {
         "balance_suffix": "CR", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "ACCOUNT BALANCE SUMMARY",
+        "col_fracs": (0.12, 0.49, 0.13, 0.13, 0.13),
     },
     "anz": {
         "balance_suffix": "DR", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening Balance:", "Total Deposits:",
                            "Total Withdrawals:", "Closing Balance:"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": (0.125, 0.475, 0.13, 0.13, 0.14),
     },
     "ing": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
@@ -197,12 +201,16 @@ _BANK_PROFILES = {
 }
 
 
+_DEFAULT_COL_FRACS = (0.13, 0.47, 0.13, 0.13, 0.14)
+
+
 def _bank_profile(bank_key: str) -> dict:
     return _BANK_PROFILES.get(bank_key, {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total money in",
                            "Total money out", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": _DEFAULT_COL_FRACS,
     })
 
 
@@ -442,7 +450,8 @@ def generate_statement_pdf(
     # ── Transaction table ─────────────────────────────────────────────────────
     col_l = bank.get("col_labels",
                      ("Date", "Description", "Debit", "Credit", "Balance"))
-    cw = [20 * mm, usable_w - 20*mm - 22*mm - 22*mm - 24*mm, 22*mm, 22*mm, 24*mm]
+    fracs = _bank_profile(bank_key).get("col_fracs") or _DEFAULT_COL_FRACS
+    cw = [usable_w * f for f in fracs]
 
     hdr_style = ParagraphStyle("hdr", fontName="Helvetica-Bold", fontSize=7,
                                leading=9, textColor=INK)
@@ -722,10 +731,9 @@ def generate_credit_card_statement_pdf(
         Paragraph(_fmt_money(payments), bold_r),
         Paragraph(_fmt_money(closing_balance), bold_r),
     ])
+    card_fracs = _bank_profile(bank_key).get("col_fracs") or _DEFAULT_COL_FRACS
     txn_tbl = Table(table_data,
-                    colWidths=[20 * mm,
-                               usable_w - 20*mm - 22*mm - 22*mm - 24*mm,
-                               22 * mm, 22 * mm, 24 * mm],
+                    colWidths=[usable_w * f for f in card_fracs],
                     repeatRows=1)
     txn_tbl.setStyle(TableStyle([
         ("TEXTCOLOR", (0, 0), (-1, -1), INK),

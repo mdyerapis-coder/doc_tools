@@ -8,6 +8,7 @@ the pytest suite asserts the pages are current.
 Usage:  .venv/bin/python scripts/build_guides.py [--check]
 """
 import html
+import json
 import os
 import re
 import sys
@@ -95,8 +96,14 @@ _HEAD = """<!doctype html>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{title} — doc_tools</title>
+<meta name="description" content="{desc}" />
+<link rel="canonical" href="https://doctools.llmclouds.au/{page}" />
+<meta property="og:title" content="{title} — doc_tools" />
+<meta property="og:description" content="{desc}" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/{page}" />
 <style>
-{css}</style>
+{css}{calc_css}</style>
 </head>
 <body>
 <header>
@@ -391,6 +398,149 @@ def _related(html_name: str) -> str:
             + "".join(items) + "</ul></footer>")
 
 
+_LOAN_CALC = """
+<h2 id="calculator">Borrowing-power calculator</h2>
+<p>Rough serviceability check using the same maths as the guides: net income
+minus rent minus other repayments, with the new loan tested at the assessment
+rate. Estimates only.</p>
+<div class="calc">
+  <label>Weekly net income <input id="lc-income" type="number" min="0" value="1430" /></label>
+  <label>Weekly rent / board <input id="lc-rent" type="number" min="0" value="520" /></label>
+  <label>Other weekly repayments <input id="lc-debt" type="number" min="0" value="0" /></label>
+  <label>Loan amount <input id="lc-amount" type="number" min="0" value="15000" /></label>
+  <label>Annual rate % <input id="lc-rate" type="number" min="0" step="0.1" value="10.5" /></label>
+  <label>Term (years) <input id="lc-term" type="number" min="1" max="30" value="3" /></label>
+  <div id="lc-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var ids = ['lc-income','lc-rent','lc-debt','lc-amount','lc-rate','lc-term'];
+  var out = document.getElementById('lc-out');
+  function money(n) { return '$' + n.toLocaleString('en-AU', {maximumFractionDigits: 0}); }
+  function calc() {
+    var v = {}; ids.forEach(function (id) { v[id] = parseFloat(document.getElementById(id).value) || 0; });
+    var r = v['lc-rate'] / 100 / 12, n = v['lc-term'] * 12;
+    var repay = r > 0 ? v['lc-amount'] * r / (1 - Math.pow(1 + r, -n)) : v['lc-amount'] / n;
+    var buffered = v['lc-amount'] * (r + 0.03 / 12) / (1 - Math.pow(1 + (r + 0.03 / 12), -n));
+    var surplus = (v['lc-income'] - v['lc-rent'] - v['lc-debt']) * 52 / 12;
+    var ok = surplus >= repay;
+    out.innerHTML = 'Monthly repayment: <strong>' + money(repay) + '</strong> · at +3% buffer: <strong>'
+      + money(buffered) + '</strong> · monthly surplus: <strong>' + money(surplus) + '</strong><br />'
+      + (ok ? '<span style="color:var(--success,#16a34a)">Likely serviceable</span>'
+            : '<span style="color:var(--error,#dc2626)">Shortfall of ' + money(repay - surplus) + ' / month</span>');
+  }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+"""
+
+_CASHOUT_CALC = """
+<h2 id="calculator">Net-proceeds calculator</h2>
+<p>What you keep after the method's haircut and fees.</p>
+<div class="calc">
+  <label>Card / balance amount ($) <input id="cc-amount" type="number" min="0" value="1000" /></label>
+  <label>Fee / haircut % <input id="cc-fee" type="number" min="0" step="0.1" value="10" /></label>
+  <label>Fixed fee ($) <input id="cc-fixed" type="number" min="0" step="0.5" value="0" /></label>
+  <div id="cc-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var ids = ['cc-amount','cc-fee','cc-fixed'];
+  var out = document.getElementById('cc-out');
+  function money(n) { return '$' + n.toLocaleString('en-AU', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function calc() {
+    var a = parseFloat(document.getElementById('cc-amount').value) || 0;
+    var f = parseFloat(document.getElementById('cc-fee').value) || 0;
+    var x = parseFloat(document.getElementById('cc-fixed').value) || 0;
+    var loss = a * f / 100 + x;
+    out.innerHTML = 'You receive: <strong>' + money(Math.max(0, a - loss)) + '</strong> · total cost: <strong>'
+      + money(loss) + '</strong> (' + (a ? (loss / a * 100).toFixed(1) : '0.0') + '%)';
+  }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+"""
+
+_CALC_CSS = """
+  .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
+  .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  .calc input { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
+"""
+
+_GUIDE_CALCS = {
+    "guide-loans.html": _LOAN_CALC,
+    "guide-cashouts.html": _CASHOUT_CALC,
+}
+
+_GUIDE_SEARCH = """
+<h2>Search all guides</h2>
+<p>Full-text search across every guide page.</p>
+<input id="gsearch" type="search" placeholder="Search all guides (e.g. Luhn, payday, 3DS, cashout)…" aria-label="Search all guides" />
+<div id="gsearch-results"></div>
+<script>
+(function () {
+  var box = document.getElementById('gsearch'), out = document.getElementById('gsearch-results');
+  if (!box || !out) return;
+  var pages = __PAGES__;
+  var index = null;
+  function load() {
+    if (index) return Promise.resolve(index);
+    return Promise.all(pages.map(function (p) {
+      return fetch('/' + p[0]).then(function (r) { return r.text(); }).then(function (t) {
+        var doc = new DOMParser().parseFromString(t, 'text/html');
+        var card = doc.getElementById('guide');
+        var blocks = card ? Array.prototype.slice.call(card.querySelectorAll('h2,h3,p,li,tr')) : [];
+        return { page: p[0], title: p[1], blocks: blocks.map(function (b) {
+          return { id: b.id || '', text: b.textContent.replace(/\\s+/g, ' ').trim() };
+        }).filter(function (b) { return b.text.length > 12; }) };
+      }).catch(function () { return { page: p[0], title: p[1], blocks: [] }; });
+    })).then(function (idx) { index = idx; return idx; });
+  }
+  var timer;
+  box.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var q = box.value.trim().toLowerCase();
+      if (q.length < 2) { out.innerHTML = ''; return; }
+      load().then(function (idx) {
+        var hits = [];
+        idx.forEach(function (g) {
+          g.blocks.forEach(function (b) {
+            var at = b.text.toLowerCase().indexOf(q);
+            if (at === -1) return;
+            var s = Math.max(0, at - 60);
+            var snip = (s ? '…' : '') + b.text.slice(s, at + 100) + '…';
+            hits.push({ page: g.page, title: g.title, id: b.id, snip: snip, score: b.text.length });
+          });
+        });
+        hits.sort(function (a, b) { return a.score - b.score; });
+        var seen = {}, list = [];
+        hits.forEach(function (h) { var k = h.page + '#' + h.id; if (!seen[k] && list.length < 20) { seen[k] = 1; list.push(h); } });
+        if (!list.length) { out.innerHTML = '<p>No matches.</p>'; return; }
+        out.innerHTML = '<ul>' + list.map(function (h) {
+          return "<li><a href='/" + h.page + (h.id ? '#' + h.id : '') + "'>" + h.title + '</a> — ' +
+            h.snip.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>';
+        }).join('') + '</ul>';
+      });
+    }, 180);
+  });
+})();
+</script>
+"""
+
+
+def _calc_for(html_name: str) -> str:
+    if html_name in _GUIDE_CALCS:
+        return _GUIDE_CALCS[html_name]
+    if html_name == "guides.html":
+        pages = [[h, t] for _, h, t in GUIDES]
+        return _GUIDE_SEARCH.replace("__PAGES__", json.dumps(pages))
+    return ""
+
+
 def build():
     out = {}
     for md_name, html_name, title in GUIDES:
@@ -401,13 +551,19 @@ def build():
         stamp = (f"Built from <code>docs/{md_name}</code> · "
                  f"source rev {_source_rev(md_path)} · "
                  f'<a href="/docs/{docx}">Download Word document (.docx)</a>')
-        page = (_HEAD.format(title=html.escape(title), stamp=stamp, toc=toc, css=_CSS)
+        desc = _GUIDE_DESCRIPTIONS.get(html_name, (title, ""))[1]
+        body = body + _calc_for(html_name)
+        page = (_HEAD.format(title=html.escape(title), desc=html.escape(desc),
+                             page=html_name, stamp=stamp, toc=toc, css=_CSS,
+                             calc_css=_CALC_CSS)
                 + body + _related(html_name) + _TAIL)
         out[html_name] = page
-    body = _guides_index()
+    body = _guides_index() + _calc_for("guides.html")
     stamp = ('Built from <code>docs/applications/providers/*.md</code> · '
              '<a href="/guide-applications.html">Per-Provider Application Guide</a>')
-    page = (_HEAD.format(title="Guides", stamp=stamp, toc="", css=_CSS) + body
+    page = (_HEAD.format(title="Guides", desc="Every doc_tools guide in one place.",
+                         page="guides.html", stamp=stamp, toc="", css=_CSS,
+                         calc_css=_CALC_CSS) + body
             + _related("guides.html") + _TAIL)
     out["guides.html"] = page
     return out

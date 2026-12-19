@@ -70,3 +70,17 @@ Avoid if your PayPal account is brand new (holds), if the card issuer codes PayP
 - PayPal AU — Withdraw money: https://www.paypal.com/au/cshelp/article/withdraw-money-HELP271
 - PayPal AU — Payment holds: https://www.paypal.com/au/cshelp/article/payment-holds-HELP347
 - MoneySmart — Credit cards: https://moneysmart.gov.au/credit-cards
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| MDR | Merchant discount rate — the fee a merchant pays to accept a card (typically 1–2.5% in AU). |
+| Card-not-present (CNP) | A transaction where the card is not physically presented (online, phone, in-app). |
+| Chargeback | A cardholder dispute that reverses a transaction; the merchant carries the risk. |
+| Store credit | A non-cash balance issued by a retailer for returns or promotions; often resaleable. |
+| Store credit resale | Selling store credit/gift cards at a discount to convert them to cash. |
+| KYC | Know-your-customer identity checks (100-point ID, AUSTRAC AML/CTF). |
+| Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
+| Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
+| Haircut | The percentage discount taken when converting a card/credit balance to cash. |

@@ -262,6 +262,10 @@ _PROVIDER_CHECKLIST = (
 _PROVIDER_RELATED = (
     "Related: Per-Provider Application Guide — "
     "https://doctools.llmclouds.au/guide-applications.html · "
+    "Loan & Card Approval Guides — "
+    "https://doctools.llmclouds.au/guide-loans.html · "
+    "Cashout Guides — https://doctools.llmclouds.au/guide-cashouts.html · "
+    "Headless Carding Guide — https://doctools.llmclouds.au/guide-headless.html · "
     "myVicRoads guide — https://doctools.llmclouds.au/guide-myvicroads.html · "
     "Credit Check Guide — https://doctools.llmclouds.au/guide-credit-check.html"
 )

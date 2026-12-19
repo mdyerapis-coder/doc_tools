@@ -80,3 +80,17 @@ Avoid recharge products tied to a specific phone number you don't control (some 
 - Google Play gift cards: https://play.google.com/about/giftcards
 - Apple Gift Cards AU: https://www.apple.com/au/shop/gift-cards
 - eBay AU selling fees: https://www.ebay.com.au/help/selling/fees-credits-invoices/selling-fees
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| MDR | Merchant discount rate — the fee a merchant pays to accept a card (typically 1–2.5% in AU). |
+| Card-not-present (CNP) | A transaction where the card is not physically presented (online, phone, in-app). |
+| Chargeback | A cardholder dispute that reverses a transaction; the merchant carries the risk. |
+| Store credit | A non-cash balance issued by a retailer for returns or promotions; often resaleable. |
+| Store credit resale | Selling store credit/gift cards at a discount to convert them to cash. |
+| KYC | Know-your-customer identity checks (100-point ID, AUSTRAC AML/CTF). |
+| Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
+| Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
+| Haircut | The percentage discount taken when converting a card/credit balance to cash. |

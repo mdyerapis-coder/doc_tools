@@ -21,15 +21,6 @@ if [ -x "$SRC/.venv/bin/python" ]; then
   (cd "$SRC/app/backend" && "$SRC/.venv/bin/python" -m pytest test_pipeline.py -q)
 fi
 
-# Cache-bust the service worker on every deploy (M-04): a monotonic UTC stamp
-# forces clients to drop a stale shell without a manual version bump.
-SW="$SRC/app/frontend/dist/sw.js"
-if [ -f "$SW" ]; then
-  STAMP=$(date -u +%Y%m%d%H%M)
-  sed -i -E "s/const CACHE  = 'doc-tools-[^']*'/const CACHE  = 'doc-tools-$STAMP'/" "$SW"
-  echo "service worker cache -> doc-tools-$STAMP"
-fi
-
 # 1. Sync source (exclude venv/caches — assets/ ships in the image)
 rsync -a -e "ssh -o ConnectTimeout=10" \
   --exclude='.venv' --exclude='__pycache__' \
@@ -39,15 +30,28 @@ rsync -a -e "ssh -o ConnectTimeout=10" \
   "$SRC/" "$HOST:/opt/doc_tools/"
 
 # 2. Build + run on the box (--no-cache so a stale frontend layer can never ship)
+#    The sw.js cache stamp is applied on the box so the local tree stays clean.
 ssh -o ConnectTimeout=10 "$HOST" bash -s <<EOF
 set -euo pipefail
 cd /opt/doc_tools
+STAMP=\$(date -u +%Y%m%d%H%M)
+sed -i -E "s/const CACHE  = 'doc-tools-[^']*'/const CACHE  = 'doc-tools-\$STAMP'/" app/frontend/dist/sw.js
+echo "service worker cache -> doc-tools-\$STAMP"
 docker build --no-cache -t doc-tools:latest .
 docker rm -f $CONTAINER 2>/dev/null || true
+mkdir -p /opt/doc_tools_data
+[ -f /opt/doc_tools/profiles.json ] && [ ! -f /opt/doc_tools_data/profiles.json ] && cp /opt/doc_tools/profiles.json /opt/doc_tools_data/profiles.json || true
+ENVARG=""
+[ -f /opt/doc_tools.env ] && ENVARG="--env-file /opt/doc_tools.env"
 docker run -d --name $CONTAINER --restart unless-stopped \
   -p 0.0.0.0:$PORT:8000 \
+  -v /opt/doc_tools_data:/data \
+  -e DOC_TOOLS_DATA_DIR=/data \
+  -e DOC_TOOLS_BUNDLES=/data/bundles \
+  -e DOC_TOOLS_PROFILES=/data/profiles.json \
   -e DOC_TOOLS_USER=$DOC_TOOLS_USER \
   -e DOC_TOOLS_PASSWORD='$DOC_TOOLS_PASSWORD' \
+  \$ENVARG \
   doc-tools:latest
 sleep 3
 docker ps --filter name=$CONTAINER --format '{{.Names}} {{.Status}} {{.Ports}}'
@@ -97,5 +101,6 @@ EOF
   sleep 5
 done
 
+git -C "$SRC" tag -f "deploy-$(date -u +%Y%m%d%H%M)" >/dev/null 2>&1 || true
 echo "doc_tools deployed at http://45.79.118.24:$PORT (user: $DOC_TOOLS_USER)"
 echo "Public domain: https://doctools.llmclouds.au (Caddy vhost + LE cert, app-level basic auth)"

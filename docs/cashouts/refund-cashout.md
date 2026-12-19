@@ -75,3 +75,17 @@ Avoid relying on refund-to-card as a cashout — it reverses the card charge, no
 - MoneySmart — Returns and refunds: https://moneysmart.gov.au/how-to-buy
 - Afterpay — Refunds: https://help.afterpay.com/hc/en-au
 - Fair Trading NSW — Refunds and returns: https://www.fairtrading.nsw.gov.au/buying-products-and-services/returns-and-refunds
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| MDR | Merchant discount rate — the fee a merchant pays to accept a card (typically 1–2.5% in AU). |
+| Card-not-present (CNP) | A transaction where the card is not physically presented (online, phone, in-app). |
+| Chargeback | A cardholder dispute that reverses a transaction; the merchant carries the risk. |
+| Store credit | A non-cash balance issued by a retailer for returns or promotions; often resaleable. |
+| Store credit resale | Selling store credit/gift cards at a discount to convert them to cash. |
+| KYC | Know-your-customer identity checks (100-point ID, AUSTRAC AML/CTF). |
+| Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
+| Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
+| Haircut | The percentage discount taken when converting a card/credit balance to cash. |

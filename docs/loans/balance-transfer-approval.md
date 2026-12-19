@@ -72,6 +72,23 @@ Alex carries a $3,200 balance at 20% on another card, score 720. Applies for a $
 - [ ] 0% period and fee understood
 - [ ] Repayment plan to clear before the period ends
 
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Serviceability | The lender's test that income covers the new repayment plus existing debts and living costs. |
+| Assessment rate | The interest rate used to test a loan — actual rate plus a buffer (APRA 3.0% for home loans). |
+| HEM | Household Expenditure Measure — a benchmark for living costs used by lenders. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or vehicle value. |
+| LMI | Lenders Mortgage Insurance — charged when the home-loan LVR is above 80%. |
+| Genuine savings | Deposit funds held for 3–6 months, not gifted or borrowed. |
+| Hard enquiry | A credit check that appears on the bureau file for 12 months. |
+| Alt-doc / low-doc | Verification using accountant letters/BAS instead of payslips. |
+| Non-conforming | A lender that accepts past credit problems at a higher rate. |
+| SACC | Small Amount Credit Contract — payday loan up to $2,000. |
+| Protected earnings | The minimum income a payday lender must leave after repayments. |
+| PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+
 ## Sources
 
 - ASIC MoneySmart balance transfers — https://moneysmart.gov.au/credit-cards/balance-transfers
