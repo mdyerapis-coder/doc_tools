@@ -517,6 +517,11 @@ def test_bundle_extras_and_combined_pdf():
     # combined PDF merges the bundle's PDFs into one file
     c = client.post("/api/pipeline/combined", json=_payload(name="Combo Person"), headers=AUTH)
     assert c.status_code == 200 and c.content.startswith(b"%PDF")
+    combo_id = c.headers.get("X-Bundle-Id")
+    assert combo_id
+    listed = client.get("/api/bundles", headers=AUTH).json()["bundles"]
+    combo = next(e for e in listed if e["id"] == combo_id)
+    assert combo["kind"] == "combined" and combo["file"].endswith(".pdf")
     # compare two bundles
     r1 = client.post("/api/pipeline", json=_payload(name="Compare A", statements=1), headers=AUTH)
     r2 = client.post("/api/pipeline", json=_payload(name="Compare B", statements=2), headers=AUTH)

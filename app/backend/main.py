@@ -850,9 +850,19 @@ def pipeline_combined(req: PipelineRequest):
             raise HTTPException(500, f"pdfunite failed: {exc}")
         data = open(merged, "rb").read()
     slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
-    return Response(content=data, media_type="application/pdf",
-                    headers={"Content-Disposition":
-                             f'attachment; filename="{slug}-documents.pdf"'})
+    headers = {"Content-Disposition":
+               f'attachment; filename="{slug}-documents.pdf"'}
+    manifest = dict(result.manifest, files=["combined.pdf"])
+    key = archive.archive_bundle(f"{slug}-combined", data)
+    try:
+        headers["X-Bundle-Id"] = _save_entry(
+            slug, data, manifest, ext="pdf", kind="combined",
+            params=req.model_dump(), archive_key=key or "")
+    except Exception:
+        pass
+    if key:
+        headers["X-Archive-Key"] = key
+    return Response(content=data, media_type="application/pdf", headers=headers)
 
 
 @app.post("/api/layout-diff")
