@@ -399,6 +399,7 @@ def test_each_guide_has_its_own_docx():
         "guide.html": "fraud_carding_guide.docx",
         "guide-credit-check.html": "credit_check_guide.docx",
         "guide-myvicroads.html": "myvicroads_guide.docx",
+        "guide-us-fullz.html": "us_fullz_guide.docx",
         "guide-usage.html": "USAGE.docx",
         "guide-applications.html": "per-provider.docx",
     }
@@ -454,7 +455,7 @@ def test_guide_pages_have_toc_filter_and_stamp():
     dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
-                 "guide-usage.html", "guide-applications.html"):
+                 "guide-us-fullz.html", "guide-usage.html", "guide-applications.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'id="toc"' in page, name
         assert 'id="guide-filter"' in page, name

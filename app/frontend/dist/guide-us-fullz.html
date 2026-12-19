@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>U.S. Fullz Guide — doc_tools</title>
+<style>
+  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  header { padding:28px 24px 12px; max-width:880px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  header a:hover { text-decoration:underline; }
+  main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
+  h1,h2,h3 { line-height:1.3; }
+  h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:10px 0; }
+  ul { margin:10px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  code { background:#0d1226; border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
+  pre { background:#0d1226; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#1b2340; }
+  blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&#8592; Back to doc_tools</a>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
+  </nav>
+  <div class="stamp">Built from <code>docs/us_fullz_guide.md</code> · source rev 620c4d92ef · <a href="/docs/us_fullz_guide.docx">Download Word document (.docx)</a></div>
+</header>
+<main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#us-fullz-guide-using-a-us-identity-package-from-outside-the-united-states">U.S. Fullz Guide — Using a US Identity Package From Outside the United States</a><ul>
+<li><a href="#1-what-a-us-fullz-actually-is">1. What a U.S. fullz actually is</a><ul>
+<li><a href="#fullz-variants">Fullz variants</a></li>
+<li><a href="#what-quality-means-on-a-fullz">What "quality" means on a fullz</a></li>
+</ul>
+</li>
+<li><a href="#2-field-anatomy-and-validation-rules">2. Field anatomy and validation rules</a><ul>
+<li><a href="#21-ssn">2.1 SSN</a></li>
+<li><a href="#22-address-zip-and-state">2.2 Address, ZIP and state</a></li>
+<li><a href="#23-phone-number">2.3 Phone number</a></li>
+<li><a href="#24-date-of-birth">2.4 Date of birth</a></li>
+<li><a href="#25-drivers-licence">2.5 Driver's licence</a></li>
+<li><a href="#26-card-details">2.6 Card details</a></li>
+<li><a href="#27-email-and-credit-file">2.7 Email and credit file</a></li>
+</ul>
+</li>
+<li><a href="#3-why-being-outside-the-us-breaks-a-fullz">3. Why being outside the US breaks a fullz</a></li>
+<li><a href="#4-building-the-us-environment">4. Building the US environment</a><ul>
+<li><a href="#41-network-a-sticky-us-residential-ip">4.1 Network: a sticky US residential IP</a></li>
+<li><a href="#42-browser-and-device-profile">4.2 Browser and device profile</a></li>
+<li><a href="#43-us-phone-number-for-otp">4.3 US phone number for OTP</a></li>
+<li><a href="#44-us-address-and-mail-handling">4.4 US address and mail handling</a></li>
+<li><a href="#45-email-and-account-hygiene">4.5 Email and account hygiene</a></li>
+<li><a href="#46-payment-instruments">4.6 Payment instruments</a></li>
+</ul>
+</li>
+<li><a href="#5-vetting-a-fullz-before-use">5. Vetting a fullz before use</a></li>
+<li><a href="#6-use-case-playbooks">6. Use-case playbooks</a><ul>
+<li><a href="#61-card-not-present-purchase">6.1 Card-not-present purchase</a></li>
+<li><a href="#62-creating-a-us-account-retail-marketplace-streaming-saas">6.2 Creating a US account (retail, marketplace, streaming, SaaS)</a></li>
+<li><a href="#63-pulling-us-credit-reports-and-credit-monitoring">6.3 Pulling US credit reports and credit monitoring</a></li>
+<li><a href="#64-bank-fintech-kyc-and-virtual-cards">6.4 Bank / fintech KYC and virtual cards</a></li>
+<li><a href="#65-gift-cards-digital-goods-and-reshipping">6.5 Gift cards, digital goods and reshipping</a></li>
+<li><a href="#66-travel-and-bookings">6.6 Travel and bookings</a></li>
+</ul>
+</li>
+<li><a href="#7-the-identity-quiz-question-bank">7. The identity-quiz question bank</a></li>
+<li><a href="#8-common-failures-and-fixes">8. Common failures and fixes</a></li>
+<li><a href="#9-operational-security-and-record-keeping">9. Operational security and record keeping</a></li>
+<li><a href="#10-worked-example-using-a-fullz-from-outside-the-us">10. Worked example — using a fullz from outside the US</a></li>
+<li><a href="#11-mapping-to-the-doc_tools-pipeline">11. Mapping to the doc_tools pipeline</a></li>
+<li><a href="#12-master-checklist">12. Master checklist</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+  <div class="card" id="guide">
+<h1 id="us-fullz-guide-using-a-us-identity-package-from-outside-the-united-states">U.S. Fullz Guide — Using a US Identity Package From Outside the United States</h1>
+<p><strong>Market:</strong> United States · <strong>Companion to:</strong> <code>doc_tools</code> pipeline · <strong>Scope:</strong> what a
+U.S. fullz contains, how each field is checked, and how to build a US-consistent
+remote environment so card-not-present, signup and credit checks pass from abroad.</p>
+<p>A fullz is only as good as its <strong>internal consistency</strong> and its <strong>environmental
+consistency</strong>. The data can be perfect and still fail because the IP is in another
+country, the phone number is a known VoIP range, or the billing ZIP does not match the
+address on the issuer's file. This guide covers both halves: the data, and the remote
+setup that makes the data look local.</p>
+<hr />
+<h2 id="1-what-a-us-fullz-actually-is">1. What a U.S. fullz actually is</h2>
+<p>A "fullz" is a bundle of one person's identity fields — enough to act as that person
+online without holding a physical document. A U.S. fullz typically carries some or all
+of the following:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Example</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Full name</strong></td>
+<td><code>Michael R. Carter</code></td>
+<td>Every check; must match card, ID and credit file exactly</td>
+</tr>
+<tr>
+<td><strong>Date of birth</strong></td>
+<td><code>1984-03-17</code></td>
+<td>Bureau identity quiz, KYC, card issuer</td>
+</tr>
+<tr>
+<td><strong>SSN</strong></td>
+<td><code>412-58-7391</code></td>
+<td>Credit pulls, bank/fintech KYC, tax forms</td>
+</tr>
+<tr>
+<td><strong>Current address</strong></td>
+<td><code>2847 Maplewood Ave, Apt 3B, Columbus, OH 43215</code></td>
+<td>AVS, shipping, bureau file, KYC</td>
+</tr>
+<tr>
+<td><strong>Address history</strong></td>
+<td>Prior 2–5 years of addresses</td>
+<td>Bureau identity quiz, KYC</td>
+</tr>
+<tr>
+<td><strong>Phone</strong></td>
+<td><code>(614) 555-0142</code></td>
+<td>SMS OTP, account recovery, 2FA</td>
+</tr>
+<tr>
+<td><strong>Email</strong></td>
+<td><code>m.carter1984@example.com</code></td>
+<td>Account login, OTP fallback</td>
+</tr>
+<tr>
+<td><strong>Driver's licence</strong></td>
+<td>State, number, issue/expiry</td>
+<td>KYC photo checks, in-store pickup</td>
+</tr>
+<tr>
+<td><strong>Card details</strong></td>
+<td>PAN, expiry, CVV, BIN, name</td>
+<td>Card-not-present purchases</td>
+</tr>
+<tr>
+<td><strong>Bank details</strong></td>
+<td>Routing number, account number</td>
+<td>ACH, direct deposit, bank signup</td>
+</tr>
+<tr>
+<td><strong>Credit file summary</strong></td>
+<td>Score band, tradelines, inquiries, utilisation</td>
+<td>Vetting before use, bureau quiz answers</td>
+</tr>
+<tr>
+<td><strong>Employment / income</strong></td>
+<td>Employer, position, income</td>
+<td>Loan and credit applications</td>
+</tr>
+</tbody>
+</table>
+<h3 id="fullz-variants">Fullz variants</h3>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Contains</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CC fullz</strong></td>
+<td>Name, DOB, SSN, address, card PAN/exp/CVV</td>
+<td>Card-not-present purchases, signups</td>
+</tr>
+<tr>
+<td><strong>Bank fullz</strong></td>
+<td>Identity + bank routing/account number, sometimes online banking login</td>
+<td>ACH transfers, bank/fintech signup</td>
+</tr>
+<tr>
+<td><strong>DL fullz</strong></td>
+<td>Identity + state licence number and sometimes a scan</td>
+<td>KYC photo checks, pickup orders</td>
+</tr>
+<tr>
+<td><strong>SSN fullz</strong></td>
+<td>Identity + SSN + credit report summary</td>
+<td>Credit pulls, loans, bureau accounts</td>
+</tr>
+<tr>
+<td><strong>Fullz with credit report</strong></td>
+<td>Identity + full tri-bureau or single-bureau report and address history</td>
+<td>Identity quizzes, credit products, high-friction KYC</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-quality-means-on-a-fullz">What "quality" means on a fullz</h3>
+<ul>
+<li><strong>Complete</strong> — every field needed for the target check is present, not just name +
+  card. A CC fullz without the issuer's billing address fails AVS immediately.</li>
+<li><strong>Consistent</strong> — ZIP belongs to the city/state, phone area code matches the state,
+  cardholder name matches the identity, DOB is plausible against the credit file age.</li>
+<li><strong>Current</strong> — address on the fullz is the address the issuer and bureau hold <em>now</em>.
+  An old address fails AVS and the bureau quiz.</li>
+<li><strong>Clean file</strong> — low utilisation, few recent inquiries, no charge-offs or
+  collections, file age in years rather than months.</li>
+</ul>
+<hr />
+<h2 id="2-field-anatomy-and-validation-rules">2. Field anatomy and validation rules</h2>
+<h3 id="21-ssn">2.1 SSN</h3>
+<p>Format: <code>AAA-GG-SSSS</code> (area – group – serial). Structurally valid SSNs:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Valid range</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Area</strong></td>
+<td><code>001</code>–<code>899</code>, excluding <code>666</code></td>
+<td><code>000</code>, <code>666</code>, <code>900</code>–<code>999</code> are never issued as SSNs</td>
+</tr>
+<tr>
+<td><strong>Group</strong></td>
+<td><code>01</code>–<code>99</code></td>
+<td><code>00</code> is never issued</td>
+</tr>
+<tr>
+<td><strong>Serial</strong></td>
+<td><code>0001</code>–<code>9999</code></td>
+<td><code>0000</code> is never issued</td>
+</tr>
+</tbody>
+</table>
+<p>Key facts that affect remote use:</p>
+<ul>
+<li><strong>Since 25 June 2011 the SSA randomises numbers.</strong> Area no longer encodes the state
+  of issuance, so a modern SSN's area matching — or not matching — the address state
+  means nothing. Do not reject a fullz for that reason.</li>
+<li><strong>Pre-2011 SSNs</strong> were assigned by the state where the card was applied for, not
+  where the person lives. A <code>412</code> (Pennsylvania) area on an Ohio address is still
+  plausible for an older person — people move.</li>
+<li><strong>ITINs</strong> start with <code>9</code> and have a <code>7</code> or <code>8</code> in the fourth digit (<code>9XX-7X-XXXX</code>,
+  <code>9XX-8X-XXXX</code>). They are not SSNs; some services reject them.</li>
+<li><strong>Deceased-SSN flags</strong> come from the SSA Death Master File. A fullz for a deceased
+  person can pass format validation and still be flagged by banks and credit bureaus.</li>
+<li>There is no free public "is this SSN real" lookup. Validation is structural plus
+  what the credit file and KYC provider return.</li>
+</ul>
+<h3 id="22-address-zip-and-state">2.2 Address, ZIP and state</h3>
+<ul>
+<li>A US address is <code>street number + street + unit (optional) + city + state + ZIP</code>.</li>
+<li><strong>ZIP is 5 digits</strong> (<code>43215</code>); ZIP+4 adds a hyphen and four digits (<code>43215-1234</code>).
+  AVS normally checks the <strong>5-digit ZIP and street number</strong>, not the full ZIP+4.</li>
+<li><strong>City/state/ZIP must agree.</strong> A ZIP from Columbus, OH paired with a Florida state
+  abbreviation is an instant flag. Use the USPS ZIP lookup to confirm.</li>
+<li><strong>Residential vs commercial.</strong> A street address that resolves to an office building,
+  UPS Store, or mailbox chain is flagged more often on financial signups. A CMRA
+  mailbox works, but expect extra review on banks and credit products.</li>
+<li><strong>Unit formatting.</strong> <code>Apt 3B</code>, <code>Unit 3B</code>, <code>Ste 3B</code> are treated differently by some
+  merchants. Use the format the issuer has on file — usually what appears on the
+  credit report.</li>
+<li><strong>Address history matters more than the current address.</strong> The bureau identity quiz
+  asks about previous addresses, so a fullz without address history cannot pass it.</li>
+</ul>
+<h3 id="23-phone-number">2.3 Phone number</h3>
+<ul>
+<li>US numbers are 10 digits: 3-digit NANP area code + 7-digit subscriber number.</li>
+<li><strong>Area code should match the billing state</strong> (e.g. <code>614</code> = Columbus, OH). A mismatch
+  is not fatal, but a matching number reduces fraud-score friction.</li>
+<li><strong>VoIP ranges are flagged.</strong> Google Voice, TextNow and similar numbers are rejected
+  by many banks and some marketplaces. A real US mobile carrier number is safest.</li>
+<li><code>555-01XX</code> numbers are fictional and used only in examples — never submit one.</li>
+</ul>
+<h3 id="24-date-of-birth">2.4 Date of birth</h3>
+<ul>
+<li>Submit as <code>YYYY-MM-DD</code> internally; forms ask <code>MM/DD/YYYY</code>.</li>
+<li>DOB must be plausible against the credit file: a file opened 20 years ago on a
+  person born 5 years ago is inconsistent. Older files need older identities.</li>
+<li>The bureau quiz often asks for <strong>month and year only</strong>, or asks you to pick the
+  correct month/year from options — exact DOB still has to match the file.</li>
+</ul>
+<h3 id="25-drivers-licence">2.5 Driver's licence</h3>
+<p>Formats vary by state and change over time. Common shapes:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Typical format</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>California</strong></td>
+<td>1 letter + 7 digits</td>
+<td><code>A1234567</code></td>
+</tr>
+<tr>
+<td><strong>New York</strong></td>
+<td>9 digits (newer cards may carry 16)</td>
+<td><code>123456789</code></td>
+</tr>
+<tr>
+<td><strong>Texas</strong></td>
+<td>8 digits</td>
+<td><code>12345678</code></td>
+</tr>
+<tr>
+<td><strong>Florida</strong></td>
+<td>1 letter + 12 digits</td>
+<td><code>A123456789012</code></td>
+</tr>
+<tr>
+<td><strong>Ohio</strong></td>
+<td>2 letters + 6 digits or 8 digits</td>
+<td><code>AB123456</code></td>
+</tr>
+</tbody>
+</table>
+<p>Always confirm the state's current format before relying on a licence number. Many
+KYC checks also compare the licence's name, DOB and address to the identity — a
+licence number alone is not enough.</p>
+<h3 id="26-card-details">2.6 Card details</h3>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BIN / IIN</strong></td>
+<td>First 6–8 digits identify issuer and product. Must be a real US-issued range for the network.</td>
+</tr>
+<tr>
+<td><strong>PAN</strong></td>
+<td>Passes Luhn mod-10. A number that fails Luhn dies before any bank is contacted.</td>
+</tr>
+<tr>
+<td><strong>Expiry</strong></td>
+<td><code>MM/YY</code>, in the future; real cards run 3–4 years from issue.</td>
+</tr>
+<tr>
+<td><strong>CVV</strong></td>
+<td>3 digits (Visa/Mastercard/Discover); 4 digits (Amex), printed on the front.</td>
+</tr>
+<tr>
+<td><strong>Cardholder name</strong></td>
+<td>Exact identity name, same spelling as the billing address and ID.</td>
+</tr>
+<tr>
+<td><strong>Billing address</strong></td>
+<td>Must be the address the issuer holds — this is the AVS anchor.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="27-email-and-credit-file">2.7 Email and credit file</h3>
+<ul>
+<li>Email should be an address you control for that fullz (for OTP and recovery), not a
+  shared inbox used across identities.</li>
+<li>The credit file summary tells you whether the identity can pass a bureau quiz:
+  score band, number and age of tradelines, recent inquiries, utilisation, and prior
+  addresses. A thin file (few tradelines, short age) fails more manual reviews and
+  yields lower starting limits.</li>
+</ul>
+<hr />
+<h2 id="3-why-being-outside-the-us-breaks-a-fullz">3. Why being outside the US breaks a fullz</h2>
+<p>Every US service sees signals beyond the typed fields. From abroad, the mismatch shows
+up in these places:</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>What the service sees</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>IP geolocation</strong></td>
+<td>Foreign IP or datacenter/VPN IP</td>
+<td>High fraud score, instant review, region lock</td>
+</tr>
+<tr>
+<td><strong>Timezone / locale</strong></td>
+<td>Browser timezone and language not US</td>
+<td>Mismatch against the claimed address</td>
+</tr>
+<tr>
+<td><strong>Phone</strong></td>
+<td>Non-US country code or VoIP range</td>
+<td>SMS OTP fails; bank rejects number</td>
+</tr>
+<tr>
+<td><strong>Billing address</strong></td>
+<td>Address/ZIP not on issuer file</td>
+<td>AVS <code>N</code> or <code>Z</code> — decline</td>
+</tr>
+<tr>
+<td><strong>Shipping address</strong></td>
+<td>Foreign shipping or known freight forwarder</td>
+<td>Review, cancellation, import fees</td>
+</tr>
+<tr>
+<td><strong>3-D Secure</strong></td>
+<td>OTP sent to the cardholder's phone</td>
+<td>Cannot complete payment without the code</td>
+</tr>
+<tr>
+<td><strong>Device fingerprint</strong></td>
+<td>New device, new IP, new card together</td>
+<td>Elevated risk score, step-up verification</td>
+</tr>
+<tr>
+<td><strong>Velocity</strong></td>
+<td>Many attempts from one IP/device in minutes</td>
+<td>Blocked or flagged across accounts</td>
+</tr>
+</tbody>
+</table>
+<p>The goal of the setup in §4 is to make every one of these signals agree with the
+fullz's address — ideally the same state, and for high-friction services the same
+city and area code.</p>
+<hr />
+<h2 id="4-building-the-us-environment">4. Building the US environment</h2>
+<h3 id="41-network-a-sticky-us-residential-ip">4.1 Network: a sticky US residential IP</h3>
+<ul>
+<li>Use a <strong>US residential ISP proxy</strong> (static residential or sticky rotating session),
+  not a datacenter VPN. Datacenter ranges are widely flagged by fraud engines.</li>
+<li><strong>Match the IP to the fullz's state</strong>, and for banks/credit pulls to the city where
+  possible. A Columbus, OH address with a Los Angeles IP is a visible mismatch.</li>
+<li><strong>Keep the session sticky</strong> for the life of an account. Changing IP city or country
+  between logins triggers re-verification.</li>
+<li><strong>Kill leaks:</strong> disable WebRTC or force it through the proxy, use proxy-side DNS, and
+  verify with a leak-test page that DNS and WebRTC show the US location too.</li>
+<li><strong>Check the IP reputation</strong> before use — a residential IP that has been abused will
+  still score badly.</li>
+</ul>
+<h3 id="42-browser-and-device-profile">4.2 Browser and device profile</h3>
+<ul>
+<li>Use an <strong>anti-detect browser</strong> with one isolated profile per fullz: separate
+  cookies, local storage, canvas/WebGL fingerprint, and user agent.</li>
+<li>Set profile to match the fullz:</li>
+<li><strong>Language:</strong> <code>en-US</code>, with <code>en-US</code> as the top <code>Accept-Language</code>.</li>
+<li><strong>Timezone:</strong> the fullz's state timezone (<code>America/New_York</code> for Ohio/Florida/
+    New York, <code>America/Chicago</code> for Texas/Illinois, <code>America/Los_Angeles</code> for
+    California, <code>America/Denver</code> for Colorado/Utah, <code>America/Phoenix</code> for Arizona).</li>
+<li><strong>Locale/currency:</strong> United States, USD.</li>
+<li><strong>Screen and fonts:</strong> a common US desktop or mobile profile — not a rare exotic
+    resolution that stands out.</li>
+<li><strong>Clock sync:</strong> the device clock should agree with the profile timezone.</li>
+<li><strong>Warm up</strong> new profiles on neutral sites (news, weather) before hitting a bank or
+  merchant; a brand-new profile with zero history and a fresh card is the highest-risk
+  combination.</li>
+<li><strong>Never reuse one profile across two fullz</strong> — cross-linked cookies defeat the
+  isolation.</li>
+</ul>
+<h3 id="43-us-phone-number-for-otp">4.3 US phone number for OTP</h3>
+<ul>
+<li>Get a <strong>real US mobile number</strong> that can receive SMS and calls: a US eSIM/SIM with
+  roaming, or a carrier-backed number. VoIP services are flagged by many banks.</li>
+<li><strong>Match the area code to the billing state</strong> where possible.</li>
+<li>Keep the number <strong>active for the life of the account</strong> — losing it means losing 2FA
+  and recovery.</li>
+<li><strong>One number per fullz.</strong> Reusing a number across identities links them.</li>
+<li>For 3-D Secure, the OTP goes to the cardholder's number on file, not necessarily the
+  number on the fullz. Prefer merchants that run <strong>3DS frictionless</strong> for low-risk
+  transactions, or fullz that include access to the cardholder's phone/email.</li>
+</ul>
+<h3 id="44-us-address-and-mail-handling">4.4 US address and mail handling</h3>
+<ul>
+<li><strong>Billing address must equal the issuer's address on file</strong> — copy it character for
+  character from the fullz/credit report, including the unit format.</li>
+<li><strong>Shipping address options:</strong></li>
+<li><strong>Virtual mailbox / CMRA</strong> (Anytime Mailbox, iPostal1, Earth Class Mail, UPS Store)
+    gives a real street address with a suite number. Most require <strong>USPS Form 1583</strong>,
+    notarised, to receive mail; many accept online notarisation.</li>
+<li><strong>PO Box</strong> works for some merchants but is rejected by others and scores worse on
+    financial signups.</li>
+<li><strong>Reshipper / freight forwarder</strong> works for goods, but the address is often
+    recognised as a forwarder — use it after the account is established, not on the
+    first order.</li>
+<li><strong>Bill = ship for the first order</strong> on a new account lowers the risk score; ship to
+  a different address only after the account has history.</li>
+<li><strong>Do not reuse one mailbox across many fullz</strong> — mailboxes are a known linking
+  signal.</li>
+</ul>
+<h3 id="45-email-and-account-hygiene">4.5 Email and account hygiene</h3>
+<ul>
+<li>One email per fullz, created from the same US profile and IP.</li>
+<li>Keep the email active for OTP and password resets.</li>
+<li>Never log into a fullz account from your home IP or personal browser profile.</li>
+<li>Use a password manager with a separate vault/entry per fullz; note which phone and
+  email each account is bound to.</li>
+</ul>
+<h3 id="46-payment-instruments">4.6 Payment instruments</h3>
+<ul>
+<li>Use the card from the fullz first, with the fullz billing address.</li>
+<li>If the card is unavailable, a <strong>US-issued prepaid or virtual card</strong> registered with
+  the fullz name and address works for many merchants — but the name/address on the
+  prepaid card must match what you submit, and some issuers reject prepaid BINs.</li>
+<li>Check the card's <strong>Luhn digit, expiry, CVV length and BIN</strong> before submitting; a bad
+  number burns attempts and raises velocity.</li>
+</ul>
+<hr />
+<h2 id="5-vetting-a-fullz-before-use">5. Vetting a fullz before use</h2>
+<p>Run this check before spending any attempt on the identity:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Pass condition</th>
+<th>Red flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SSN structure</strong></td>
+<td>Area 001–899 ≠ 666; group 01–99; serial 0001–9999</td>
+<td><code>000</code>, <code>666</code>, <code>900+</code>, <code>00</code> group, <code>0000</code> serial</td>
+</tr>
+<tr>
+<td><strong>SSN vs DOB</strong></td>
+<td>Plausible issuance era for the birth year</td>
+<td>Number issued decades before birth or after death</td>
+</tr>
+<tr>
+<td><strong>Address ↔ ZIP ↔ state</strong></td>
+<td>USPS lookup agrees</td>
+<td>ZIP belongs to another state/city</td>
+</tr>
+<tr>
+<td><strong>Address type</strong></td>
+<td>Residential street address</td>
+<td>Office building, PO Box, known forwarder on financial signup</td>
+</tr>
+<tr>
+<td><strong>Phone</strong></td>
+<td>US mobile, area code matches state</td>
+<td>Non-US, VoIP, <code>555</code> fictional, reused across fullz</td>
+</tr>
+<tr>
+<td><strong>Name</strong></td>
+<td>Matches card name and ID exactly</td>
+<td>Middle initial or suffix dropped in one place</td>
+</tr>
+<tr>
+<td><strong>Card</strong></td>
+<td>Luhn valid, future expiry, correct CVV length, US BIN</td>
+<td>Luhn fail, expired, BIN country mismatch</td>
+</tr>
+<tr>
+<td><strong>Credit file</strong></td>
+<td>Score band stated, file age &gt; 2 years, low utilisation, few inquiries</td>
+<td>Thin file, recent charge-off, many inquiries</td>
+</tr>
+<tr>
+<td><strong>Address history</strong></td>
+<td>At least current + prior address</td>
+<td>Only one address (fails bureau quiz)</td>
+</tr>
+<tr>
+<td><strong>Deceased check</strong></td>
+<td>Not on SSA Death Master File</td>
+<td>Deceased flag</td>
+</tr>
+<tr>
+<td><strong>Freshness</strong></td>
+<td>Recent address matches bureau file</td>
+<td>Address recently changed / not on file</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Order of operations when vetting:</strong> structural validation first (SSN, ZIP, Luhn,
+phone), then the free credit report pull (soft inquiry, does not hurt the score) to
+confirm the identity answers and the address history. Do not pull paid reports or
+submit credit applications until the free pull succeeds — each failed identity quiz
+can look like fraud.</p>
+<hr />
+<h2 id="6-use-case-playbooks">6. Use-case playbooks</h2>
+<h3 id="61-card-not-present-purchase">6.1 Card-not-present purchase</h3>
+<ol>
+<li>Pick a fullz whose <strong>billing address is on the issuer's file</strong> (from the credit
+   report or the source you trust) and a card that passes Luhn with a future expiry.</li>
+<li>Build the profile: residential proxy in the fullz's state/city, matching timezone,
+   <code>en-US</code>, USD, US phone active for SMS.</li>
+<li>Warm the profile on neutral sites for a short session.</li>
+<li>Add the card with the <strong>exact billing address</strong> and cardholder name.</li>
+<li>Make a <strong>small first order</strong> (modest amount) to a mainstream merchant. Bill = ship
+   to your US mailbox on the first order where possible.</li>
+<li>If 3DS prompts for an OTP and you do not control the cardholder's phone, switch to a
+   merchant with frictionless 3DS or one that does not enforce 3DS.</li>
+<li>Space further orders: one merchant, modest amounts, no burst of transactions.</li>
+<li>Keep the shipping address, IP city and phone consistent across the account's life.</li>
+</ol>
+<h3 id="62-creating-a-us-account-retail-marketplace-streaming-saas">6.2 Creating a US account (retail, marketplace, streaming, SaaS)</h3>
+<ol>
+<li>Sign up from the US profile and IP; use the fullz email and phone.</li>
+<li>Enter the fullz name, DOB and address exactly.</li>
+<li>Verify the phone via SMS (US number) and the email.</li>
+<li>Add the card with the matching billing address.</li>
+<li>Make one small purchase to establish history before changing shipping address or
+   making larger orders.</li>
+<li>Marketplaces (eBay, Amazon seller, PayPal) are stricter: expect address
+   verification, phone verification, and sometimes a document or selfie request.</li>
+</ol>
+<h3 id="63-pulling-us-credit-reports-and-credit-monitoring">6.3 Pulling US credit reports and credit monitoring</h3>
+<ul>
+<li><strong>AnnualCreditReport.com</strong> gives free reports from Equifax, Experian and TransUnion;
+  it is the standard first pull. Credit Karma and similar give scores and reports.</li>
+<li>The <strong>identity quiz</strong> asks questions drawn from the credit file: prior addresses,
+  employers, loan amounts, monthly payments, card issuers, DOB month/year. This is why
+  the fullz needs address history and a credit summary — bare identity fields are not
+  enough.</li>
+<li>The pull is a <strong>soft inquiry</strong> and does not hurt the score; still, do not pull all
+  three bureaus back-to-back from a mismatched IP.</li>
+<li>Use the report to confirm: current address, prior addresses, employers, tradelines,
+  inquiries, and whether the file is thin or clean. This is your ground truth for the
+  identity quiz on banks and lenders.</li>
+</ul>
+<h3 id="64-bank-fintech-kyc-and-virtual-cards">6.4 Bank / fintech KYC and virtual cards</h3>
+<ul>
+<li>US neobanks and fintechs typically require: legal name, DOB, SSN, US residential
+  address, US phone, and sometimes a DL photo and selfie.</li>
+<li>Sign up from a <strong>US residential IP in the fullz's state</strong>, with the phone active for
+  SMS. Foreign IPs trigger manual review or account limits.</li>
+<li>A CMRA/mailbox address is accepted by some fintechs and rejected by others; a real
+  residential address on the fullz's file is safest.</li>
+<li>Once open, virtual cards issued by the fintech become a stable payment instrument —
+  but the account remains tied to the fullz identity and IP history.</li>
+<li>Keep initial deposits and transfers modest; sudden large ACH transfers on a new
+  account trigger holds.</li>
+</ul>
+<h3 id="65-gift-cards-digital-goods-and-reshipping">6.5 Gift cards, digital goods and reshipping</h3>
+<ul>
+<li>Digital goods (gift cards, subscriptions, game credit) avoid shipping entirely and
+  are the lowest-friction card-not-present use.</li>
+<li>Physical goods ship to your US mailbox or reshipper; keep the first delivery small
+  and track it.</li>
+<li>Avoid ordering multiple high-value items to the same address in a short window.</li>
+</ul>
+<h3 id="66-travel-and-bookings">6.6 Travel and bookings</h3>
+<ul>
+<li>US billing address + US IP works for most travel sites; some require the card's
+  billing address to match the booking name.</li>
+<li>Use the fullz email/phone for confirmations and OTP.</li>
+</ul>
+<hr />
+<h2 id="7-the-identity-quiz-question-bank">7. The identity-quiz question bank</h2>
+<p>Banks, bureaus and credit monitoring ask knowledge-based questions generated from the
+credit file. Typical questions and where the answer comes from:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which of these addresses have you lived at?</td>
+<td>Credit report address history</td>
+</tr>
+<tr>
+<td>What was your previous address?</td>
+<td>Credit report address history</td>
+</tr>
+<tr>
+<td>Which employer have you worked for?</td>
+<td>Credit report employment section</td>
+</tr>
+<tr>
+<td>What is your monthly mortgage/rent payment?</td>
+<td>Credit report tradelines</td>
+</tr>
+<tr>
+<td>Which of these lenders holds your auto loan?</td>
+<td>Credit report tradelines</td>
+</tr>
+<tr>
+<td>What is your date of birth (month/year)?</td>
+<td>Fullz identity</td>
+</tr>
+<tr>
+<td>Which of these is a previous phone number?</td>
+<td>Credit report / fullz</td>
+</tr>
+<tr>
+<td>What is the last 4 of a card you hold?</td>
+<td>Credit report / fullz card details</td>
+</tr>
+</tbody>
+</table>
+<p>A fullz with only name/SSN/address/card cannot answer most of these. If the target
+service uses an identity quiz, use a <strong>fullz with credit report and address history</strong>
+(or pull the report first with §6.3).</p>
+<hr />
+<h2 id="8-common-failures-and-fixes">8. Common failures and fixes</h2>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AVS <code>N</code> / <code>Z</code></strong></td>
+<td>Billing address or ZIP not on issuer file</td>
+<td>Copy address exactly from the credit report/fullz; confirm 5-digit ZIP</td>
+</tr>
+<tr>
+<td><strong>Luhn decline</strong></td>
+<td>PAN check digit wrong</td>
+<td>Validate Luhn before submitting; use the fullz card as issued</td>
+</tr>
+<tr>
+<td><strong>3DS OTP fail</strong></td>
+<td>Code goes to cardholder's phone</td>
+<td>Use a card with access to the phone, or a frictionless-3DS merchant</td>
+</tr>
+<tr>
+<td><strong>"Unable to verify identity"</strong></td>
+<td>Wrong answers to bureau quiz</td>
+<td>Pull the credit report first; use fullz with address history</td>
+</tr>
+<tr>
+<td><strong>"SSN already in use"</strong></td>
+<td>SSN already registered on the service</td>
+<td>Use a different service/identity; some allow existing SSN login</td>
+</tr>
+<tr>
+<td><strong>Phone rejected</strong></td>
+<td>VoIP or non-US number</td>
+<td>Use a real US mobile number with matching area code</td>
+</tr>
+<tr>
+<td><strong>Account limited / reviewed</strong></td>
+<td>Foreign IP, new device, new account, fast activity</td>
+<td>US residential IP in-state, warm profile, modest first transactions</td>
+</tr>
+<tr>
+<td><strong>Address flagged</strong></td>
+<td>CMRA / forwarder / commercial address</td>
+<td>Use a residential address for financial signups</td>
+</tr>
+<tr>
+<td><strong>Card declined by issuer</strong></td>
+<td>Card blocked for cross-border or unusual pattern</td>
+<td>Match IP country/state to card, small first amount</td>
+</tr>
+<tr>
+<td><strong>Duplicate account</strong></td>
+<td>Email/phone/address reused across fullz</td>
+<td>One email, one phone, one mailbox per fullz</td>
+</tr>
+<tr>
+<td><strong>Deceased flag</strong></td>
+<td>Identity on SSA Death Master File</td>
+<td>Vet against death records before use</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-operational-security-and-record-keeping">9. Operational security and record keeping</h2>
+<ul>
+<li><strong>One fullz = one browser profile + one IP session + one email + one phone + one
+  mailbox.</strong> Any shared component links the identities.</li>
+<li><strong>Never touch a fullz account from your home IP or personal accounts.</strong></li>
+<li><strong>Keep a ledger</strong> with one row per fullz: name, SSN last 4, DOB, address, ZIP, phone,
+  email, card last 4, expiry, credit score, IP/proxy used, accounts opened, dates.
+  A template:</li>
+</ul>
+<pre><code class="language-text">Fullz:      Michael R. Carter
+DOB:        1984-03-17
+SSN:        412-58-7391
+Address:    2847 Maplewood Ave, Apt 3B, Columbus, OH 43215
+Phone:      (614) 555-0142
+Email:      m.carter1984@example.com
+Card:       Visa 4539 1488 0343 6467 exp 09/28 cvv 847
+Score:      720 (Equifax, pulled 2026-12-19)
+Proxy:      US residential, Columbus OH, sticky
+Mailbox:    1234 N High St #200, Columbus, OH 43201
+Accounts:   merchant A (small order), credit monitoring
+Status:     active — do not reuse phone/mailbox elsewhere
+</code></pre>
+<ul>
+<li><strong>Respect velocity:</strong> one identity per device/IP at a time, modest amounts, time
+  between actions.</li>
+<li><strong>Burn control:</strong> if a fullz triggers a review or a failed identity quiz, stop and
+  diagnose (IP? address? phone? quiz answers?) before retrying — repeated retries from
+  the same IP make the next attempt harder.</li>
+</ul>
+<hr />
+<h2 id="10-worked-example-using-a-fullz-from-outside-the-us">10. Worked example — using a fullz from outside the US</h2>
+<p>Fictional fullz used for illustration only:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td>Michael R. Carter</td>
+</tr>
+<tr>
+<td>DOB</td>
+<td>1984-03-17</td>
+</tr>
+<tr>
+<td>SSN</td>
+<td>412-58-7391</td>
+</tr>
+<tr>
+<td>Address</td>
+<td>2847 Maplewood Ave, Apt 3B, Columbus, OH 43215</td>
+</tr>
+<tr>
+<td>Phone</td>
+<td>(614) 555-0142</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>m.carter1984@example.com</td>
+</tr>
+<tr>
+<td>Card</td>
+<td>Visa <code>4539 1488 0343 6467</code>, exp <code>09/28</code>, CVV <code>847</code></td>
+</tr>
+<tr>
+<td>State / timezone</td>
+<td>OH / America/New_York</td>
+</tr>
+</tbody>
+</table>
+<p>Environment settings:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proxy</td>
+<td>US residential, Columbus, OH — sticky session</td>
+</tr>
+<tr>
+<td>Browser profile</td>
+<td>New isolated profile, <code>en-US</code>, USD, timezone <code>America/New_York</code></td>
+</tr>
+<tr>
+<td>DNS / WebRTC</td>
+<td>Through proxy, no leak</td>
+</tr>
+<tr>
+<td>Phone</td>
+<td>US mobile with 614 area code, SMS enabled</td>
+</tr>
+<tr>
+<td>Mailbox</td>
+<td>CMRA in Columbus, OH with suite number</td>
+</tr>
+<tr>
+<td>Device clock</td>
+<td>Synced to US Eastern time</td>
+</tr>
+</tbody>
+</table>
+<p>Step-by-step:</p>
+<ol>
+<li><strong>Validate the data.</strong> SSN <code>412-58-7391</code> has valid area/group/serial. ZIP <code>43215</code>
+   is Columbus, OH. Area code <code>614</code> is central Ohio. Card passes Luhn with a future
+   expiry and a 3-digit CVV.</li>
+<li><strong>Pull the credit report.</strong> From the US profile, run AnnualCreditReport.com for
+   Equifax. Confirm current address, prior addresses, employers and tradelines; answer
+   the quiz from the report. Record the score and tradelines.</li>
+<li><strong>Warm the profile.</strong> Browse neutral US sites for a few minutes on the sticky
+   Columbus proxy; confirm DNS/WebRTC/IP/timezone all show US Eastern.</li>
+<li><strong>Create the email and verify the phone.</strong> Register <code>m.carter1984@example.com</code> on
+   the same profile; verify the 614 number via SMS.</li>
+<li><strong>Open a mailbox.</strong> Register the Columbus CMRA, complete USPS Form 1583 if needed,
+   and note the exact suite address.</li>
+<li><strong>First card-not-present order.</strong> Add the card with billing address exactly as
+   <code>2847 Maplewood Ave, Apt 3B, Columbus, OH 43215</code>. Place a small order, bill = ship
+   to the mailbox. If 3DS prompts and the cardholder phone is unavailable, choose a
+   merchant with frictionless 3DS.</li>
+<li><strong>Create one US account.</strong> Sign up at a mainstream merchant with the fullz email
+   and phone; add the card; make one small purchase.</li>
+<li><strong>Optional fintech signup.</strong> Use SSN, DOB, address, phone and (if asked) the DL from
+   the fullz; stay on the same proxy and profile.</li>
+<li><strong>Log everything</strong> in the ledger (§9) and leave the fullz idle before any second
+   action from a different IP or device.</li>
+<li><strong>Review.</strong> If any step fails, check the failure table (§8) before retrying; do
+    not re-run the bureau quiz repeatedly from the same IP.</li>
+</ol>
+<hr />
+<h2 id="11-mapping-to-the-doc_tools-pipeline">11. Mapping to the doc_tools pipeline</h2>
+<p>The <code>doc_tools</code> generator is built for the Australian market (<code>PersonaSpec</code> fields:
+<code>name</code>, <code>dob</code> as <code>YYYY-MM-DD</code>, <code>address</code>, <code>id_type</code>/<code>id_number</code>, <code>bank_key</code>/<code>bsb</code>/
+<code>account_number</code>, <code>employer</code>, <code>position</code>, <code>salary_per_period</code>, <code>credit_score</code>,
+<code>bureau_key</code>). For a U.S. fullz, the transferable fields are:</p>
+<table>
+<thead>
+<tr>
+<th>Fullz field</th>
+<th><code>PersonaSpec</code> field</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>name</code></td>
+<td>Keep exact spelling everywhere</td>
+</tr>
+<tr>
+<td>DOB</td>
+<td><code>dob</code></td>
+<td>Convert to <code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td>Address</td>
+<td><code>address</code></td>
+<td>US addresses carry a 5-digit ZIP, not a 4-digit AU postcode</td>
+</tr>
+<tr>
+<td>SSN</td>
+<td>—</td>
+<td>Pipeline validates AU <code>id_type</code> formats (<code>passport</code>, <code>licence</code>, <code>medicare</code>); SSN is not a native <code>id_type</code></td>
+</tr>
+<tr>
+<td>Card / bank</td>
+<td><code>bank_key</code>, <code>bsb</code>, <code>account_number</code></td>
+<td>Pipeline bank fields are AU BSB/account; map US routing/account only if the generator is extended</td>
+</tr>
+<tr>
+<td>Credit score</td>
+<td><code>credit_score</code></td>
+<td>Pipeline bands are Equifax/Experian AU bands, not US FICO bands</td>
+</tr>
+<tr>
+<td>Employer / income</td>
+<td><code>employer</code>, <code>position</code>, <code>salary_per_period</code></td>
+<td>Transfer directly</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Caveat:</strong> the generated payslip, statement, super and credit report are
+Australian-format documents. Use the U.S. fullz guide for the US identity and
+remote-environment side; if you need documents that pass US checks, the generator's
+ID, bank and postcode fields must be adapted to US formats rather than mixed with AU
+values.</p>
+</blockquote>
+<hr />
+<h2 id="12-master-checklist">12. Master checklist</h2>
+<ul>
+<li>[ ] SSN structurally valid and not flagged deceased.</li>
+<li>[ ] DOB plausible against the credit file and card age.</li>
+<li>[ ] Address, city, state and 5-digit ZIP agree (USPS lookup).</li>
+<li>[ ] Address matches the issuer's billing file exactly (AVS anchor).</li>
+<li>[ ] Address history available for the bureau identity quiz.</li>
+<li>[ ] Phone is a real US mobile, area code matches state, active for SMS.</li>
+<li>[ ] Email is dedicated to this fullz and reachable.</li>
+<li>[ ] Card passes Luhn, future expiry, correct CVV length, US BIN.</li>
+<li>[ ] Name matches across fullz, card, ID and account.</li>
+<li>[ ] US residential IP in the fullz's state (same city for banks/credit).</li>
+<li>[ ] Browser profile: <code>en-US</code>, USD, state timezone, no DNS/WebRTC leaks.</li>
+<li>[ ] US mailbox (CMRA) with suite number set up for shipping.</li>
+<li>[ ] Profile warmed; first order small; bill = ship on the first order.</li>
+<li>[ ] One email, phone, mailbox and profile per fullz.</li>
+<li>[ ] Ledger updated; velocity respected; no retries from a mismatched IP.</li>
+</ul>
+  </div>
+</main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
+</body>
+</html>

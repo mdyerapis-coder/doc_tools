@@ -24,6 +24,7 @@ DOCS = os.path.join(ROOT, "docs")
 # (markdown source, output docx, document title)
 GUIDES = [
     ("fraud_carding_guide.md", "fraud_carding_guide.docx", "Fraud & Carding Guide"),
+    ("us_fullz_guide.md", "us_fullz_guide.docx", "U.S. Fullz Guide"),
     ("credit_check_guide.md", "credit_check_guide.docx", "Credit Check Guide"),
     ("myvicroads_guide.md", "myvicroads_guide.docx", "myVicRoads Source-ID Reference"),
     ("USAGE.md", "USAGE.docx", "Usage Guide"),

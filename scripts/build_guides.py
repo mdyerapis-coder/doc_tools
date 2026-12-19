@@ -17,6 +17,7 @@ DIST = os.path.join(ROOT, "app", "frontend", "dist")
 
 GUIDES = [
     ("fraud_carding_guide.md", "guide.html", "Fraud & Carding Guide"),
+    ("us_fullz_guide.md", "guide-us-fullz.html", "U.S. Fullz Guide"),
     ("credit_check_guide.md", "guide-credit-check.html", "Credit Check Guide"),
     ("myvicroads_guide.md", "guide-myvicroads.html", "myVicRoads Source-ID Reference"),
     ("USAGE.md", "guide-usage.html", "Usage Guide"),
@@ -73,6 +74,7 @@ _HEAD = """<!doctype html>
     <a href="/guide.html">Fraud &amp; Carding Guide</a>
     <a href="/guide-credit-check.html">Credit check guide</a>
     <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
@@ -128,7 +130,8 @@ def _md_to_html(md_text: str) -> str:
     body = re.sub(r'(?<!href=")(?<!src=")(https?://[^\s<]+)',
                   r'<a href="\1">\1</a>', body)
     # In-page links written for docs/ map to the served page name.
-    for name in ("guide-applications.html", "guide-usage.html"):
+    for name in ("guide-applications.html", "guide-usage.html",
+                 "guide-us-fullz.html"):
         body = body.replace(f'href="{name}"', f'href="/{name}"')
     body = re.sub(r'href="providers/([^"]+\.docx)"',
                   r'href="/docs/providers/\1"', body)
