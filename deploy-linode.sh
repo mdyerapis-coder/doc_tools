@@ -41,6 +41,10 @@ docker build --no-cache -t doc-tools:latest .
 docker rm -f $CONTAINER 2>/dev/null || true
 mkdir -p /opt/doc_tools_data
 [ -f /opt/doc_tools/profiles.json ] && [ ! -f /opt/doc_tools_data/profiles.json ] && cp /opt/doc_tools/profiles.json /opt/doc_tools_data/profiles.json || true
+if ! crontab -l 2>/dev/null | grep -q 'doc_tools_backup'; then
+  (crontab -l 2>/dev/null || true; echo "15 3 * * * set -a; . /opt/doc_tools.env; set +a; python3 /opt/doc_tools/scripts/backup_data.py >> /var/log/doc_tools_backup.log 2>&1") | crontab -
+  echo "installed daily /data backup cron"
+fi
 ENVARG=""
 [ -f /opt/doc_tools.env ] && ENVARG="--env-file /opt/doc_tools.env"
 docker run -d --name $CONTAINER --restart unless-stopped \
@@ -75,6 +79,9 @@ for path in / /pipeline.html /api/settings /api/health /guide-applications.html 
   code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")
   [ "\$code" = "200" ] || { echo "expected 200 on \$path, got \$code"; exit 1; }
 done
+health=\$(curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/health")
+echo "\$health" | grep -q '"ocr":true' || { echo "OCR not ready: \$health"; exit 1; }
+echo "\$health" | grep -q '"r2_archival":true' || { echo "R2 archival not configured: \$health"; exit 1; }
 # every static asset referenced by the index must resolve (guards the
 # blank-page failure mode M-01: HTML 200 but JS/CSS 404)
 for asset in \$(curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/" \

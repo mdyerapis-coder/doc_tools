@@ -247,6 +247,22 @@ def test_batch_endpoint():
     assert r.status_code == 200
     zf = zipfile.ZipFile(io.BytesIO(r.content))
     assert zf.namelist() == ["test_person/bundle.zip"]
+    bid = r.headers.get("X-Bundle-Id")
+    assert bid
+    entry = next(e for e in client.get("/api/bundles", headers=AUTH).json()["bundles"]
+                 if e["id"] == bid)
+    assert entry["kind"] == "batch" and entry["file"].endswith(".zip")
+    dl = client.get(f"/api/bundles/{bid}", headers=AUTH)
+    assert dl.status_code == 200 and dl.content.startswith(b"PK")
+    # per-row validation reports errors without failing the whole batch
+    bad = _payload(name="Bad Row")
+    bad["id_number"] = "!!"
+    v = client.post("/api/pipeline/batch/validate",
+                    json=[_payload(name="Good Row"), bad], headers=AUTH)
+    assert v.status_code == 200
+    rows = v.json()["rows"]
+    assert rows[0]["ok"] is True and rows[1]["ok"] is False
+    assert rows[1]["errors"]
 
 
 def test_ingest_generated_pdf():
@@ -581,7 +597,11 @@ def test_pipeline_ui_has_history_and_download_options():
     page = _dist("pipeline.html")
     for token in ('id="bundle-list"', 'id="doc-kind"', 'id="doc-btn"',
                   'id="combined-btn"', 'id="batch-csv"', 'id="batch-btn"',
-                  'id="watermark_text"', "/api/bundles", "/api/pipeline/combined"):
+                  'id="watermark_text"', "/api/bundles", "/api/pipeline/combined",
+                  'id="bundle-filter"', 'id="compare-btn"', 'id="compare-out"',
+                  'id="layout-ref"', 'id="layout-gen"', 'id="layout-btn"',
+                  "/api/bundles/compare/", "/api/layout-diff",
+                  "/api/pipeline/batch/validate"):
         assert token in page, token
     guides = _dist("guides.html")
     assert 'id="gsearch"' in guides
@@ -755,3 +775,127 @@ def test_guides_have_glossary_sources_and_checklists():
                 d -= 9
         total += d
     assert total % 10 == 0
+
+
+def test_bundles_search_and_pagination():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(name="Searchable Person"), headers=AUTH)
+    assert r.status_code == 200
+    res = client.get("/api/bundles?q=Searchable&limit=1", headers=AUTH).json()
+    assert res["total"] >= 1 and len(res["bundles"]) == 1
+    assert "Searchable" in res["bundles"][0]["name"]
+    assert res["bytes_total"] >= res["bundles"][0]["bytes"]
+    page2 = client.get("/api/bundles?q=Searchable&limit=1&offset=1", headers=AUTH).json()
+    assert len(page2["bundles"]) <= 1
+
+
+def test_health_reports_ocr_and_r2(monkeypatch):
+    client = TestClient(main.app)
+    r = client.get("/api/health", headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert isinstance(body["ocr"], bool)
+    assert body["r2_archival"] is False
+    for k, v in {"DOC_TOOLS_R2_ENDPOINT": "https://acc.r2.cloudflarestorage.com",
+                 "DOC_TOOLS_R2_BUCKET": "b", "DOC_TOOLS_R2_ACCESS_KEY": "a",
+                 "DOC_TOOLS_R2_SECRET_KEY": "s"}.items():
+        monkeypatch.setenv(k, v)
+    assert client.get("/api/health", headers=AUTH).json()["r2_archival"] is True
+
+
+def test_profiles_passphrase_and_rotation(tmp_path, monkeypatch):
+    import importlib.util
+    import base64
+    import hashlib
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("DOC_TOOLS_PROFILES_KEY", "pass:correct horse")
+    monkeypatch.setattr(main, "_PROFILES_FILE", str(tmp_path / "profiles.json"))
+    client = TestClient(main.app)
+    assert client.post("/api/profiles/pw", json=_payload(name="PW Person"),
+                       headers=AUTH).status_code == 200
+    assert client.get("/api/profiles/pw", headers=AUTH).json()["name"] == "PW Person"
+    raw = open(main._PROFILES_FILE, "rb").read()
+    assert b"PW Person" not in raw
+    # rotate to a generated key via the script
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    spec = importlib.util.spec_from_file_location(
+        "rotate", os.path.join(root, "scripts", "rotate_profiles_key.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(sys, "argv", ["rotate", "--profiles", main._PROFILES_FILE])
+    assert mod.main() == 0
+    new_key = open(main._PROFILES_FILE + ".key", "rb").read()
+    plain = Fernet(new_key).decrypt(open(main._PROFILES_FILE, "rb").read())
+    assert json.loads(plain)["pw"]["name"] == "PW Person"
+    assert os.path.exists(main._PROFILES_FILE + ".bak")
+
+
+def test_backup_data_script(tmp_path, monkeypatch):
+    import importlib.util
+    import archive
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    spec = importlib.util.spec_from_file_location(
+        "backup_data", os.path.join(root, "scripts", "backup_data.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    (tmp_path / "profiles.json").write_bytes(b"enc")
+    (tmp_path / "bundles").mkdir()
+    (tmp_path / "bundles" / "x.zip").write_bytes(b"PK")
+    sent = {}
+    monkeypatch.setattr(archive, "configured", lambda: True)
+    monkeypatch.setattr(archive, "put_object",
+                        lambda key, payload, timeout=15: sent.setdefault("key", key))
+    monkeypatch.setattr(sys, "argv", ["backup", "--data-dir", str(tmp_path)])
+    assert mod.main() == 0
+    assert sent["key"].startswith("doc_tools/backups/data-") and sent["key"].endswith(".tar.gz")
+
+
+def test_layout_similarity_baseline():
+    """Generated statements must stay near the measured big-4 geometry baseline."""
+    import importlib.util
+    from pipeline import run_pipeline
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    spec = importlib.util.spec_from_file_location(
+        "layout_diff", os.path.join(root, "scripts", "layout_diff.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    refs = {"anz": "anz.pdf", "cba": "commbank.pdf", "nab": "nab.pdf",
+            "westpac": "westpac.pdf"}
+    refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    for bank, ref in refs.items():
+        s = _spec()
+        s.bank_key = bank
+        s.statements = 1
+        res = run_pipeline(s)
+        gen = f"/tmp/_layout_{bank}.pdf"
+        with open(gen, "wb") as f:
+            f.write(res.file_map()["bank_statement_01.pdf"])
+        d = mod.compare(os.path.join(refdir, ref), gen)
+        assert d["profile_corr"] >= -0.05, (bank, d)
+        assert d["band_match"] >= 0.18, (bank, d)
+        ratio = d["gen_ink"] / max(d["ref_ink"], 1e-6)
+        assert 0.4 <= ratio <= 2.0, (bank, d)
+
+
+def test_guide_js_behavior():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    r = subprocess.run([node, os.path.join(root, "scripts", "test_js_behavior.mjs")],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_pipeline_ui_browser_behavior():
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    r = subprocess.run([node, os.path.join(root, "scripts", "test_ui_browser.mjs")],
+                       capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stdout + r.stderr

@@ -667,9 +667,28 @@ async def run(body: RunRequest):
     }
 
 
+def _ocr_ready() -> bool:
+    import glob
+    import shutil
+    if not (shutil.which("tesseract") and shutil.which("pdftoppm")):
+        return False
+    bases = [os.environ.get("TESSDATA_PREFIX", "")]
+    bases += glob.glob("/usr/share/tesseract-ocr/*/tessdata")
+    bases += glob.glob("/usr/share/tessdata")
+    return any(os.path.exists(os.path.join(b, "eng.traineddata"))
+               for b in bases if b)
+
+
 @router.get("/api/health")
 async def health():
+    try:
+        import archive
+        r2 = archive.configured()
+    except Exception:
+        r2 = False
     return {
         "status":      "ok",
         "has_api_key": _get_api_key() not in ("YOUR_API_KEY_HERE", "", None),
+        "ocr":         _ocr_ready(),
+        "r2_archival": r2,
     }

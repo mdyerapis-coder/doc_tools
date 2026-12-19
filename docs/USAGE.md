@@ -28,13 +28,21 @@ Open `/pipeline.html` (Basic auth required) and fill the persona form:
 
 **Saved profiles** — name a profile and Save/Load/Delete via `/api/profiles`.
 
-**Bundle history** — every generated bundle (single, batch, single-document) is listed with
-Download / Load persona / Delete. History is kept for 7 days (newest 20).
+**Bundle history** — every generated artifact (bundle, batch archive, combined PDF,
+single document) is listed with Download / Load persona / Delete. A filter box searches
+by name/kind/id; two dropdowns + **Compare manifests** show field-level differences;
+each row shows its R2 archive key when archival is active. History is kept for 7 days
+(newest 20) with total size shown.
 
-**Other download options** — **Combined PDF** merges all bundle PDFs into one file;
-**Download one document** regenerates just the chosen payslip/statement/super/credit
-report; **Batch from CSV** takes a header row plus one persona per row (max 20) and
-downloads a batch zip.
+**Other download options** — **Combined PDF** merges all bundle PDFs into one file
+(also saved to history as `combined`); **Download one document** regenerates just the
+chosen payslip/statement/super/credit report; **Batch from CSV** takes a header row
+plus one persona per row (max 20), validates every row first (showing per-row errors
+and generating the valid ones), downloads a batch zip, and records the batch archive
+in history as `batch`.
+
+**Layout diff** — upload a reference PDF and a generated PDF to compare geometry/ink
+metrics (`POST /api/layout-diff`) from the pipeline page.
 
 **Prefill from a real document** — upload a PDF; digital PDFs are text-extracted,
 scanned PDFs are OCR'd (first two pages via `pdftoppm` + `tesseract`) and the
@@ -136,9 +144,10 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | --- | --- |
 | `POST /api/pipeline` | Generate full zip bundle for one persona |
 | `POST /api/pipeline/combined` | Generate the bundle and merge its PDFs into one file (pdfunite) |
-| `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20) |
+| `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20); saved as `batch` history entry |
+| `POST /api/pipeline/batch/validate` | Validate JSON array rows → per-row `{ok, errors}` without generating |
 | `POST /api/pipeline/document/{kind}?index=N` | Generate one document: `kind` = `payslip`, `statement`, `super`, `credit`; `index` is 1-based |
-| `GET /api/bundles` | History of the last 20 generated bundles (newest first) |
+| `GET /api/bundles?q=&limit=&offset=` | History (newest first) with optional name/kind filter, pagination, `total`, `bytes_total` |
 | `GET /api/bundles/{bundle_id}` | Download a bundle from the history |
 | `DELETE /api/bundles/{bundle_id}` | Delete a bundle from the history |
 | `GET /api/bundles/compare/{a}/{b}` | Field-level manifest differences between two history entries |
@@ -157,19 +166,22 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | `GET /api/documents/{filename}` | Download a document from the library |
 | `DELETE /api/documents/{filename}` | Delete a document from the library |
 | `POST /api/run` | Spend-pattern helper: real nearby merchants for a postcode (OSM Overpass, Google Places fallback) |
-| `GET /api/health` | Liveness plus whether a Google API key is configured |
+| `GET /api/health` | Liveness plus `has_api_key`, `ocr` (tesseract + eng tessdata), `r2_archival` |
 
 OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
 same basic auth).
 
-**Bundle history** — every `POST /api/pipeline` zip is saved to
-`DOC_TOOLS_BUNDLES` (default `/data/bundles` on the server, newest 20 kept) and
-returned in the `X-Bundle-Id` response header. List/download via `/api/bundles`.
+**Bundle history** — every generated artifact (bundle, batch archive, combined PDF,
+single document) is saved to `DOC_TOOLS_BUNDLES` (default `/data/bundles` on the
+server, newest 20 kept) and returned in the `X-Bundle-Id` response header. List,
+filter, paginate, download, compare and delete via `/api/bundles`.
 
-**Optional R2 archival (R-11)** — when these env vars are set (put them in
-`/opt/doc_tools.env` on the box; the deploy passes it via `--env-file`), each
-bundle is also uploaded to Cloudflare R2 with a SigV4 PUT and the object key is
-returned in `X-Archive-Key`:
+**R2 archival (R-11)** — when these env vars are set (on the server they live in
+`/opt/doc_tools.env`, passed via `--env-file`), each bundle/combined/batch is also
+uploaded to Cloudflare R2 with a SigV4 PUT and the object key is returned in
+`X-Archive-Key`. Archival is active on prod (`mallevar-vps-backup` bucket,
+`doc_tools/bundles` prefix); the daily `/data` backup cron uses
+`scripts/backup_data.py` to write `doc_tools/backups/data-<stamp>.tar.gz`:
 
 ```
 DOC_TOOLS_R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
@@ -180,6 +192,11 @@ DOC_TOOLS_R2_PREFIX=bundles
 ```
 
 Unset → archival is a no-op and behaviour is unchanged.
+
+**Profiles key** — `DOC_TOOLS_PROFILES_KEY` accepts a Fernet key or a passphrase
+prefixed with `pass:` (PBKDF2-SHA256 derived). Without it a 0600 key file sits next to
+`profiles.json`. Rotate with `scripts/rotate_profiles_key.py [--new-key ... |
+--new-passphrase ...]` (keeps a `.bak`).
 
 ## 7. Guides on the site
 

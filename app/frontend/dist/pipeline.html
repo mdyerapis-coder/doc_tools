@@ -284,6 +284,17 @@
         </div>
       </div>
       <h2>Bundle history</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+        <input id="bundle-filter" placeholder="Filter history…" style="max-width:240px" />
+        <button type="button" class="ghost" id="bundle-refresh">Refresh</button>
+        <span id="bundle-total" class="hint"></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+        <select id="compare-a" style="max-width:220px"></select>
+        <select id="compare-b" style="max-width:220px"></select>
+        <button type="button" class="ghost" id="compare-btn">Compare manifests</button>
+      </div>
+      <pre id="compare-out" class="hint" hidden></pre>
       <div id="bundle-list" class="hint">Loading…</div>
       <h2>Saved profiles</h2>
       <div class="grid">
@@ -302,6 +313,13 @@
       <input type="file" id="ingest-file" accept="application/pdf" />
       <button type="button" class="ghost" id="ingest-btn">Extract fields</button>
       <span id="ingest-status" class="hint"></span>
+      <h2>Layout diff (reference vs generated)</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="file" id="layout-ref" accept="application/pdf" />
+        <input type="file" id="layout-gen" accept="application/pdf" />
+        <button type="button" class="ghost" id="layout-btn">Compare layouts</button>
+      </div>
+      <pre id="layout-out" class="hint" hidden></pre>
     </div>
 
     <div class="card actions">
@@ -575,17 +593,39 @@
   }
   function refreshBundles() {
     var box = document.getElementById("bundle-list");
-    fetch(location.origin + "/api/bundles").then(function (r) { return r.json(); })
+    var q = (document.getElementById("bundle-filter") || { value: "" }).value.trim();
+    var url = location.origin + "/api/bundles?limit=20" + (q ? "&q=" + encodeURIComponent(q) : "");
+    fetch(url).then(function (r) { return r.json(); })
       .then(function (j) {
         var list = j.bundles || [];
+        var totalEl = document.getElementById("bundle-total");
+        if (totalEl) {
+          totalEl.textContent = (j.total || list.length) + " entries · "
+            + Math.round((j.bytes_total || 0) / 1024) + " KB total";
+        }
+        ["compare-a", "compare-b"].forEach(function (id) {
+          var sel = document.getElementById(id);
+          if (!sel) { return; }
+          var prev = sel.value;
+          sel.innerHTML = "";
+          list.forEach(function (b) {
+            var o = document.createElement("option");
+            o.value = b.id;
+            o.textContent = (b.name || b.id) + " · " + (b.kind || "bundle") + " · "
+              + (b.created || "").replace("T", " ");
+            sel.appendChild(o);
+          });
+          if (prev) { sel.value = prev; }
+        });
         if (!list.length) { box.textContent = "No bundles generated yet."; return; }
         box.innerHTML = "";
-        list.slice(0, 10).forEach(function (b) {
+        list.forEach(function (b) {
           var row = document.createElement("div");
           row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0";
           var label = document.createElement("span");
           label.textContent = (b.name || b.id) + " · " + (b.kind || "bundle") + " · "
-            + Math.round((b.bytes || 0) / 1024) + " KB · " + (b.created || "").replace("T", " ");
+            + Math.round((b.bytes || 0) / 1024) + " KB · " + (b.created || "").replace("T", " ")
+            + (b.archive_key ? " · R2: " + b.archive_key : "");
           var dl = document.createElement("a");
           dl.href = location.origin + "/api/bundles/" + encodeURIComponent(b.id);
           dl.textContent = "Download"; dl.className = "ghost";
@@ -602,6 +642,49 @@
           box.appendChild(row);
         });
       }).catch(function () { box.textContent = "Could not load history."; });
+  }
+  refreshBundles();
+  var filterEl = document.getElementById("bundle-filter");
+  if (filterEl) { filterEl.addEventListener("input", refreshBundles); }
+  var refreshEl = document.getElementById("bundle-refresh");
+  if (refreshEl) { refreshEl.addEventListener("click", refreshBundles); }
+  var compareBtn = document.getElementById("compare-btn");
+  if (compareBtn) {
+    compareBtn.addEventListener("click", function () {
+      var a = document.getElementById("compare-a").value;
+      var b = document.getElementById("compare-b").value;
+      var out = document.getElementById("compare-out");
+      if (!a || !b || a === b) { out.hidden = false; out.textContent = "Pick two different bundles."; return; }
+      fetch(location.origin + "/api/bundles/compare/" + encodeURIComponent(a)
+            + "/" + encodeURIComponent(b))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          out.hidden = false;
+          var diffs = j.diffs || [];
+          out.textContent = diffs.length
+            ? diffs.map(function (d) {
+                return d.field + ": A=" + JSON.stringify(d.a) + "  B=" + JSON.stringify(d.b);
+              }).join("\n")
+            : "No manifest differences.";
+        }).catch(function (e) { out.hidden = false; out.textContent = e.message; });
+    });
+  }
+  var layoutBtn = document.getElementById("layout-btn");
+  if (layoutBtn) {
+    layoutBtn.addEventListener("click", function () {
+      var ref = document.getElementById("layout-ref").files[0];
+      var gen = document.getElementById("layout-gen").files[0];
+      var out = document.getElementById("layout-out");
+      if (!ref || !gen) { out.hidden = false; out.textContent = "Pick both PDFs."; return; }
+      var fd = new FormData();
+      fd.append("ref", ref); fd.append("gen", gen);
+      out.hidden = false; out.textContent = "Comparing…";
+      fetch(location.origin + "/api/layout-diff", { method: "POST", body: fd })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          out.textContent = x.ok ? JSON.stringify(x.j, null, 2) : (x.j.detail || "Failed");
+        }).catch(function (e) { out.textContent = e.message; });
+    });
   }
   refreshBundles();
 
@@ -658,16 +741,33 @@
       });
       return o;
     });
-    st.textContent = "Generating " + reqs.length + " persona(s)…";
-    fetch(location.origin + "/api/pipeline/batch", {
+    var bad = [];
+    st.textContent = "Validating " + reqs.length + " persona(s)…";
+    fetch(location.origin + "/api/pipeline/batch/validate", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(reqs)
+    }).then(function (r) {
+      if (!r.ok) { throw new Error("HTTP " + r.status); }
+      return r.json();
+    }).then(function (j) {
+      var valid = [];
+      (j.rows || []).forEach(function (row) {
+        if (row.ok) { valid.push(reqs[row.index]); }
+        else { bad.push("row " + (row.index + 2) + ": " + row.errors.join("; ")); }
+      });
+      if (!valid.length) { throw new Error(bad.join(" | ") || "No valid rows"); }
+      st.textContent = (bad.length ? bad.join(" | ") + " — " : "") + "Generating " + valid.length + " persona(s)…";
+      return fetch(location.origin + "/api/pipeline/batch", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(valid)
+      });
     }).then(function (r) {
       if (!r.ok) { throw new Error("HTTP " + r.status); }
       return r.blob();
     }).then(function (blob) {
       downloadBlob(blob, "batch-bundles.zip");
-      st.textContent = "Downloaded batch-bundles.zip (" + Math.round(blob.size / 1024) + " KB)";
+      st.textContent = (bad.length ? bad.join(" | ") + " — " : "")
+        + "Downloaded batch-bundles.zip (" + Math.round(blob.size / 1024) + " KB)";
       refreshBundles();
     }).catch(function (e) { st.textContent = e.message; });
   });

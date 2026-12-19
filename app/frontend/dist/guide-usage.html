@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 681e3ac24f · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev c191fcde2b · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -142,12 +142,19 @@
   especially in batch runs.</p>
 <p><strong>Watermark text</strong> — change the diagonal watermark wording (default <code>SAMPLE</code>; e.g. <code>SPECIMEN</code>) in the options row.</p>
 <p><strong>Saved profiles</strong> — name a profile and Save/Load/Delete via <code>/api/profiles</code>.</p>
-<p><strong>Bundle history</strong> — every generated bundle (single, batch, single-document) is listed with
-Download / Load persona / Delete. History is kept for 7 days (newest 20).</p>
-<p><strong>Other download options</strong> — <strong>Combined PDF</strong> merges all bundle PDFs into one file;
-<strong>Download one document</strong> regenerates just the chosen payslip/statement/super/credit
-report; <strong>Batch from CSV</strong> takes a header row plus one persona per row (max 20) and
-downloads a batch zip.</p>
+<p><strong>Bundle history</strong> — every generated artifact (bundle, batch archive, combined PDF,
+single document) is listed with Download / Load persona / Delete. A filter box searches
+by name/kind/id; two dropdowns + <strong>Compare manifests</strong> show field-level differences;
+each row shows its R2 archive key when archival is active. History is kept for 7 days
+(newest 20) with total size shown.</p>
+<p><strong>Other download options</strong> — <strong>Combined PDF</strong> merges all bundle PDFs into one file
+(also saved to history as <code>combined</code>); <strong>Download one document</strong> regenerates just the
+chosen payslip/statement/super/credit report; <strong>Batch from CSV</strong> takes a header row
+plus one persona per row (max 20), validates every row first (showing per-row errors
+and generating the valid ones), downloads a batch zip, and records the batch archive
+in history as <code>batch</code>.</p>
+<p><strong>Layout diff</strong> — upload a reference PDF and a generated PDF to compare geometry/ink
+metrics (<code>POST /api/layout-diff</code>) from the pipeline page.</p>
 <p><strong>Prefill from a real document</strong> — upload a PDF; digital PDFs are text-extracted,
 scanned PDFs are OCR'd (first two pages via <code>pdftoppm</code> + <code>tesseract</code>) and the
 recognised fields fill the form. If OCR finds too little text, the UI reports
@@ -258,15 +265,19 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 </tr>
 <tr>
 <td><code>POST /api/pipeline/batch</code></td>
-<td>Generate zip of per-persona zips (JSON array, ≤20)</td>
+<td>Generate zip of per-persona zips (JSON array, ≤20); saved as <code>batch</code> history entry</td>
+</tr>
+<tr>
+<td><code>POST /api/pipeline/batch/validate</code></td>
+<td>Validate JSON array rows → per-row <code>{ok, errors}</code> without generating</td>
 </tr>
 <tr>
 <td><code>POST /api/pipeline/document/{kind}?index=N</code></td>
 <td>Generate one document: <code>kind</code> = <code>payslip</code>, <code>statement</code>, <code>super</code>, <code>credit</code>; <code>index</code> is 1-based</td>
 </tr>
 <tr>
-<td><code>GET /api/bundles</code></td>
-<td>History of the last 20 generated bundles (newest first)</td>
+<td><code>GET /api/bundles?q=&amp;limit=&amp;offset=</code></td>
+<td>History (newest first) with optional name/kind filter, pagination, <code>total</code>, <code>bytes_total</code></td>
 </tr>
 <tr>
 <td><code>GET /api/bundles/{bundle_id}</code></td>
@@ -342,19 +353,22 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 </tr>
 <tr>
 <td><code>GET /api/health</code></td>
-<td>Liveness plus whether a Google API key is configured</td>
+<td>Liveness plus <code>has_api_key</code>, <code>ocr</code> (tesseract + eng tessdata), <code>r2_archival</code></td>
 </tr>
 </tbody>
 </table>
 <p>OpenAPI schema: <code>/openapi.json</code> and the interactive docs at <code>/docs</code> (behind the
 same basic auth).</p>
-<p><strong>Bundle history</strong> — every <code>POST /api/pipeline</code> zip is saved to
-<code>DOC_TOOLS_BUNDLES</code> (default <code>/data/bundles</code> on the server, newest 20 kept) and
-returned in the <code>X-Bundle-Id</code> response header. List/download via <code>/api/bundles</code>.</p>
-<p><strong>Optional R2 archival (R-11)</strong> — when these env vars are set (put them in
-<code>/opt/doc_tools.env</code> on the box; the deploy passes it via <code>--env-file</code>), each
-bundle is also uploaded to Cloudflare R2 with a SigV4 PUT and the object key is
-returned in <code>X-Archive-Key</code>:</p>
+<p><strong>Bundle history</strong> — every generated artifact (bundle, batch archive, combined PDF,
+single document) is saved to <code>DOC_TOOLS_BUNDLES</code> (default <code>/data/bundles</code> on the
+server, newest 20 kept) and returned in the <code>X-Bundle-Id</code> response header. List,
+filter, paginate, download, compare and delete via <code>/api/bundles</code>.</p>
+<p><strong>R2 archival (R-11)</strong> — when these env vars are set (on the server they live in
+<code>/opt/doc_tools.env</code>, passed via <code>--env-file</code>), each bundle/combined/batch is also
+uploaded to Cloudflare R2 with a SigV4 PUT and the object key is returned in
+<code>X-Archive-Key</code>. Archival is active on prod (<code>mallevar-vps-backup</code> bucket,
+<code>doc_tools/bundles</code> prefix); the daily <code>/data</code> backup cron uses
+<code>scripts/backup_data.py</code> to write <code>doc_tools/backups/data-&lt;stamp&gt;.tar.gz</code>:</p>
 <pre><code>DOC_TOOLS_R2_ENDPOINT=<a href="https://&lt;account-id&gt;.r2.cloudflarestorage.com">https://&lt;account-id&gt;.r2.cloudflarestorage.com</a>
 DOC_TOOLS_R2_BUCKET=&lt;bucket&gt;
 DOC_TOOLS_R2_ACCESS_KEY=&lt;access key id&gt;
@@ -362,6 +376,10 @@ DOC_TOOLS_R2_SECRET_KEY=&lt;secret access key&gt;
 DOC_TOOLS_R2_PREFIX=bundles
 </code></pre>
 <p>Unset → archival is a no-op and behaviour is unchanged.</p>
+<p><strong>Profiles key</strong> — <code>DOC_TOOLS_PROFILES_KEY</code> accepts a Fernet key or a passphrase
+prefixed with <code>pass:</code> (PBKDF2-SHA256 derived). Without it a 0600 key file sits next to
+<code>profiles.json</code>. Rotate with <code>scripts/rotate_profiles_key.py [--new-key ... |
+--new-passphrase ...]</code> (keeps a <code>.bak</code>).</p>
 <h2 id="7-guides-on-the-site">7. Guides on the site</h2>
 <p>Interactive extras on the guide pages: a <strong>borrowing-power calculator</strong> and an
 <strong>approval-guide quiz</strong> on <code>/guide-loans.html</code>; a <strong>net-proceeds calculator</strong> and a

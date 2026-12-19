@@ -19,6 +19,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, FileResponse, StreamingResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import List
@@ -99,6 +100,10 @@ def _rate_save(throttled: bool = True) -> None:
 _rate_load()
 
 
+_RATE_COST = {"/api/pipeline/batch": 3.0, "/api/pipeline/combined": 2.0,
+              "/api/layout-diff": 2.0, "/api/ingest": 2.0}
+
+
 @app.middleware("http")
 async def rate_limit_gate(request, call_next):
     if request.url.path.startswith("/api/"):
@@ -107,15 +112,17 @@ async def rate_limit_gate(request, call_next):
               else (request.client.host if request.client else "unknown"))
         import time
         now = time.monotonic()
+        cost = _RATE_COST.get(request.url.path, 1.0)
         tokens, ts = _RATE_BUCKETS.get(ip, (_RATE_BURST, now))
         tokens = min(_RATE_BURST, tokens + (now - ts) * _RATE_LIMIT / 60.0)
-        if tokens < 1.0:
+        if tokens < cost:
             _RATE_BUCKETS[ip] = (tokens, now)
             _rate_save()
+            wait = max(1, int((cost - tokens) / (_RATE_LIMIT / 60.0)) + 1)
             return Response(status_code=429, content="Rate limit exceeded",
                             media_type="text/plain",
-                            headers={"Retry-After": "10"})
-        _RATE_BUCKETS[ip] = (tokens - 1.0, now)
+                            headers={"Retry-After": str(wait)})
+        _RATE_BUCKETS[ip] = (tokens - cost, now)
         _rate_save()
     return await call_next(request)
 
@@ -662,6 +669,14 @@ class PipelineRequest(BaseModel):
 
 
 def _to_spec(req: PipelineRequest) -> PersonaSpec:
+    spec = _spec_from_req(req)
+    errs = spec.validate()
+    if errs:
+        raise HTTPException(422, "; ".join(errs))
+    return spec
+
+
+def _spec_from_req(req: PipelineRequest) -> PersonaSpec:
     spec = PersonaSpec(
         name=req.name, id_type=req.id_type, id_number=req.id_number,
         dob=req.dob, address=req.address,
@@ -686,9 +701,6 @@ def _to_spec(req: PipelineRequest) -> PersonaSpec:
         help_debt=req.help_debt,
     )
     spec.include_apk = req.include_apk
-    errs = spec.validate()
-    if errs:
-        raise HTTPException(422, "; ".join(errs))
     return spec
 
 
@@ -775,14 +787,21 @@ def _bundle_response(req: PipelineRequest) -> Response:
 
 
 @app.get("/api/bundles")
-def list_bundles():
-    """History of the most recent generated bundles (newest first)."""
-    out = []
+def list_bundles(q: str = "", limit: int = 50, offset: int = 0):
+    """History of generated bundles (newest first), optionally filtered."""
+    needle = q.strip().lower()
+    items = []
     for e in reversed(_bundle_index()):
+        if needle and needle not in (
+                f"{e.get('name', '')} {e.get('kind', '')} {e.get('id', '')}").lower():
+            continue
         item = dict(e)
         item.pop("manifest", None)
-        out.append(item)
-    return {"bundles": out}
+        items.append(item)
+    total = len(items)
+    limit = max(1, min(limit, 200))
+    return {"bundles": items[offset:offset + limit], "total": total,
+            "bytes_total": sum(int(e.get("bytes", 0)) for e in items)}
 
 
 @app.get("/api/bundles/compare/{a}/{b}")
@@ -852,7 +871,7 @@ def pipeline_combined(req: PipelineRequest):
     slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
     headers = {"Content-Disposition":
                f'attachment; filename="{slug}-documents.pdf"'}
-    manifest = dict(result.manifest, files=["combined.pdf"])
+    manifest = dict(result.manifest, files=pdfs, combined=True)
     key = archive.archive_bundle(f"{slug}-combined", data)
     try:
         headers["X-Bundle-Id"] = _save_entry(
@@ -895,6 +914,24 @@ def pipeline(req: PipelineRequest):
     return _bundle_response(req)
 
 
+@app.post("/api/pipeline/batch/validate")
+def pipeline_batch_validate(rows: List[dict]):
+    """Validate CSV rows without generating; returns per-row errors."""
+    from pydantic import ValidationError
+    out = []
+    for i, row in enumerate(rows):
+        try:
+            req = PipelineRequest.model_validate(row)
+        except ValidationError as exc:
+            errs = [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}"
+                    for e in exc.errors()]
+            out.append({"index": i, "ok": False, "errors": errs})
+            continue
+        errs = _spec_from_req(req).validate()
+        out.append({"index": i, "ok": not errs, "errors": errs})
+    return {"rows": out}
+
+
 @app.post("/api/pipeline/batch")
 def pipeline_batch(reqs: List[PipelineRequest]):
     """One zip per persona, bundled into a single archive (max 20 personas)."""
@@ -902,19 +939,30 @@ def pipeline_batch(reqs: List[PipelineRequest]):
         raise HTTPException(422, "No personas supplied")
     if len(reqs) > 20:
         raise HTTPException(422, "Batch is limited to 20 personas")
-    return StreamingResponse(
-        _stream_batch_zip(reqs), media_type="application/zip",
-        headers={"Content-Disposition":
-                 'attachment; filename="batch-bundles.zip"'})
+    path, manifest = _build_batch_zip(reqs)
+    payload = open(path, "rb").read()
+    key = archive.archive_bundle("batch", payload)
+    headers = {"X-Archive-Key": key} if key else {}
+    try:
+        headers["X-Bundle-Id"] = _save_entry(
+            "batch", payload, manifest, kind="batch",
+            params={"personas": [r.name for r in reqs]},
+            archive_key=key or "")
+    except Exception:
+        pass
+    return FileResponse(path, media_type="application/zip",
+                        filename="batch-bundles.zip", headers=headers,
+                        background=BackgroundTask(os.remove, path))
 
 
-def _stream_batch_zip(reqs: List[PipelineRequest]):
-    """Yield the batch archive in chunks; the archive is spooled to disk
-    beyond 4 MB so memory stays bounded for large batches."""
+def _build_batch_zip(reqs: List[PipelineRequest]):
+    """Build the batch archive on disk and save each child bundle to history."""
     import zipfile
-    import tempfile
-    with tempfile.SpooledTemporaryFile(max_size=4 * 1024 * 1024) as tmp:
-        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+    fd, path = tempfile.mkstemp(prefix="doc_tools_batch_", suffix=".zip")
+    os.close(fd)
+    names = []
+    try:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
             for req in reqs:
                 result = _run(_to_spec(req))
                 slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
@@ -926,9 +974,22 @@ def _stream_batch_zip(reqs: List[PipelineRequest]):
                 except Exception:
                     pass
                 z.writestr(f"{slug}/bundle.zip", data)
-        tmp.seek(0)
-        while chunk := tmp.read(256 * 1024):
-            yield chunk
+                names.append(f"{slug}/bundle.zip")
+    except Exception:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        raise
+    manifest = {"persona": f"{len(reqs)} personas", "batch": True,
+                "generated_at": _now_iso(), "files": names}
+    return path, manifest
+
+
+def _now_iso() -> str:
+    import datetime
+    return datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 @app.post("/api/pipeline/document/{kind}")
@@ -968,11 +1029,22 @@ _PROFILES_FILE = (
     or os.path.join(_SCRIPT_DIR, "..", "..", "profiles.json"))
 
 
+def _derive_fernet_key(secret: str) -> bytes:
+    """Derive a Fernet key from a passphrase (pass: prefix or non-key value)."""
+    import base64 as _b64
+    import hashlib
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", secret.encode("utf-8"), b"doc_tools-profiles", 100_000)
+    return _b64.urlsafe_b64encode(digest[:32])
+
+
 def _profiles_key() -> bytes:
     """Fernet key for profiles.json: DOC_TOOLS_PROFILES_KEY or a 0600 file."""
     from cryptography.fernet import Fernet
     env_key = os.environ.get("DOC_TOOLS_PROFILES_KEY", "").strip()
     if env_key:
+        if env_key.startswith("pass:"):
+            return _derive_fernet_key(env_key[5:])
         return env_key.encode("utf-8")
     key_path = _PROFILES_FILE + ".key"
     try:
