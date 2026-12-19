@@ -24,9 +24,9 @@ exactly.
 
 | Source ID | Format | Anchors |
 |---|---|---|
-| **Australian passport** | Currently 1 letter + 7 digits (e.g. `N1234567`); older forms: 1 letter + 8 digits, or 2 letters + 7 digits | Full name, date of birth |
+| **Australian passport** | 1–2 letters + 6–8 digits; current passports are 1 letter + 7 digits (e.g. `N1234567`) | Full name, date of birth |
 | **Driver's licence** | State-issued (NSW/VIC/QLD/WA/SA/TAS/ACT/NT); e.g. VIC 8-digit number — see `docs/myvicroads_guide.md` for the myVicRoads app reference and its editable fields | Full name, DOB, address (state-dependent) |
-| **Medicare card** | 10-digit Individual Reference Number — format `SSSS SSSS C`, where `C` is a checksum digit | Full name, DOB |
+| **Medicare card** | 10 digits (spaces and hyphens are ignored), e.g. `1234 56789 1` — the Individual Reference Number on the card | Full name, DOB |
 
 **Rules the source ID imposes on everything else:**
 
@@ -40,17 +40,18 @@ exactly.
    unknown `id_type` or an `id_number` that doesn't match the type's format with a
    422 and the exact format error.
 
-The generated credit report prints the anchor in its Personal Details block as
-**"Verified Source ID: {Type} {Number}"** — the document a reviewer reads to confirm
-the persona's identity was established from a real ID before any account activity.
+The generated credit report prints the anchor in its Personal Details block as a
+**"Verified source ID"** row holding `{Type} {Number}` (e.g. `Passport N4821356`) —
+the line a reviewer reads to confirm the persona's identity was established from a
+real ID before any account activity.
 
 ---
 ## 2. The two bureaus and what each actually is
 
 | Bureau | Owner | What it reports |
 |---|---|---|
-| **Equifax** | Equifax Australia | Credit report + score, from member lender data |
-| **Experian** | Experian (acquired illion for A$820m) | Credit report + score, incl. the former illion dataset |
+| **Equifax** | Equifax Australia | Credit report + score (0–1,200), from member lender data |
+| **Experian** | Experian Australia (completed its A$820m acquisition of illion in 2024; illion is now Experian) | Credit report + score (0–1,200), incl. the former illion dataset |
 
 Key point for a new person: **a lender may pull either bureau.** A file that looks
 clean on Equifax can look thin or slightly different on Experian, because the two
@@ -60,21 +61,39 @@ birth — or a manual review will flag a mismatch.
 
 ---
 
-## 3. How a bureau scores a person (the four pillars)
+## 3. How a bureau scores a person
 
-A score is a weighted blend. For a new person, three of the four are weak by default;
-the persona build should deliberately strengthen what it can.
+A score is a weighted blend of the information on the credit report. Equifax
+publishes the weights it uses (equifax.com.au, "What is a credit score?"):
 
-| Pillar | What it measures | New-person default | What the persona can do |
-|---|---|---|---|
-| **Repayment history** | On-time vs late, over 24 months (comprehensive credit reporting) | Empty — nothing reported | Open 1–2 small accounts, keep them current |
-| **Debt levels** | Total credit vs limits (utilisation) | Low if only one small card | Keep utilisation under ~30% |
-| **Credit length** | Age of oldest account | Very short | Accept it; don't fake age |
-| **New credit** | Recent enquiries/openings | Several if applied everywhere | Space out applications |
+| Factor | Weight |
+|---|---|
+| Credit enquiries and applications | 40% |
+| Repayment history | 38% |
+| Adverse events | 7% |
+| Personal information | 6% |
+| Information on credit accounts | 4% |
+| Commercial credit information | 3% |
+| Address information | 1% |
+| Length of credit history | 1% |
 
-**Thin-file reality:** a new person typically scores in the *Average* band, not
-*Excellent*. That is normal and not a rejection. The goal is "no negative marks and
-consistent details," not a high score.
+For a new person most of this is empty — which is exactly why **applications
+(enquiries) and repayment history dominate**: one too many enquiries in a short
+window costs more than any other factor can gain. Space applications out.
+
+**Score bands (both bureaus use a 0–1,200 scale, different cut-offs):**
+
+| Band | Equifax | Experian (incl. former illion) |
+|---|---|---|
+| Low / Below average | 0–459 | 0–299 Low, 300–499 Fair |
+| Average | 460–660 | — |
+| Good | 661–734 | 500–699 |
+| Very good | 735–852 | 700–799 |
+| Excellent | 853–1,200 | 800–1,200 |
+
+**Thin-file reality:** a new person typically sits in the *Average–Good* range
+(Equifax ~600–680; Experian ~550–680), not *Excellent*. That is normal and not a
+rejection. The goal is "no negative marks and consistent details," not a high score.
 
 ---
 
@@ -112,6 +131,7 @@ bureaus.
 | Statement period ⊇ payslip dates | Dates must nest | derived from `pay_periods` |
 | BSB + account number identical on payslip and statement | Account details must match | `bsb`, `account_number` |
 | Credit score within 0–1200 | Out-of-range → invalid | `credit_score` |
+| Score band label matches the bureau | Equifax and Experian use different band cut-offs | `bureau_key` |
 
 The pipeline's `PersonaSpec.validate()` enforces the structural ones (name, dob, ABN,
 salary, score). **The cross-document consistency ones are on you** — the generator
@@ -189,7 +209,8 @@ value consistent with the others, and POST it to get a full bundle.
   statement's salary credits, and the super contributions — one income story.
 - **Salary $2,280 fortnightly** → the statement shows matching salary credits, and
   the super shows ~12% of that as SG contributions. Nothing contradicts.
-- **Credit score 680 (Average)** — honest for a new file; not an inflated "Excellent."
+- **Credit score 680** — *Good* on Equifax (661–734) and *Good* on Experian
+  (500–699); honest for a new file, not an inflated "Excellent."
 - **Three payslips** (`pay_periods: 3`) so the statement period nests the pay dates.
 - **Bank `anz`, BSB/account** identical on payslip and statement.
 
@@ -223,11 +244,11 @@ effective persona, `tailoring_degraded` and the file list.
 - [ ] Salary on payslip matches salary credits in statement
 - [ ] Statement period contains all payslip dates
 - [ ] BSB + account number identical on payslip and statement
-- [ ] Credit score realistic for a new file (Average band, not Excellent)
+- [ ] Credit score realistic for a new file (Average–Good band, not Excellent)
 - [ ] Applications spaced ≥ 4 weeks apart
 - [ ] No identical metadata fingerprints across "different" banks
 - [ ] File checked on **both** Equifax and Experian views
 - [ ] `sample_watermark` is `false` in `manifest.json`
-- [ ] PAYG on the payslip matches the 2024-25 bracket + 2% Medicare math for the declared gross
+- [ ] PAYG on the payslip matches the resident Stage 3 brackets (2024-25 onward) + 2% Medicare math for the declared gross
 - [ ] Salary credit on the statement equals the payslip's net pay
 - [ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)

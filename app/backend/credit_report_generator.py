@@ -53,12 +53,23 @@ BUREAUS: dict[str, dict] = {
     },
 }
 
-# (low, high, label) — score bands, 0–1200 scale (Equifax-style)
+# (low, high, label) — 0–1200 scale. Published bands:
+# Equifax: below average 0–459, average 460–660, good 661–734,
+#          very good 735–852, excellent 853–1200 (equifax.com.au).
+# Experian (incl. former illion): low 0–299, fair 300–499, good 500–699,
+#          very good 700–799, excellent 800–1200 (experian.com.au).
 SCORE_BANDS = [
-    (0,    499,  "Very high risk"),
-    (500,  624,  "High risk"),
-    (625,  724,  "Average"),
-    (725,  799,  "Good"),
+    (0,    459,  "Below average"),
+    (460,  660,  "Average"),
+    (661,  734,  "Good"),
+    (735,  852,  "Very good"),
+    (853,  1200, "Excellent"),
+]
+SCORE_BANDS_EXPERIAN = [
+    (0,    299,  "Low"),
+    (300,  499,  "Fair"),
+    (500,  699,  "Good"),
+    (700,  799,  "Very good"),
     (800,  1200, "Excellent"),
 ]
 
@@ -79,8 +90,10 @@ def _fmt_money(v: float) -> str:
     return f"${v:,.2f}"
 
 
-def _score_band(score: int) -> str:
-    for lo, hi, label in SCORE_BANDS:
+def _score_band(score: int, bureau_key: str = "equifax") -> str:
+    bands = (SCORE_BANDS_EXPERIAN if bureau_key in ("illion", "experian")
+             else SCORE_BANDS)
+    for lo, hi, label in bands:
         if lo <= score <= hi:
             return label
     return "Good"
@@ -124,7 +137,7 @@ def generate_credit_report_pdf(
     buf = io.BytesIO()
 
     today_iso = datetime.now().strftime("%Y-%m-%d")
-    band_label = _score_band(score)
+    band_label = _score_band(score, bureau_key)
 
     # Report reference — deterministic from subject + date so the same report
     # regenerates identically, like a real bureau reference.

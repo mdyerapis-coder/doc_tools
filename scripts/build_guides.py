@@ -20,6 +20,8 @@ GUIDES = [
     ("credit_check_guide.md", "guide-credit-check.html", "Credit Check Guide"),
     ("myvicroads_guide.md", "guide-myvicroads.html", "myVicRoads Source-ID Reference"),
     ("USAGE.md", "guide-usage.html", "Usage Guide"),
+    ("applications/per-provider.md", "guide-applications.html",
+     "Per-Provider Application Guide"),
 ]
 
 _HEAD = """<!doctype html>
@@ -53,6 +55,14 @@ _HEAD = """<!doctype html>
   blockquote {{ border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }}
   hr {{ border:0; border-top:1px solid var(--border); margin:26px 0; }}
   a {{ color:var(--accent); }}
+  .stamp {{ color:var(--muted); font-size:12px; margin-top:10px; }}
+  #guide-filter {{ width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }}
+  #toc {{ border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }}
+  #toc ul {{ margin:4px 0; padding-left:18px; }} #toc li {{ margin:2px 0; }}
+  .hidden-by-filter {{ display:none; }}
+  img {{ max-width:100%; height:auto; border-radius:6px; }}
 </style>
 </head>
 <body>
@@ -66,14 +76,32 @@ _HEAD = """<!doctype html>
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
+  <div class="stamp">{stamp}</div>
 </header>
 <main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  {toc}
   <div class="card" id="guide">
 """
 
 _TAIL = """
   </div>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
 </body>
 </html>
 """
@@ -84,80 +112,36 @@ _MD_LINKS = {
 
 
 def _md_to_html(md_text: str) -> str:
+    """Return (body_html, toc_html) for a guide markdown source."""
     try:
         import markdown as _md
     except ImportError:  # pragma: no cover
         _md = None
     if _md is not None:
-        body = _md.markdown(md_text, extensions=["tables", "fenced_code",
-                                                 "toc"])
+        md = _md.Markdown(extensions=["tables", "fenced_code", "toc"])
+        body = md.convert(md_text)
+        toc = md.toc
     else:
         body = "".join(f"<pre>{html.escape(md_text)}</pre>")
+        toc = ""
     # Bare URLs become links.
     body = re.sub(r'(?<!href=")(?<!src=")(https?://[^\s<]+)',
                   r'<a href="\1">\1</a>', body)
     # In-page links written for docs/ map to the served page name.
-    body = body.replace('href="guide-applications.html"',
-                        'href="/guide-applications.html"')
-    return body
+    for name in ("guide-applications.html", "guide-usage.html"):
+        body = body.replace(f'href="{name}"', f'href="/{name}"')
+    if toc:
+        toc = toc.replace('href="guide-applications.html"',
+                          'href="/guide-applications.html"')
+        toc = f'<div id="toc"><strong>On this page</strong>{toc}</div>'
+    return body, toc
 
 
-_APPS_DOCX = os.path.join(ROOT, "docs", "applications", "per-provider.docx")
-
-
-def _docx_to_html(path: str) -> str:
-    """Convert the per-provider application guide docx to page body HTML."""
-    from docx import Document
-    from docx.table import Table
-    from docx.text.paragraph import Paragraph
-
-    doc = Document(path)
-
-    def inline(t: str) -> str:
-        t = html.escape(t)
-        t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
-        t = re.sub(r"`(.+?)`", r"<code>\1</code>", t)
-        return re.sub(r"(https?://[^\s<]+)", r'<a href="\1">\1</a>', t)
-
-    blocks = []
-    body = doc.element.body
-    for child in body.iterchildren():
-        if child.tag.endswith("}tbl"):
-            table = Table(child, doc)
-            rows = []
-            for ri, row in enumerate(table.rows):
-                cells = [inline(c.text.strip()) for c in row.cells]
-                tag = "th" if ri == 0 else "td"
-                rows.append("<tr>" + "".join(f"<{tag}>{c}</{tag}>" for c in cells) + "</tr>")
-            blocks.append("<table>" + "".join(rows) + "</table>")
-        elif child.tag.endswith("}p"):
-            para = Paragraph(child, doc)
-            text = para.text.strip()
-            if not text:
-                continue
-            style = para.style.name if para.style else ""
-            if style == "Title":
-                blocks.append(f"<h1>{inline(text)}</h1>")
-            elif style == "Heading 1":
-                blocks.append(f"<h2>{inline(text)}</h2>")
-            elif style == "Heading 2":
-                blocks.append(f"<h3>{inline(text)}</h3>")
-            elif style == "List Bullet" or re.match(r"^\d+\. ", text):
-                blocks.append(f"<li>{inline(text)}</li>")
-            else:
-                blocks.append(f"<p>{inline(text)}</p>")
-    merged, buf = [], []
-    for b in blocks:
-        if b.startswith("<li>"):
-            buf.append(b)
-        else:
-            if buf:
-                merged.append("<ul>" + "".join(buf) + "</ul>")
-                buf = []
-            merged.append(b)
-    if buf:
-        merged.append("<ul>" + "".join(buf) + "</ul>")
-    return "\n".join(merged)
+def _source_rev(md_path: str) -> str:
+    """Short content hash of the source — stable across checkouts and commits."""
+    import hashlib
+    with open(md_path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
 def build():
@@ -165,13 +149,12 @@ def build():
     for md_name, html_name, title in GUIDES:
         md_path = os.path.join(ROOT, "docs", md_name)
         with open(md_path, encoding="utf-8") as f:
-            body = _md_to_html(f.read())
-        page = _HEAD.format(title=html.escape(title)) + body + _TAIL
+            body, toc = _md_to_html(f.read())
+        stamp = (f"Built from <code>docs/{md_name}</code> · "
+                 f"source rev {_source_rev(md_path)}")
+        page = (_HEAD.format(title=html.escape(title), stamp=stamp, toc=toc)
+                + body + _TAIL)
         out[html_name] = page
-    if os.path.exists(_APPS_DOCX):
-        body = _docx_to_html(_APPS_DOCX)
-        out["guide-applications.html"] = (
-            _HEAD.format(title="Per-Provider Application Guide") + body + _TAIL)
     return out
 
 

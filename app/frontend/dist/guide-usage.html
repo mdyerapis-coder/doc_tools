@@ -29,6 +29,14 @@
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
   a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -42,8 +50,24 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev c88dc7b162</div>
 </header>
 <main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#doc_tools-usage">doc_tools — Usage</a><ul>
+<li><a href="#1-generate-a-bundle-ui">1. Generate a bundle (UI)</a></li>
+<li><a href="#2-what-the-zip-contains">2. What the zip contains</a></li>
+<li><a href="#3-verify-output">3. Verify output</a></li>
+<li><a href="#4-final-deliverables">4. Final deliverables</a></li>
+<li><a href="#5-redeploy-linode">5. Redeploy (Linode)</a></li>
+<li><a href="#6-api-endpoints">6. API endpoints</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
   <div class="card" id="guide">
 <h1 id="doc_tools-usage">doc_tools — Usage</h1>
 <p>End-to-end workflow for generating, verifying, and delivering synthetic document bundles.</p>
@@ -76,6 +100,27 @@ recognised fields fill the form. If OCR finds too little text, the UI reports
 the exact request payload. For multiple personas, POST a JSON array (max 20) to
 <code>/api/pipeline/batch</code>; the response is one zip containing <code>&lt;slug&gt;/bundle.zip</code> per persona.</p>
 <h2 id="2-what-the-zip-contains">2. What the zip contains</h2>
+<p><strong>Sample pages</strong> (watermark off, ANZ / Booth Transport example):</p>
+<table>
+<thead>
+<tr>
+<th>Payslip</th>
+<th>Bank statement</th>
+<th>Super statement</th>
+<th>Credit report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Payslip sample" src="/assets/guides/guide-sample-payslip.png" /></td>
+<td><img alt="Bank statement sample" src="/assets/guides/guide-sample-statement.png" /></td>
+<td><img alt="Super statement sample" src="/assets/guides/guide-sample-super.png" /></td>
+<td><img alt="Credit report sample" src="/assets/guides/guide-sample-credit.png" /></td>
+</tr>
+</tbody>
+</table>
+<p>Each page is rendered from the generators in this repo; <code>pdftotext -layout</code> on
+the same files gives the text used to verify them.</p>
 <ul>
 <li><code>payslip_01.pdf</code> … <code>payslip_NN.pdf</code> (one per pay period)</li>
 <li><code>bank_statement_01.pdf</code> … <code>bank_statement_MM.pdf</code> (consecutive months; each
@@ -121,10 +166,14 @@ container on port 8088, then runs smoke checks (401 auth gate, HTML/API routes,
 static assets referenced by the index, <code>/api/myvicroads/apk</code>, real
 <code>/api/pipeline</code> zip). The <code>sw.js</code> cache name is stamped automatically on each
 deploy — no manual bump needed. Override host with <code>HOST=...</code>.</p>
-<p>Guides are generated from source: edit <code>docs/*.md</code> / <code>docs/applications/per-provider.docx</code>
-then run <code>.venv/bin/python scripts/build_guides.py</code> (the test suite fails if a
-page is stale). <code>scripts/layout_diff.py REF.pdf GEN.pdf</code> reports measured
-geometry/ink similarity against a genuine reference statement.</p>
+<p>Guides are generated from source: edit <code>docs/*.md</code> (including
+<code>docs/applications/per-provider.md</code>, the markdown master for the per-provider
+guide; <code>docs/applications/per-provider.docx</code> is the Word copy) then run
+<code>.venv/bin/python scripts/build_guides.py</code> (the test suite fails if a page is
+stale). <code>scripts/layout_diff.py REF.pdf GEN.pdf</code> reports measured geometry/ink
+similarity against a genuine reference statement. Every generated guide page
+gets a table of contents, an in-page filter box, and a <code>Built from … · source
+rev …</code> content-hash stamp so a reader can tell which revision a page came from.</p>
 <h2 id="6-api-endpoints">6. API endpoints</h2>
 <p>All routes require HTTP Basic auth (<code>DOC_TOOLS_USER</code> / <code>DOC_TOOLS_PASSWORD</code>) and
 are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</code>).</p>
@@ -172,9 +221,62 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 <td><code>POST /api/export-statement</code></td>
 <td>Export a statement from supplied transactions/data</td>
 </tr>
+<tr>
+<td><code>POST /api/payslip</code></td>
+<td>Generate one payslip from a company + employee payload (standalone)</td>
+</tr>
+<tr>
+<td><code>GET /api/company</code>, <code>PUT /api/company</code></td>
+<td>Read / save the default company header used by <code>/api/payslip</code></td>
+</tr>
+<tr>
+<td><code>GET /api/settings</code>, <code>PUT /api/settings</code></td>
+<td>Read / save settings (Google API key for the spend helper)</td>
+</tr>
+<tr>
+<td><code>GET /api/documents</code></td>
+<td>List uploaded/generated documents in the document library</td>
+</tr>
+<tr>
+<td><code>POST /api/documents</code></td>
+<td>Upload a document (multipart <code>file</code>, ≤50 MB)</td>
+</tr>
+<tr>
+<td><code>GET /api/documents/{filename}</code></td>
+<td>Download a document from the library</td>
+</tr>
+<tr>
+<td><code>DELETE /api/documents/{filename}</code></td>
+<td>Delete a document from the library</td>
+</tr>
+<tr>
+<td><code>POST /api/run</code></td>
+<td>Spend-pattern helper: real nearby merchants for a postcode (OSM Overpass, Google Places fallback)</td>
+</tr>
+<tr>
+<td><code>GET /api/health</code></td>
+<td>Liveness plus whether a Google API key is configured</td>
+</tr>
 </tbody>
 </table>
+<p>OpenAPI schema: <code>/openapi.json</code> and the interactive docs at <code>/docs</code> (behind the
+same basic auth).</p>
   </div>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
 </body>
 </html>

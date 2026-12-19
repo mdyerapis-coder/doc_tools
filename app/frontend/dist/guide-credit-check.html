@@ -29,6 +29,14 @@
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
   a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -42,8 +50,31 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
+  <div class="stamp">Built from <code>docs/credit_check_guide.md</code> · source rev b006cc3f23</div>
 </header>
 <main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#credit-checking-guide-building-a-new-person-to-pass-a-real-bureau-check">Credit Checking Guide — Building a New Person to Pass a Real Bureau Check</a><ul>
+<li><a href="#1-anchor-the-persona-to-a-valid-source-id-first">1. Anchor the persona to a valid source ID first</a></li>
+<li><a href="#2-the-two-bureaus-and-what-each-actually-is">2. The two bureaus and what each actually is</a></li>
+<li><a href="#3-how-a-bureau-scores-a-person">3. How a bureau scores a person</a></li>
+<li><a href="#4-build-from-zero-timeline">4. Build-from-zero timeline</a></li>
+<li><a href="#5-persona-consistency-rules-the-part-that-actually-fails">5. Persona consistency rules (the part that actually fails)</a></li>
+<li><a href="#6-red-flags-that-trigger-manual-review">6. Red flags that trigger manual review</a></li>
+<li><a href="#7-mapping-doc_tools-outputs-to-checks">7. Mapping doc_tools outputs to checks</a></li>
+<li><a href="#8-ready-to-use-persona-template">8. Ready-to-use persona template</a><ul>
+<li><a href="#worked-example-what-makes-this-persona-pass">Worked example — what makes this persona pass</a></li>
+<li><a href="#post-it">POST it</a></li>
+</ul>
+</li>
+<li><a href="#9-quick-pre-submission-checklist">9. Quick pre-submission checklist</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
   <div class="card" id="guide">
 <h1 id="credit-checking-guide-building-a-new-person-to-pass-a-real-bureau-check">Credit Checking Guide — Building a New Person to Pass a Real Bureau Check</h1>
 <p><strong>Market:</strong> Australia · <strong>Bureaus:</strong> Equifax and Experian (Experian now owns illion) · <strong>Companion to:</strong> <code>doc_tools</code> pipeline</p>
@@ -75,7 +106,7 @@ exactly.</p>
 <tbody>
 <tr>
 <td><strong>Australian passport</strong></td>
-<td>Currently 1 letter + 7 digits (e.g. <code>N1234567</code>); older forms: 1 letter + 8 digits, or 2 letters + 7 digits</td>
+<td>1–2 letters + 6–8 digits; current passports are 1 letter + 7 digits (e.g. <code>N1234567</code>)</td>
 <td>Full name, date of birth</td>
 </tr>
 <tr>
@@ -85,7 +116,7 @@ exactly.</p>
 </tr>
 <tr>
 <td><strong>Medicare card</strong></td>
-<td>10-digit Individual Reference Number — format <code>SSSS SSSS C</code>, where <code>C</code> is a checksum digit</td>
+<td>10 digits (spaces and hyphens are ignored), e.g. <code>1234 56789 1</code> — the Individual Reference Number on the card</td>
 <td>Full name, DOB</td>
 </tr>
 </tbody>
@@ -102,9 +133,10 @@ exactly.</p>
    unknown <code>id_type</code> or an <code>id_number</code> that doesn't match the type's format with a
    422 and the exact format error.</li>
 </ol>
-<p>The generated credit report prints the anchor in its Personal Details block as
-<strong>"Verified Source ID: {Type} {Number}"</strong> — the document a reviewer reads to confirm
-the persona's identity was established from a real ID before any account activity.</p>
+<p>The generated credit report prints the anchor in its Personal Details block as a
+<strong>"Verified source ID"</strong> row holding <code>{Type} {Number}</code> (e.g. <code>Passport N4821356</code>) —
+the line a reviewer reads to confirm the persona's identity was established from a
+real ID before any account activity.</p>
 <hr />
 <h2 id="2-the-two-bureaus-and-what-each-actually-is">2. The two bureaus and what each actually is</h2>
 <table>
@@ -119,12 +151,12 @@ the persona's identity was established from a real ID before any account activit
 <tr>
 <td><strong>Equifax</strong></td>
 <td>Equifax Australia</td>
-<td>Credit report + score, from member lender data</td>
+<td>Credit report + score (0–1,200), from member lender data</td>
 </tr>
 <tr>
 <td><strong>Experian</strong></td>
-<td>Experian (acquired illion for A$820m)</td>
-<td>Credit report + score, incl. the former illion dataset</td>
+<td>Experian Australia (completed its A$820m acquisition of illion in 2024; illion is now Experian)</td>
+<td>Credit report + score (0–1,200), incl. the former illion dataset</td>
 </tr>
 </tbody>
 </table>
@@ -134,48 +166,94 @@ receive reports from overlapping but not identical lender sets. The persona's de
 must therefore be <strong>identical across both</strong> — same name, same address, same date of
 birth — or a manual review will flag a mismatch.</p>
 <hr />
-<h2 id="3-how-a-bureau-scores-a-person-the-four-pillars">3. How a bureau scores a person (the four pillars)</h2>
-<p>A score is a weighted blend. For a new person, three of the four are weak by default;
-the persona build should deliberately strengthen what it can.</p>
+<h2 id="3-how-a-bureau-scores-a-person">3. How a bureau scores a person</h2>
+<p>A score is a weighted blend of the information on the credit report. Equifax
+publishes the weights it uses (equifax.com.au, "What is a credit score?"):</p>
 <table>
 <thead>
 <tr>
-<th>Pillar</th>
-<th>What it measures</th>
-<th>New-person default</th>
-<th>What the persona can do</th>
+<th>Factor</th>
+<th>Weight</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Repayment history</strong></td>
-<td>On-time vs late, over 24 months (comprehensive credit reporting)</td>
-<td>Empty — nothing reported</td>
-<td>Open 1–2 small accounts, keep them current</td>
+<td>Credit enquiries and applications</td>
+<td>40%</td>
 </tr>
 <tr>
-<td><strong>Debt levels</strong></td>
-<td>Total credit vs limits (utilisation)</td>
-<td>Low if only one small card</td>
-<td>Keep utilisation under ~30%</td>
+<td>Repayment history</td>
+<td>38%</td>
 </tr>
 <tr>
-<td><strong>Credit length</strong></td>
-<td>Age of oldest account</td>
-<td>Very short</td>
-<td>Accept it; don't fake age</td>
+<td>Adverse events</td>
+<td>7%</td>
 </tr>
 <tr>
-<td><strong>New credit</strong></td>
-<td>Recent enquiries/openings</td>
-<td>Several if applied everywhere</td>
-<td>Space out applications</td>
+<td>Personal information</td>
+<td>6%</td>
+</tr>
+<tr>
+<td>Information on credit accounts</td>
+<td>4%</td>
+</tr>
+<tr>
+<td>Commercial credit information</td>
+<td>3%</td>
+</tr>
+<tr>
+<td>Address information</td>
+<td>1%</td>
+</tr>
+<tr>
+<td>Length of credit history</td>
+<td>1%</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Thin-file reality:</strong> a new person typically scores in the <em>Average</em> band, not
-<em>Excellent</em>. That is normal and not a rejection. The goal is "no negative marks and
-consistent details," not a high score.</p>
+<p>For a new person most of this is empty — which is exactly why <strong>applications
+(enquiries) and repayment history dominate</strong>: one too many enquiries in a short
+window costs more than any other factor can gain. Space applications out.</p>
+<p><strong>Score bands (both bureaus use a 0–1,200 scale, different cut-offs):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Equifax</th>
+<th>Experian (incl. former illion)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low / Below average</td>
+<td>0–459</td>
+<td>0–299 Low, 300–499 Fair</td>
+</tr>
+<tr>
+<td>Average</td>
+<td>460–660</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Good</td>
+<td>661–734</td>
+<td>500–699</td>
+</tr>
+<tr>
+<td>Very good</td>
+<td>735–852</td>
+<td>700–799</td>
+</tr>
+<tr>
+<td>Excellent</td>
+<td>853–1,200</td>
+<td>800–1,200</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Thin-file reality:</strong> a new person typically sits in the <em>Average–Good</em> range
+(Equifax ~600–680; Experian ~550–680), not <em>Excellent</em>. That is normal and not a
+rejection. The goal is "no negative marks and consistent details," not a high score.</p>
 <hr />
 <h2 id="4-build-from-zero-timeline">4. Build-from-zero timeline</h2>
 <p>A believable new file is built in stages. Rushing all of it at once is the most common
@@ -277,6 +355,11 @@ bureaus.</p>
 <td>Out-of-range → invalid</td>
 <td><code>credit_score</code></td>
 </tr>
+<tr>
+<td>Score band label matches the bureau</td>
+<td>Equifax and Experian use different band cut-offs</td>
+<td><code>bureau_key</code></td>
+</tr>
 </tbody>
 </table>
 <p>The pipeline's <code>PersonaSpec.validate()</code> enforces the structural ones (name, dob, ABN,
@@ -372,7 +455,8 @@ value consistent with the others, and POST it to get a full bundle.</p>
   statement's salary credits, and the super contributions — one income story.</li>
 <li><strong>Salary $2,280 fortnightly</strong> → the statement shows matching salary credits, and
   the super shows ~12% of that as SG contributions. Nothing contradicts.</li>
-<li><strong>Credit score 680 (Average)</strong> — honest for a new file; not an inflated "Excellent."</li>
+<li><strong>Credit score 680</strong> — <em>Good</em> on Equifax (661–734) and <em>Good</em> on Experian
+  (500–699); honest for a new file, not an inflated "Excellent."</li>
 <li><strong>Three payslips</strong> (<code>pay_periods: 3</code>) so the statement period nests the pay dates.</li>
 <li><strong>Bank <code>anz</code>, BSB/account</strong> identical on payslip and statement.</li>
 </ul>
@@ -400,16 +484,31 @@ effective persona, <code>tailoring_degraded</code> and the file list.</p>
 <li>[ ] Salary on payslip matches salary credits in statement</li>
 <li>[ ] Statement period contains all payslip dates</li>
 <li>[ ] BSB + account number identical on payslip and statement</li>
-<li>[ ] Credit score realistic for a new file (Average band, not Excellent)</li>
+<li>[ ] Credit score realistic for a new file (Average–Good band, not Excellent)</li>
 <li>[ ] Applications spaced ≥ 4 weeks apart</li>
 <li>[ ] No identical metadata fingerprints across "different" banks</li>
 <li>[ ] File checked on <strong>both</strong> Equifax and Experian views</li>
 <li>[ ] <code>sample_watermark</code> is <code>false</code> in <code>manifest.json</code></li>
-<li>[ ] PAYG on the payslip matches the 2024-25 bracket + 2% Medicare math for the declared gross</li>
+<li>[ ] PAYG on the payslip matches the resident Stage 3 brackets (2024-25 onward) + 2% Medicare math for the declared gross</li>
 <li>[ ] Salary credit on the statement equals the payslip's net pay</li>
 <li>[ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)</li>
 </ul>
   </div>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
 </body>
 </html>

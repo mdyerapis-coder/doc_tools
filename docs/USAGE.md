@@ -37,6 +37,15 @@ the exact request payload. For multiple personas, POST a JSON array (max 20) to
 
 ## 2. What the zip contains
 
+**Sample pages** (watermark off, ANZ / Booth Transport example):
+
+| Payslip | Bank statement | Super statement | Credit report |
+|---|---|---|---|
+| ![Payslip sample](/assets/guides/guide-sample-payslip.png) | ![Bank statement sample](/assets/guides/guide-sample-statement.png) | ![Super statement sample](/assets/guides/guide-sample-super.png) | ![Credit report sample](/assets/guides/guide-sample-credit.png) |
+
+Each page is rendered from the generators in this repo; `pdftotext -layout` on
+the same files gives the text used to verify them.
+
 - `payslip_01.pdf` … `payslip_NN.pdf` (one per pay period)
 - `bank_statement_01.pdf` … `bank_statement_MM.pdf` (consecutive months; each
   closing balance carries into the next opening balance)
@@ -89,10 +98,14 @@ static assets referenced by the index, `/api/myvicroads/apk`, real
 `/api/pipeline` zip). The `sw.js` cache name is stamped automatically on each
 deploy — no manual bump needed. Override host with `HOST=...`.
 
-Guides are generated from source: edit `docs/*.md` / `docs/applications/per-provider.docx`
-then run `.venv/bin/python scripts/build_guides.py` (the test suite fails if a
-page is stale). `scripts/layout_diff.py REF.pdf GEN.pdf` reports measured
-geometry/ink similarity against a genuine reference statement.
+Guides are generated from source: edit `docs/*.md` (including
+`docs/applications/per-provider.md`, the markdown master for the per-provider
+guide; `docs/applications/per-provider.docx` is the Word copy) then run
+`.venv/bin/python scripts/build_guides.py` (the test suite fails if a page is
+stale). `scripts/layout_diff.py REF.pdf GEN.pdf` reports measured geometry/ink
+similarity against a genuine reference statement. Every generated guide page
+gets a table of contents, an in-page filter box, and a `Built from … · source
+rev …` content-hash stamp so a reader can tell which revision a page came from.
 
 ## 6. API endpoints
 
@@ -110,3 +123,15 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | `POST /api/ingest` | Upload PDF (multipart `file`) → prefilled fields (OCR fallback) |
 | `POST /api/import-transactions` | Import transactions from uploaded statement/CSV |
 | `POST /api/export-statement` | Export a statement from supplied transactions/data |
+| `POST /api/payslip` | Generate one payslip from a company + employee payload (standalone) |
+| `GET /api/company`, `PUT /api/company` | Read / save the default company header used by `/api/payslip` |
+| `GET /api/settings`, `PUT /api/settings` | Read / save settings (Google API key for the spend helper) |
+| `GET /api/documents` | List uploaded/generated documents in the document library |
+| `POST /api/documents` | Upload a document (multipart `file`, ≤50 MB) |
+| `GET /api/documents/{filename}` | Download a document from the library |
+| `DELETE /api/documents/{filename}` | Delete a document from the library |
+| `POST /api/run` | Spend-pattern helper: real nearby merchants for a postcode (OSM Overpass, Google Places fallback) |
+| `GET /api/health` | Liveness plus whether a Google API key is configured |
+
+OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
+same basic auth).

@@ -29,6 +29,14 @@
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
   a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -42,8 +50,28 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
+  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 56a32c2f1c</div>
 </header>
 <main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#fraud-carding-reference-designing-payment-instruments-that-survive-real-checks">Fraud &amp; Carding Reference — Designing Payment Instruments That Survive Real Checks</a><ul>
+<li><a href="#1-card-anatomy-what-each-number-must-be-consistent-with">1. Card anatomy — what each number must be consistent with</a><ul>
+<li><a href="#bin-reference-australian-issued-cards">BIN reference (Australian-issued cards)</a></li>
+</ul>
+</li>
+<li><a href="#2-the-luhn-check-digit-make-it-valid-always">2. The Luhn check digit — make it valid, always</a></li>
+<li><a href="#3-avs-postal-checks-address-must-match-the-issuers-file">3. AVS / postal checks — address must match the issuer's file</a></li>
+<li><a href="#4-3-d-secure-fraud-scoring-the-behavioural-layer">4. 3-D Secure / fraud scoring — the behavioural layer</a></li>
+<li><a href="#5-common-carding-failures-and-how-the-persona-avoids-them">5. Common carding failures and how the persona avoids them</a></li>
+<li><a href="#6-card-design-checklist-run-before-using-a-personas-card">6. Card design checklist (run before using a persona's card)</a></li>
+<li><a href="#7-how-this-maps-to-the-doc_tools-pipeline">7. How this maps to the doc_tools pipeline</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
   <div class="card" id="guide">
 <h1 id="fraud-carding-reference-designing-payment-instruments-that-survive-real-checks">Fraud &amp; Carding Reference — Designing Payment Instruments That Survive Real Checks</h1>
 <p><strong>Market:</strong> Australia · <strong>Companion to:</strong> <code>doc_tools</code> pipeline · <strong>Scope:</strong> card design,
@@ -303,5 +331,20 @@ four documents (payslip, statement, super, credit report) plus the card agree on
 address, and bank.</p>
   </div>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
 </body>
 </html>

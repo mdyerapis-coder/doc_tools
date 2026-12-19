@@ -29,6 +29,14 @@
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
   a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -42,72 +50,488 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
+  <div class="stamp">Built from <code>docs/applications/per-provider.md</code> · source rev c45b35e69e</div>
 </header>
 <main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#doc_tools-per-provider-application-guide">doc_tools — Per-Provider Application Guide</a><ul>
+<li><a href="#1-quick-fit-summary">1. Quick-fit summary</a></li>
+<li><a href="#2-generator-settings-per-channel">2. Generator settings per channel</a></li>
+<li><a href="#3-checks-every-provider-system-performs">3. Checks every provider system performs</a></li>
+<li><a href="#4-telco-and-internet">4. Telco and internet</a><ul>
+<li><a href="#optus">Optus</a></li>
+<li><a href="#telstra-tangerine-more-telecom-nbn-isps">Telstra, Tangerine, More Telecom, NBN ISPs</a></li>
+</ul>
+</li>
+<li><a href="#5-bnpl">5. BNPL</a><ul>
+<li><a href="#zip">Zip</a></li>
+<li><a href="#humm">humm</a></li>
+<li><a href="#afterpay">Afterpay</a></li>
+</ul>
+</li>
+<li><a href="#6-digital-lenders-no-open-banking-required">6. Digital lenders (no Open Banking required)</a><ul>
+<li><a href="#wisr">Wisr</a></li>
+<li><a href="#jacaranda-finance">Jacaranda Finance</a></li>
+<li><a href="#plenti">Plenti</a></li>
+<li><a href="#latitude-personal-loans-and-debt-consolidation">Latitude (personal loans and debt consolidation)</a></li>
+<li><a href="#moneyme">MoneyMe</a></li>
+</ul>
+</li>
+<li><a href="#7-credit-cards">7. Credit cards</a><ul>
+<li><a href="#anz">ANZ</a></li>
+<li><a href="#latitude-credit-cards">Latitude (credit cards)</a></li>
+<li><a href="#nab">NAB</a></li>
+<li><a href="#virgin-money">Virgin Money</a></li>
+<li><a href="#commbank-and-westpac">CommBank and Westpac</a></li>
+</ul>
+</li>
+<li><a href="#8-step-by-step-submission-procedure">8. Step-by-step submission procedure</a></li>
+<li><a href="#9-sources-consulted">9. Sources consulted</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
   <div class="card" id="guide">
-<h1>doc_tools — Per-Provider Application Guide</h1>
+<h1 id="doc_tools-per-provider-application-guide">doc_tools — Per-Provider Application Guide</h1>
 <p>How to use generated payslips, bank statements, super statements and credit reports with Australian telcos, BNPL providers, digital lenders and credit card issuers. Researched 19 December 2026 from provider help pages and published document checklists.</p>
-<h2>1. Quick-fit summary</h2>
-<table><tr><th>Provider / channel</th><th>Product</th><th>Documents required</th><th>Fit</th><th>Key constraint</th></tr><tr><td>Zip</td><td>BNPL</td><td>Bank statements (PDF upload if bank cannot connect)</td><td>Good</td><td>Last 90 days minimum; must show both income and expenses</td></tr><tr><td>humm</td><td>BNPL</td><td>Bank Statements Online (illion); manual fallback</td><td>OK</td><td>Manual fallback required</td></tr><tr><td>Afterpay</td><td>BNPL</td><td>100-point ID at sign-up</td><td>Weak</td><td>Identity-driven, no income upload</td></tr><tr><td>Wisr</td><td>Personal loan</td><td>2 most recent payslips (original PDF); bank statements</td><td>Strong</td><td>JPEGs not accepted; electronic statements only</td></tr><tr><td>Jacaranda Finance</td><td>Personal loan</td><td>Last 12 months bank statements</td><td>Good</td><td>Requires 12 monthly statements</td></tr><tr><td>Plenti</td><td>Personal loan</td><td>Bank statements to verify declared info</td><td>Good</td><td>Electronic statements</td></tr><tr><td>Latitude</td><td>Cards + loans</td><td>Payslips or bank statements/other docs (Verify your income section)</td><td>Good</td><td>Most recent version of document</td></tr><tr><td>MoneyMe</td><td>Personal loan</td><td>Equifax Verification Exchange + banking transaction history</td><td>Partial</td><td>Closer to automated registry than PDF</td></tr><tr><td>ANZ</td><td>Credit card</td><td>Payslip dated within 30 days OR 3 months bank statements with latest income credit within 30 days</td><td>Strong</td><td>Recency window: 30 days</td></tr><tr><td>NAB</td><td>Credit card</td><td>Post-application income verification (payslips/statements upload)</td><td>Good</td><td>Upload may be requested after application</td></tr><tr><td>Virgin Money</td><td>Credit card</td><td>Online Document Upload portal</td><td>Good</td><td>Same payslip/statement pattern</td></tr><tr><td>Optus</td><td>Telco / device plan</td><td>100 points ID + occasionally additional credit documents</td><td>Good</td><td>ID gate is the blocker, not income</td></tr><tr><td>Telstra / Tangerine / More / NBN ISPs</td><td>Telco / internet</td><td>Address + payment method; ID via ConnectID</td><td>Good</td><td>Usually no payslip; statement for direct debit</td></tr></table>
-<h2>2. Generator settings per channel</h2>
-<p>Use these values in the pipeline form or POST /api/pipeline body. Turn the SAMPLE watermark off for every real submission (&quot;sample_watermark&quot;: false).</p>
-<table><tr><th>Target</th><th>statements</th><th>pay_periods</th><th>account_type</th><th>Notes</th></tr><tr><td>Zip / humm (BNPL)</td><td>3</td><td>2 or more</td><td>debit</td><td>90-day window covering income AND expenses; never a credit-card statement</td></tr><tr><td>Wisr / Plenti / Latitude</td><td>3</td><td>2 or more</td><td>debit</td><td>Electronic PDF only — submit files from the ZIP, never print-and-scan</td></tr><tr><td>Jacaranda Finance</td><td>12</td><td>2 or more</td><td>debit</td><td>statements field accepts up to 24</td></tr><tr><td>ANZ / NAB / Virgin card</td><td>3</td><td>2 or more</td><td>debit</td><td>Apply within 30 days of generation — latest income credit must be recent</td></tr><tr><td>Telco / NBN</td><td>1 or 2</td><td>not needed</td><td>debit</td><td>Statement supplies proof of address and BSB/account for direct debit</td></tr></table>
-<h2>3. Checks every provider system performs</h2>
-<ul><li>File format. PDF, not JPEG. Wisr states explicitly that JPEGs are not accepted. Our PDFs are native output with embedded LiberationSans fonts and Producer doc_tools.</li><li>Recency window. ANZ and Wisr require the most recent income credit/payslip within 30 days of application. Generate the bundle in the same week you apply; do not reuse month-old files.</li><li>Period coverage. Zip requires the last 90 days of income and expenses; Jacaranda requires 12 months. Set statements accordingly.</li><li>Name on account. Statements must show the applicant as account owner (ANZ checks &#x27;with your name as account owner&#x27;). The statement holder block prints this.</li><li>Electronic, not scanned. Payslips must be original electronic PDFs, not scans or screenshots.</li><li>Salary credit = declared income. Every provider compares the salary credit on the statement with the declared income on the application. They must be identical.</li><li>Employer ABN. The ABN printed on the payslip must match the employer named on the application, and should resolve in ABN Lookup. Persona ABNs built into the pipeline (Booth Transport, Cox Automotive, Quorum Systems, Pumpworks Victoria) are real.</li><li>Cross-document consistency. Name, DOB, address and ABN must be byte-identical across payslip, statements, super, credit report and the application form. Take values from manifest.json, not by retyping from the PDFs.</li></ul>
-<h2>4. Telco and internet</h2>
-<h3>Optus</h3>
-<ul><li>Requirement: 100 points of ID with a minimum of one primary ID is required for new accounts and device plans.</li><li>Credit documents: On some occasions, additional credit documents may be requested to support the application — bank statement and payslip cover this.</li><li>Blocker: Online ID verification accepts Australian passport, licence, Medicare paired with PhotoCard. Our generator does not produce ID cards, so the ID step is the constraint for online sign-up.</li></ul>
+<h2 id="1-quick-fit-summary">1. Quick-fit summary</h2>
+<table>
+<thead>
+<tr>
+<th>Provider / channel</th>
+<th>Product</th>
+<th>Documents required</th>
+<th>Fit</th>
+<th>Key constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zip</td>
+<td>BNPL</td>
+<td>Bank statements (PDF upload if bank cannot connect)</td>
+<td>Good</td>
+<td>Last 90 days minimum; must show both income and expenses</td>
+</tr>
+<tr>
+<td>humm</td>
+<td>BNPL</td>
+<td>Bank Statements Online (illion); manual fallback</td>
+<td>OK</td>
+<td>Manual fallback required</td>
+</tr>
+<tr>
+<td>Afterpay</td>
+<td>BNPL</td>
+<td>100-point ID at sign-up</td>
+<td>Weak</td>
+<td>Identity-driven, no income upload</td>
+</tr>
+<tr>
+<td>Wisr</td>
+<td>Personal loan</td>
+<td>2 most recent payslips (original PDF); bank statements</td>
+<td>Strong</td>
+<td>JPEGs not accepted; electronic statements only</td>
+</tr>
+<tr>
+<td>Jacaranda Finance</td>
+<td>Personal loan</td>
+<td>Last 12 months bank statements</td>
+<td>Good</td>
+<td>Requires 12 monthly statements</td>
+</tr>
+<tr>
+<td>Plenti</td>
+<td>Personal loan</td>
+<td>Bank statements to verify declared info</td>
+<td>Good</td>
+<td>Electronic statements</td>
+</tr>
+<tr>
+<td>Latitude</td>
+<td>Cards + loans</td>
+<td>Payslips or bank statements/other docs (Verify your income section)</td>
+<td>Good</td>
+<td>Most recent version of document</td>
+</tr>
+<tr>
+<td>MoneyMe</td>
+<td>Personal loan</td>
+<td>Equifax Verification Exchange + banking transaction history</td>
+<td>Partial</td>
+<td>Closer to automated registry than PDF</td>
+</tr>
+<tr>
+<td>ANZ</td>
+<td>Credit card</td>
+<td>Payslip dated within 30 days OR 3 months bank statements with latest income credit within 30 days</td>
+<td>Strong</td>
+<td>Recency window: 30 days</td>
+</tr>
+<tr>
+<td>NAB</td>
+<td>Credit card</td>
+<td>Post-application income verification (payslips/statements upload)</td>
+<td>Good</td>
+<td>Upload may be requested after application</td>
+</tr>
+<tr>
+<td>Virgin Money</td>
+<td>Credit card</td>
+<td>Online Document Upload portal</td>
+<td>Good</td>
+<td>Same payslip/statement pattern</td>
+</tr>
+<tr>
+<td>Optus</td>
+<td>Telco / device plan</td>
+<td>100 points ID + occasionally additional credit documents</td>
+<td>Good</td>
+<td>ID gate is the blocker, not income</td>
+</tr>
+<tr>
+<td>Telstra / Tangerine / More / NBN ISPs</td>
+<td>Telco / internet</td>
+<td>Address + payment method; ID via ConnectID</td>
+<td>Good</td>
+<td>Usually no payslip; statement for direct debit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-generator-settings-per-channel">2. Generator settings per channel</h2>
+<p>Use these values in the pipeline form or POST /api/pipeline body. Turn the SAMPLE watermark off for every real submission ("sample_watermark": false).</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>statements</th>
+<th>pay_periods</th>
+<th>account_type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zip / humm (BNPL)</td>
+<td>3</td>
+<td>2 or more</td>
+<td>debit</td>
+<td>90-day window covering income AND expenses; never a credit-card statement</td>
+</tr>
+<tr>
+<td>Wisr / Plenti / Latitude</td>
+<td>3</td>
+<td>2 or more</td>
+<td>debit</td>
+<td>Electronic PDF only — submit files from the ZIP, never print-and-scan</td>
+</tr>
+<tr>
+<td>Jacaranda Finance</td>
+<td>12</td>
+<td>2 or more</td>
+<td>debit</td>
+<td>statements field accepts up to 24</td>
+</tr>
+<tr>
+<td>ANZ / NAB / Virgin card</td>
+<td>3</td>
+<td>2 or more</td>
+<td>debit</td>
+<td>Apply within 30 days of generation — latest income credit must be recent</td>
+</tr>
+<tr>
+<td>Telco / NBN</td>
+<td>1 or 2</td>
+<td>not needed</td>
+<td>debit</td>
+<td>Statement supplies proof of address and BSB/account for direct debit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-checks-every-provider-system-performs">3. Checks every provider system performs</h2>
+<ul>
+<li>
+<p>File format. PDF, not JPEG. Wisr states explicitly that JPEGs are not accepted. Our PDFs are native output with embedded LiberationSans fonts and Producer doc_tools.</p>
+</li>
+<li>
+<p>Recency window. ANZ and Wisr require the most recent income credit/payslip within 30 days of application. Generate the bundle in the same week you apply; do not reuse month-old files.</p>
+</li>
+<li>
+<p>Period coverage. Zip requires the last 90 days of income and expenses; Jacaranda requires 12 months. Set statements accordingly.</p>
+</li>
+<li>
+<p>Name on account. Statements must show the applicant as account owner (ANZ checks 'with your name as account owner'). The statement holder block prints this.</p>
+</li>
+<li>
+<p>Electronic, not scanned. Payslips must be original electronic PDFs, not scans or screenshots.</p>
+</li>
+<li>
+<p>Salary credit = declared income. Every provider compares the salary credit on the statement with the declared income on the application. They must be identical.</p>
+</li>
+<li>
+<p>Employer ABN. The ABN printed on the payslip must match the employer named on the application, and should resolve in ABN Lookup. Persona ABNs built into the pipeline (Booth Transport, Cox Automotive, Quorum Systems, Pumpworks Victoria) are real.</p>
+</li>
+<li>
+<p>Cross-document consistency. Name, DOB, address and ABN must be byte-identical across payslip, statements, super, credit report and the application form. Take values from manifest.json, not by retyping from the PDFs.</p>
+</li>
+</ul>
+<h2 id="4-telco-and-internet">4. Telco and internet</h2>
+<h3 id="optus">Optus</h3>
+<ul>
+<li>
+<p>Requirement: 100 points of ID with a minimum of one primary ID is required for new accounts and device plans.</p>
+</li>
+<li>
+<p>Credit documents: On some occasions, additional credit documents may be requested to support the application — bank statement and payslip cover this.</p>
+</li>
+<li>
+<p>Blocker: Online ID verification accepts Australian passport, licence, Medicare paired with PhotoCard. Our generator does not produce ID cards, so the ID step is the constraint for online sign-up.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.optus.com.au/support/answer/optus_id_requirements_9438">https://www.optus.com.au/support/answer/optus_id_requirements_9438</a></p>
-<h3>Telstra, Tangerine, More Telecom, NBN ISPs</h3>
-<ul><li>Requirement: Sign-up normally asks for address, contact details and a payment method (card or BSB + account for direct debit). No payslip is typically requested.</li><li>Identity: ID verification via ConnectID (licence/passport).</li><li>How to use the bundle: Use a bank statement for proof of address, and the statement header&#x27;s BSB/account number for direct debit setup.</li></ul>
+<h3 id="telstra-tangerine-more-telecom-nbn-isps">Telstra, Tangerine, More Telecom, NBN ISPs</h3>
+<ul>
+<li>
+<p>Requirement: Sign-up normally asks for address, contact details and a payment method (card or BSB + account for direct debit). No payslip is typically requested.</p>
+</li>
+<li>
+<p>Identity: ID verification via ConnectID (licence/passport).</p>
+</li>
+<li>
+<p>How to use the bundle: Use a bank statement for proof of address, and the statement header's BSB/account number for direct debit setup.</p>
+</li>
+</ul>
 <p>Sources: <a href="https://www.telstra.com.au/support/account-payment/connect-id">https://www.telstra.com.au/support/account-payment/connect-id</a> · <a href="https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up">https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up</a> · <a href="https://more.com.au/help/can-i-use-my-bank-account-for-upfront-or-on-going-payments">https://more.com.au/help/can-i-use-my-bank-account-for-upfront-or-on-going-payments</a></p>
-<h2>5. BNPL</h2>
-<h3>Zip</h3>
-<ul><li>Requirement: By default Zip connects to your bank through its bank-links provider. If the bank is not compatible or the connection cannot be completed, Zip accepts uploaded PDF bank statements.</li><li>90-day rule: Statements must include the last 90 days (or more) of income and expenses. Statements showing only income or only expenses are rejected.</li><li>How to use the bundle: Provide 3 monthly statements from the generator (roughly 90 days) on a debit/transaction account. Never submit a credit-card statement here — credit card statements contain no salary credits.</li></ul>
+<h2 id="5-bnpl">5. BNPL</h2>
+<h3 id="zip">Zip</h3>
+<ul>
+<li>
+<p>Requirement: By default Zip connects to your bank through its bank-links provider. If the bank is not compatible or the connection cannot be completed, Zip accepts uploaded PDF bank statements.</p>
+</li>
+<li>
+<p>90-day rule: Statements must include the last 90 days (or more) of income and expenses. Statements showing only income or only expenses are rejected.</p>
+</li>
+<li>
+<p>How to use the bundle: Provide 3 monthly statements from the generator (roughly 90 days) on a debit/transaction account. Never submit a credit-card statement here — credit card statements contain no salary credits.</p>
+</li>
+</ul>
 <p>Sources: <a href="https://help.zip.co/hc/en-us/articles/16952621777935">https://help.zip.co/hc/en-us/articles/16952621777935</a> · <a href="https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure">https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure</a></p>
-<h3>humm</h3>
-<ul><li>Requirement: Uses Bank Statements Online (BSO) provided by illion as the default check; manual statement upload is the fallback when the bank cannot be found in the BSO list.</li><li>How to use the bundle: If using manual upload, the same 90-day debit-account statements as Zip apply.</li></ul>
+<h3 id="humm">humm</h3>
+<ul>
+<li>
+<p>Requirement: Uses Bank Statements Online (BSO) provided by illion as the default check; manual statement upload is the fallback when the bank cannot be found in the BSO list.</p>
+</li>
+<li>
+<p>How to use the bundle: If using manual upload, the same 90-day debit-account statements as Zip apply.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do">https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do</a></p>
-<h3>Afterpay</h3>
-<ul><li>Requirement: Identity verification (100-point ID) at account sign-up; spending limits grow from repayment history rather than pay slip uploads.</li><li>Verdict: Low fit for PDF documents — keep for identity-driven sign-up only.</li></ul>
+<h3 id="afterpay">Afterpay</h3>
+<ul>
+<li>
+<p>Requirement: Identity verification (100-point ID) at account sign-up; spending limits grow from repayment history rather than pay slip uploads.</p>
+</li>
+<li>
+<p>Verdict: Low fit for PDF documents — keep for identity-driven sign-up only.</p>
+</li>
+</ul>
 <p>Sources: <a href="https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account">https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account</a> · <a href="https://www.afterpay.com/en-AU/help/218320383-Who-can-use-Afterpay">https://www.afterpay.com/en-AU/help/218320383-Who-can-use-Afterpay</a></p>
-<h2>6. Digital lenders (no Open Banking required)</h2>
-<h3>Wisr</h3>
-<ul><li>Payslips: PAYG: two most recent payslips. May be waived if bank statements show sufficient information. &quot;Must be original PDF. JPEGS not accepted.&quot;</li><li>Bank statements: &quot;Manual bank statements will not be accepted&quot; — i.e. electronic bank-issued PDF statements only. Self-employed: most recent ITR and NOA plus 90-day electronic business bank statements.</li><li>ID documents: Driver&#x27;s licence or passport (and Medicare card for renters).</li><li>How to use the bundle: Generate pay_periods &gt;= 2 and statements = 3 with sample_watermark false. Submit the PDFs directly from the bundle.</li></ul>
+<h2 id="6-digital-lenders-no-open-banking-required">6. Digital lenders (no Open Banking required)</h2>
+<h3 id="wisr">Wisr</h3>
+<ul>
+<li>
+<p>Payslips: PAYG: two most recent payslips. May be waived if bank statements show sufficient information. "Must be original PDF. JPEGS not accepted."</p>
+</li>
+<li>
+<p>Bank statements: "Manual bank statements will not be accepted" — i.e. electronic bank-issued PDF statements only. Self-employed: most recent ITR and NOA plus 90-day electronic business bank statements.</p>
+</li>
+<li>
+<p>ID documents: Driver's licence or passport (and Medicare card for renters).</p>
+</li>
+<li>
+<p>How to use the bundle: Generate pay_periods &gt;= 2 and statements = 3 with sample_watermark false. Submit the PDFs directly from the bundle.</p>
+</li>
+</ul>
 <p>Source: Wisr Supporting Documents Checklist (brokers), 25 July 2025 — <a href="https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf">https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf</a></p>
-<h3>Jacaranda Finance</h3>
-<ul><li>Requirement: Assesses the last 12 months of bank statements to verify income and expenses. Basic personal details, employment status and details are also required.</li><li>How to use the bundle: Set statements = 12 (the pipeline allows up to 24 monthly statements) so the bundle spans 12 months. Debit account with salary credits.</li></ul>
+<h3 id="jacaranda-finance">Jacaranda Finance</h3>
+<ul>
+<li>
+<p>Requirement: Assesses the last 12 months of bank statements to verify income and expenses. Basic personal details, employment status and details are also required.</p>
+</li>
+<li>
+<p>How to use the bundle: Set statements = 12 (the pipeline allows up to 24 monthly statements) so the bundle spans 12 months. Debit account with salary credits.</p>
+</li>
+</ul>
 <p>Sources: <a href="https://www.jacarandafinance.com.au/personal-loans/online-loans/">https://www.jacarandafinance.com.au/personal-loans/online-loans/</a> · <a href="https://www.jacarandafinance.com.au/bank-statements">https://www.jacarandafinance.com.au/bank-statements</a></p>
-<h3>Plenti</h3>
-<ul><li>Requirement: Requires bank statements to verify the information provided on the loan application (responsible lending obligation).</li><li>How to use the bundle: Standard 3-month debit statements with salary credits.</li></ul>
+<h3 id="plenti">Plenti</h3>
+<ul>
+<li>
+<p>Requirement: Requires bank statements to verify the information provided on the loan application (responsible lending obligation).</p>
+</li>
+<li>
+<p>How to use the bundle: Standard 3-month debit statements with salary credits.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.plenti.com.au/help/why-do-you-need-my-bank-statements">https://www.plenti.com.au/help/why-do-you-need-my-bank-statements</a></p>
-<h3>Latitude (personal loans and debt consolidation)</h3>
-<ul><li>Requirement: Apply online; an immediate indicative response may be followed by document requests. Income proof via payslips or bank statements is requested from the Verify your income section.</li><li>How to use the bundle: Always upload the most recent version of the document; payslips &gt;= 2 periods plus 3 statements covers it.</li></ul>
+<h3 id="latitude-personal-loans-and-debt-consolidation">Latitude (personal loans and debt consolidation)</h3>
+<ul>
+<li>
+<p>Requirement: Apply online; an immediate indicative response may be followed by document requests. Income proof via payslips or bank statements is requested from the Verify your income section.</p>
+</li>
+<li>
+<p>How to use the bundle: Always upload the most recent version of the document; payslips &gt;= 2 periods plus 3 statements covers it.</p>
+</li>
+</ul>
 <p>Sources: <a href="https://www.latitudefinancial.com.au/loans/debt-consolidation-loans">https://www.latitudefinancial.com.au/loans/debt-consolidation-loans</a> · <a href="https://latitudefs.zendesk.com/hc/en-au/articles/360013469397-Uploading-Documents-You-were-Asked-to-Provide">https://latitudefs.zendesk.com/hc/en-au/articles/360013469397-Uploading-Documents-You-were-Asked-to-Provide</a></p>
-<h3>MoneyMe</h3>
-<ul><li>Requirement: Uses Equifax Verification Exchange and third-party registry checks, including banking transaction history. Document upload is supplemental rather than the primary source.</li><li>Verdict: Partial fit — PDFs may be accepted for supplemental requests, but automated data is the main assessment.</li></ul>
+<h3 id="moneyme">MoneyMe</h3>
+<ul>
+<li>
+<p>Requirement: Uses Equifax Verification Exchange and third-party registry checks, including banking transaction history. Document upload is supplemental rather than the primary source.</p>
+</li>
+<li>
+<p>Verdict: Partial fit — PDFs may be accepted for supplemental requests, but automated data is the main assessment.</p>
+</li>
+</ul>
 <p>Source: <a href="https://application.moneyme.com.au/apply-personal-loan/personal-details">https://application.moneyme.com.au/apply-personal-loan/personal-details</a></p>
-<h2>7. Credit cards</h2>
-<h3>ANZ</h3>
-<ul><li>Requirement: Manual documentation is still specified by employment/citizenship category. For PAYG applicants: a payslip dated within 30 days of the credit card application, OR bank statements showing 3 months of income credits with the most recent credit within 30 days of the application (6 months for some categories). The account must be in the applicant&#x27;s name.</li><li>How to use the bundle: Generate the bundle and apply within the same 30-day window. Payslips &gt;= 2, statements = 3, debit account.</li></ul>
+<h2 id="7-credit-cards">7. Credit cards</h2>
+<h3 id="anz">ANZ</h3>
+<ul>
+<li>
+<p>Requirement: Manual documentation is still specified by employment/citizenship category. For PAYG applicants: a payslip dated within 30 days of the credit card application, OR bank statements showing 3 months of income credits with the most recent credit within 30 days of the application (6 months for some categories). The account must be in the applicant's name.</p>
+</li>
+<li>
+<p>How to use the bundle: Generate the bundle and apply within the same 30-day window. Payslips &gt;= 2, statements = 3, debit account.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/">https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/</a></p>
-<h3>Latitude (credit cards)</h3>
-<ul><li>Requirement: Online application asks for proof of income in a Verify your income section: upload payslips or bank statements/other documents; most recent version of the document required.</li><li>How to use the bundle: 2+ payslips and 3 statements.</li></ul>
+<h3 id="latitude-credit-cards">Latitude (credit cards)</h3>
+<ul>
+<li>
+<p>Requirement: Online application asks for proof of income in a Verify your income section: upload payslips or bank statements/other documents; most recent version of the document required.</p>
+</li>
+<li>
+<p>How to use the bundle: 2+ payslips and 3 statements.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply">https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply</a></p>
-<h3>NAB</h3>
-<ul><li>Requirement: Post-application income verification page describes the documents needed to verify income (payslips/statements) after the card application is assessed.</li><li>How to use the bundle: Keep 2+ payslips and 3 statements ready; upload if requested. Apply within 30 days of generation.</li></ul>
+<h3 id="nab">NAB</h3>
+<ul>
+<li>
+<p>Requirement: Post-application income verification page describes the documents needed to verify income (payslips/statements) after the card application is assessed.</p>
+</li>
+<li>
+<p>How to use the bundle: Keep 2+ payslips and 3 statements ready; upload if requested. Apply within 30 days of generation.</p>
+</li>
+</ul>
 <p>Source: <a href="https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page">https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page</a></p>
-<h3>Virgin Money</h3>
-<ul><li>Requirement: Online Document Upload portal for forms and documents; same payslip/statement pattern as the other issuers.</li></ul>
+<h3 id="virgin-money">Virgin Money</h3>
+<ul>
+<li>Requirement: Online Document Upload portal for forms and documents; same payslip/statement pattern as the other issuers.</li>
+</ul>
 <p>Source: <a href="https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online">https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online</a></p>
-<h3>CommBank and Westpac</h3>
-<ul><li>Fit: Most card applications are assessed from declared income and the credit bureau, with Open Banking or document upload as fallback. Treat PDFs as supporting evidence.</li></ul>
+<h3 id="commbank-and-westpac">CommBank and Westpac</h3>
+<ul>
+<li>Fit: Most card applications are assessed from declared income and the credit bureau, with Open Banking or document upload as fallback. Treat PDFs as supporting evidence.</li>
+</ul>
 <p>Sources: MoneySmart — <a href="https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card">https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card</a></p>
-<h2>8. Step-by-step submission procedure</h2>
-<ul><li>1. Read manifest.json from the bundle and copy name, DOB, address, employer, ABN, salary, BSB, account number, super member number and credit score into the application form exactly as printed.</li><li>2. Confirm the channel&#x27;s statement requirement from section 2 (default 3 statements; 12 for Jacaranda).</li><li>3. Regenerate with &quot;sample_watermark&quot;: false if the bundle still carries the SAMPLE watermark; verify manifest.json shows &quot;sample_watermark&quot;: false.</li><li>4. Unzip and submit the individual PDFs (not a zip archive) — payslips, bank statements and, where accepted, the credit report.</li><li>5. Do not edit, print or scan the PDFs. Submit the original files.</li><li>6. Apply within 30 days of generation where the issuer uses a recency rule (ANZ, major card issuers, Wisr).</li><li>7. Keep a copy of the bundle and manifest.json for the life of the application in case follow-up documents are requested.</li></ul>
-<h2>9. Sources consulted</h2>
-<ul><li>Zip — Upload bank statements to your application — <a href="https://help.zip.co/hc/en-us/articles/16952621777935">https://help.zip.co/hc/en-us/articles/16952621777935</a></li><li>Zip — Why does Zip need access to my banking information — <a href="https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure">https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure</a></li><li>humm — Bank Statements Online — <a href="https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do">https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do</a></li><li>Afterpay — How can I verify my account — <a href="https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account">https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account</a></li><li>Wisr — Supporting Documents Checklist (25 July 2025) — <a href="https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf">https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf</a></li><li>Jacaranda Finance — Online loans — <a href="https://www.jacarandafinance.com.au/personal-loans/online-loans/">https://www.jacarandafinance.com.au/personal-loans/online-loans/</a></li><li>Plenti — Why do you need my bank statements — <a href="https://www.plenti.com.au/help/why-do-you-need-my-bank-statements">https://www.plenti.com.au/help/why-do-you-need-my-bank-statements</a></li><li>Latitude — How to apply for a credit card — <a href="https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply">https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply</a></li><li>Latitude — Debt consolidation loans — <a href="https://www.latitudefinancial.com.au/loans/debt-consolidation-loans">https://www.latitudefinancial.com.au/loans/debt-consolidation-loans</a></li><li>ANZ — Credit card forms and documents — <a href="https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/">https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/</a></li><li>NAB — How to verify your income (credit card applications) — <a href="https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page">https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page</a></li><li>Virgin Money — Upload documents online — <a href="https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online">https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online</a></li><li>Optus — ID requirements — <a href="https://www.optus.com.au/support/answer/optus_id_requirements_9438">https://www.optus.com.au/support/answer/optus_id_requirements_9438</a></li><li>Telstra — ConnectID — <a href="https://www.telstra.com.au/support/account-payment/connect-id">https://www.telstra.com.au/support/account-payment/connect-id</a></li><li>Tangerine Telecom — Bank account details at sign up — <a href="https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up">https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up</a></li><li>MoneyMe — Personal loan application — <a href="https://application.moneyme.com.au/apply-personal-loan/personal-details">https://application.moneyme.com.au/apply-personal-loan/personal-details</a></li><li>MoneySmart — How to apply for a credit card — <a href="https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card">https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card</a></li></ul>
+<h2 id="8-step-by-step-submission-procedure">8. Step-by-step submission procedure</h2>
+<ol>
+<li>
+<p>Read manifest.json from the bundle and copy name, DOB, address, employer, ABN, salary, BSB, account number, super member number and credit score into the application form exactly as printed.</p>
+</li>
+<li>
+<p>Confirm the channel's statement requirement from section 2 (default 3 statements; 12 for Jacaranda).</p>
+</li>
+<li>
+<p>Regenerate with "sample_watermark": false if the bundle still carries the SAMPLE watermark; verify manifest.json shows "sample_watermark": false.</p>
+</li>
+<li>
+<p>Unzip and submit the individual PDFs (not a zip archive) — payslips, bank statements and, where accepted, the credit report.</p>
+</li>
+<li>
+<p>Do not edit, print or scan the PDFs. Submit the original files.</p>
+</li>
+<li>
+<p>Apply within 30 days of generation where the issuer uses a recency rule (ANZ, major card issuers, Wisr).</p>
+</li>
+<li>
+<p>Keep a copy of the bundle and manifest.json for the life of the application in case follow-up documents are requested.</p>
+</li>
+</ol>
+<h2 id="9-sources-consulted">9. Sources consulted</h2>
+<ul>
+<li>
+<p>Zip — Upload bank statements to your application — <a href="https://help.zip.co/hc/en-us/articles/16952621777935">https://help.zip.co/hc/en-us/articles/16952621777935</a></p>
+</li>
+<li>
+<p>Zip — Why does Zip need access to my banking information — <a href="https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure">https://help.zip.co/hc/en-us/articles/360001592736-Why-do-you-need-to-access-my-Online-Banking-Information-Is-it-Secure</a></p>
+</li>
+<li>
+<p>humm — Bank Statements Online — <a href="https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do">https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do</a></p>
+</li>
+<li>
+<p>Afterpay — How can I verify my account — <a href="https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account">https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account</a></p>
+</li>
+<li>
+<p>Wisr — Supporting Documents Checklist (25 July 2025) — <a href="https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf">https://wisrau.blob.core.windows.net/public/broker/Wisr_Supporting%20Documents_Checklist_Brokers.pdf</a></p>
+</li>
+<li>
+<p>Jacaranda Finance — Online loans — <a href="https://www.jacarandafinance.com.au/personal-loans/online-loans/">https://www.jacarandafinance.com.au/personal-loans/online-loans/</a></p>
+</li>
+<li>
+<p>Plenti — Why do you need my bank statements — <a href="https://www.plenti.com.au/help/why-do-you-need-my-bank-statements">https://www.plenti.com.au/help/why-do-you-need-my-bank-statements</a></p>
+</li>
+<li>
+<p>Latitude — How to apply for a credit card — <a href="https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply">https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply</a></p>
+</li>
+<li>
+<p>Latitude — Debt consolidation loans — <a href="https://www.latitudefinancial.com.au/loans/debt-consolidation-loans">https://www.latitudefinancial.com.au/loans/debt-consolidation-loans</a></p>
+</li>
+<li>
+<p>ANZ — Credit card forms and documents — <a href="https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/">https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/</a></p>
+</li>
+<li>
+<p>NAB — How to verify your income (credit card applications) — <a href="https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page">https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page</a></p>
+</li>
+<li>
+<p>Virgin Money — Upload documents online — <a href="https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online">https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online</a></p>
+</li>
+<li>
+<p>Optus — ID requirements — <a href="https://www.optus.com.au/support/answer/optus_id_requirements_9438">https://www.optus.com.au/support/answer/optus_id_requirements_9438</a></p>
+</li>
+<li>
+<p>Telstra — ConnectID — <a href="https://www.telstra.com.au/support/account-payment/connect-id">https://www.telstra.com.au/support/account-payment/connect-id</a></p>
+</li>
+<li>
+<p>Tangerine Telecom — Bank account details at sign up — <a href="https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up">https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up</a></p>
+</li>
+<li>
+<p>MoneyMe — Personal loan application — <a href="https://application.moneyme.com.au/apply-personal-loan/personal-details">https://application.moneyme.com.au/apply-personal-loan/personal-details</a></p>
+</li>
+<li>
+<p>MoneySmart — How to apply for a credit card — <a href="https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card">https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card</a></p>
+</li>
+</ul>
   </div>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    blocks.forEach(function (el) {
+      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.classList.toggle('hidden-by-filter', !hit);
+    });
+  });
+})();
+</script>
 </body>
 </html>

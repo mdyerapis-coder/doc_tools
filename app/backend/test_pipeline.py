@@ -388,3 +388,30 @@ def test_guides_in_sync():
     r = subprocess.run([sys.executable, os.path.join(root, "scripts", "build_guides.py"),
                         "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_score_bands_match_published_bureaus():
+    from credit_report_generator import _score_band
+    # Equifax published bands (equifax.com.au)
+    assert _score_band(459, "equifax") == "Below average"
+    assert _score_band(460, "equifax") == "Average"
+    assert _score_band(660, "equifax") == "Average"
+    assert _score_band(680, "equifax") == "Good"
+    assert _score_band(734, "equifax") == "Good"
+    assert _score_band(853, "equifax") == "Excellent"
+    # Experian published bands (experian.com.au)
+    assert _score_band(299, "illion") == "Low"
+    assert _score_band(300, "illion") == "Fair"
+    assert _score_band(680, "illion") == "Good"
+    assert _score_band(800, "illion") == "Excellent"
+
+
+def test_guide_pages_have_toc_filter_and_stamp():
+    dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__)))), "app", "frontend", "dist")
+    for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
+                 "guide-usage.html", "guide-applications.html"):
+        page = open(os.path.join(dist, name), encoding="utf-8").read()
+        assert 'id="toc"' in page, name
+        assert 'id="guide-filter"' in page, name
+        assert "source rev" in page, name
