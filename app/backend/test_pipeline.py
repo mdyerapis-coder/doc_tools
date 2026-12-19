@@ -401,6 +401,7 @@ def test_each_guide_has_its_own_docx():
         "guide-myvicroads.html": "myvicroads_guide.docx",
         "guide-us-fullz.html": "us_fullz_guide.docx",
         "guide-headless.html": "headless_carding_guide.docx",
+        "guide-cashouts.html": "cashouts/overview.docx",
         "guide-usage.html": "USAGE.docx",
         "guide-applications.html": "per-provider.docx",
     }
@@ -414,26 +415,44 @@ def test_each_guide_has_its_own_docx():
         assert doc.core_properties.title, docx_name
 
 
-def test_one_provider_per_document():
+def _assert_subdir_docs(subdir: str, dist_sub: str, page_name: str,
+                        min_count: int, skip: tuple = ()) -> None:
     from docx import Document
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    pdir = os.path.join(root, "docs", "applications", "providers")
+    sdir = os.path.join(root, "docs", subdir)
     dist = os.path.join(root, "app", "frontend", "dist")
-    md_files = sorted(f for f in os.listdir(pdir) if f.endswith(".md"))
-    assert len(md_files) >= 18, md_files
-    html = open(os.path.join(dist, "guide-applications.html"), encoding="utf-8").read()
+    md_files = sorted(f for f in os.listdir(sdir)
+                      if f.endswith(".md") and f not in skip)
+    assert len(md_files) >= min_count, md_files
+    html = open(os.path.join(dist, page_name), encoding="utf-8").read()
     for name in md_files:
         stem = name[:-3]
-        src = os.path.join(pdir, name)
-        docx_path = os.path.join(pdir, stem + ".docx")
+        text = open(os.path.join(sdir, name), encoding="utf-8").read()
+        assert text.startswith("# "), name
+        docx_path = os.path.join(sdir, stem + ".docx")
         assert os.path.exists(docx_path), docx_path
-        assert os.path.exists(os.path.join(dist, "docs", "providers", stem + ".docx")), stem
-        assert f'href="/docs/providers/{stem}.docx"' in html, stem
+        assert os.path.exists(os.path.join(dist, "docs", dist_sub, stem + ".docx")), stem
+        assert f'href="/docs/{dist_sub}/{stem}.docx"' in html, stem
         doc = Document(docx_path)
         headings = [p.text for p in doc.paragraphs if p.style.name == "Heading 1"]
         assert len(headings) == 1, (stem, headings)
-        first = open(src, encoding="utf-8").readline().lstrip("# ").strip()
-        assert headings[0] == first, (stem, headings[0], first)
+        assert headings[0] == text.splitlines()[0][2:].strip(), stem
+
+
+def test_one_provider_per_document():
+    _assert_subdir_docs("applications/providers", "providers",
+                        "guide-applications.html", 18)
+
+
+def test_cashout_guides_one_per_method():
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _assert_subdir_docs("cashouts", "cashouts", "guide-cashouts.html", 10,
+                        skip=("overview.md",))
+    for name in sorted(f for f in os.listdir(os.path.join(root, "docs", "cashouts"))
+                       if f.endswith(".md") and f != "overview.md"):
+        text = open(os.path.join(root, "docs", "cashouts", name), encoding="utf-8").read()
+        assert "**Type:**" in text and "**Speed:**" in text and "**Typical loss:**" in text, name
+        assert "Checklist" in text and "Sources" in text, name
 
 
 def test_score_bands_match_published_bureaus():
@@ -456,8 +475,8 @@ def test_guide_pages_have_toc_filter_and_stamp():
     dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
-                 "guide-us-fullz.html", "guide-headless.html", "guide-usage.html",
-                 "guide-applications.html"):
+                 "guide-us-fullz.html", "guide-headless.html", "guide-cashouts.html",
+                 "guide-usage.html", "guide-applications.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'id="toc"' in page, name
         assert 'id="guide-filter"' in page, name
@@ -494,8 +513,8 @@ def test_guide_internal_links_and_related_footer():
     assert r.returncode == 0, r.stdout + r.stderr
     dist = os.path.join(root, "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
-                 "guide-us-fullz.html", "guide-headless.html", "guide-usage.html",
-                 "guide-applications.html", "guides.html"):
+                 "guide-us-fullz.html", "guide-headless.html", "guide-cashouts.html",
+                 "guide-usage.html", "guide-applications.html", "guides.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'class="related"' in page, name
         assert "guide-no-match" in page, name
@@ -508,7 +527,7 @@ def test_guides_have_glossary_sources_and_checklists():
     docs = os.path.join(root, "docs")
     for name in ("fraud_carding_guide.md", "headless_carding_guide.md",
                  "credit_check_guide.md", "myvicroads_guide.md", "us_fullz_guide.md",
-                 "USAGE.md", "applications/per-provider.md"):
+                 "USAGE.md", "applications/per-provider.md", "cashouts/overview.md"):
         text = open(os.path.join(docs, name), encoding="utf-8").read()
         assert "## " in text and "Glossary" in text, name
     # provider documents get the generated checklist + related links in the docx

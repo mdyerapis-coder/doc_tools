@@ -24,6 +24,7 @@ GUIDES = [
     ("USAGE.md", "guide-usage.html", "Usage Guide"),
     ("applications/per-provider.md", "guide-applications.html",
      "Per-Provider Application Guide"),
+    ("cashouts/overview.md", "guide-cashouts.html", "Cashout Guides"),
 ]
 
 _CSS = """  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
@@ -109,6 +110,7 @@ _HEAD = """<!doctype html>
     <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
     <a href="/guide-headless.html">Headless carding guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-cashouts.html">Cashout guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
   <div class="stamp">{stamp}</div>
@@ -188,6 +190,8 @@ _GUIDE_DESCRIPTIONS = {
                             "Using cards with no name on them — number, expiry and CVV only."),
     "guide-applications.html": ("Per-Provider Application Guide",
                                 "Which bundle to submit to telcos, BNPL, digital lenders, payday lenders and card issuers."),
+    "guide-cashouts.html": ("Cashout Guides",
+                            "Turning Australian credit/debit cards, BNPL and loans into cash — 13 methods."),
     "guide-usage.html": ("Usage Guide",
                          "Generating, verifying and delivering bundles end-to-end."),
 }
@@ -274,8 +278,36 @@ def _guides_index() -> str:
         "||(f==='photo'&&li.getAttribute('data-photo')==='1');"
         "li.classList.toggle('chip-hidden',!ok);});});});})();</script>"
     )
+    sections.append(_cashout_index())
     sections.append("</div>")
     return "".join(sections)
+
+
+def _cashout_index() -> str:
+    """Section listing one document per cashout method."""
+    cdir = os.path.join(ROOT, "docs", "cashouts")
+    if not os.path.isdir(cdir):
+        return ""
+    parts = ["<h2>Cashout methods</h2>"
+             "<p>One document per cashout method — turning Australian credit/debit cards, "
+             "BNPL and loans into cash. Full overview on the "
+             '<a href="/guide-cashouts.html">Cashout Guides</a> page.</p><ul>']
+    for name in sorted(os.listdir(cdir)):
+        if not name.endswith(".md") or name == "overview.md":
+            continue
+        slug = name[:-3]
+        with open(os.path.join(cdir, name), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        title = lines[0].lstrip("# ").strip() if lines else slug
+        meta = next((ln for ln in lines if ln.startswith("**Type:**")), "")
+        detail = meta.replace("**Type:**", "").strip()
+        parts.append(
+            f'<li><a href="/docs/cashouts/{slug}.docx">{html.escape(title)}</a>'
+            + (f' — {html.escape(detail)}' if detail else "")
+            + "</li>"
+        )
+    parts.append("</ul>")
+    return "".join(parts)
 
 
 _MD_LINKS = {
@@ -301,10 +333,13 @@ def _md_to_html(md_text: str) -> str:
                   r'<a href="\1">\1</a>', body)
     # In-page links written for docs/ map to the served page name.
     for name in ("guide-applications.html", "guide-usage.html",
-                 "guide-us-fullz.html", "guide-headless.html"):
+                 "guide-us-fullz.html", "guide-headless.html",
+                 "guide-cashouts.html"):
         body = body.replace(f'href="{name}"', f'href="/{name}"')
     body = re.sub(r'href="providers/([^"]+\.docx)"',
                   r'href="/docs/providers/\1"', body)
+    body = re.sub(r'href="cashouts/([^"]+\.docx)"',
+                  r'href="/docs/cashouts/\1"', body)
     if toc:
         toc = toc.replace('href="guide-applications.html"',
                           'href="/guide-applications.html"')
@@ -320,7 +355,10 @@ def _source_rev(md_path: str) -> str:
 
 
 def _docx_name(md_name: str) -> str:
-    return os.path.basename(md_name).rsplit(".", 1)[0] + ".docx"
+    base = os.path.basename(md_name).rsplit(".", 1)[0] + ".docx"
+    if md_name.startswith("cashouts/"):
+        return "cashouts/" + base
+    return base
 
 
 def _related(html_name: str) -> str:
@@ -363,6 +401,11 @@ def _guide_sources() -> list:
     for name in sorted(os.listdir(pdir)):
         if name.endswith(".md"):
             out.append((f"applications/providers/{name}", f"providers/{name[:-3]}.docx"))
+    cdir = os.path.join(ROOT, "docs", "cashouts")
+    if os.path.isdir(cdir):
+        for name in sorted(os.listdir(cdir)):
+            if name.endswith(".md") and name != "overview.md":
+                out.append((f"cashouts/{name}", f"cashouts/{name[:-3]}.docx"))
     return out
 
 

@@ -3,8 +3,8 @@
  * Caches the app shell (start/ID/drop/result screens) for offline access.
  * Bump the cache name whenever the shell changes so clients pick up updates.
  */
-const CACHE  = 'doc-tools-202612191147'
-const ASSETS = ['/', '/index.html', '/pipeline.html', '/guides.html', '/guide.html', '/guide-credit-check.html', '/guide-myvicroads.html', '/guide-us-fullz.html', '/guide-headless.html', '/guide-applications.html', '/guide-usage.html', '/manifest.json']
+const CACHE  = 'doc-tools-202612191156'
+const ASSETS = ['/', '/index.html', '/pipeline.html', '/guides.html', '/guide.html', '/guide-credit-check.html', '/guide-myvicroads.html', '/guide-us-fullz.html', '/guide-headless.html', '/guide-applications.html', '/guide-cashouts.html', '/guide-usage.html', '/manifest.json']
 
 // Install: pre-cache the app shell
 self.addEventListener('install', e => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   // Always go to network for API endpoints
   if (url.pathname.startsWith('/api/')) return
 
-  const SHELL = ['/', '/index.html', '/pipeline.html', '/guides.html', '/guide.html', '/guide-credit-check.html', '/guide-myvicroads.html', '/guide-us-fullz.html', '/guide-headless.html', '/guide-applications.html', '/guide-usage.html']
+  const SHELL = ['/', '/index.html', '/pipeline.html', '/guides.html', '/guide.html', '/guide-credit-check.html', '/guide-myvicroads.html', '/guide-us-fullz.html', '/guide-headless.html', '/guide-applications.html', '/guide-cashouts.html', '/guide-usage.html']
   e.respondWith(
     fetch(e.request)
       .then(res => {

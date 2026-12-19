@@ -160,6 +160,7 @@ per-provider overview repeats the two-way sort in its section 2.
 | `/guide-myvicroads.html` | `/docs/myvicroads_guide.docx` | myVicRoads app as a source-ID reference + prefilled persona fields |
 | `/guide-us-fullz.html` | `/docs/us_fullz_guide.docx` | Using a US fullz from outside the United States |
 | `/guide-headless.html` | `/docs/headless_carding_guide.docx` | Headless cards (number, expiry, CVV only): validation, name field, best merchants, AU merchants, decline codes |
+| `/guide-cashouts.html` | `/docs/cashouts/overview.docx` | Australian cashout methods — 13 guides on turning cards, BNPL and loans into cash |
 | `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider application guide overview |
 | `/guides.html` | — | Index of every guide and all provider documents |
 | — | `/docs/providers/<slug>.docx` | One document per provider (28: BNPL, digital lenders, payday lenders, credit cards, telco) |

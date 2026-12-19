@@ -31,26 +31,28 @@ GUIDES = [
     ("USAGE.md", "USAGE.docx", "Usage Guide"),
     ("applications/per-provider.md", "applications/per-provider.docx",
      "Per-Provider Application Guide"),
+    ("cashouts/overview.md", "cashouts/overview.docx",
+     "Australian Cashout Guides"),
 ]
 
 
-def _provider_guides() -> list:
-    """One document per provider under docs/applications/providers/."""
-    d = os.path.join(DOCS, "applications", "providers")
+def _subdir_guides(subdir: str, skip: tuple = ()) -> list:
+    """One document per markdown file under docs/<subdir>/."""
+    d = os.path.join(DOCS, subdir)
     out = []
     for name in sorted(os.listdir(d)):
-        if not name.endswith(".md"):
+        if not name.endswith(".md") or name in skip:
             continue
         with open(os.path.join(d, name), encoding="utf-8") as f:
             first = f.readline().strip()
         title = first.lstrip("# ").strip() or name[:-3]
-        rel = f"applications/providers/{name[:-3]}.docx"
-        out.append((f"applications/providers/{name}", rel, title))
+        out.append((f"{subdir}/{name}", f"{subdir}/{name[:-3]}.docx", title))
     return out
 
 
 def all_guides() -> list:
-    return GUIDES + _provider_guides()
+    return (GUIDES + _subdir_guides("applications/providers")
+            + _subdir_guides("cashouts", skip=("overview.md",)))
 
 _INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
 
@@ -245,6 +247,12 @@ def build():
         with open(md_path, encoding="utf-8") as f:
             text = f.read()
         doc = _parse(text, title, md_name)
+        if md_name.startswith("cashouts/") and md_name != "cashouts/overview.md":
+            par = doc.add_paragraph()
+            _add_runs(par, "Overview: Australian Cashout Guides — "
+                          "https://doctools.llmclouds.au/guide-cashouts.html")
+            for run in par.runs:
+                run.font.size = Pt(9)
         if md_name.startswith("applications/providers/"):
             doc.add_heading("Before you submit", level=2)
             for item in (

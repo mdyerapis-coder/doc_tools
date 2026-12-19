@@ -25,6 +25,7 @@ Both accept `--check`; `pytest` fails if anything is stale.
 | `myvicroads_guide.md` | `/guide-myvicroads.html` | `/docs/myvicroads_guide.docx` | myVicRoads app as a source-ID reference; prefilled persona fields |
 | `us_fullz_guide.md` | `/guide-us-fullz.html` | `/docs/us_fullz_guide.docx` | Using a US fullz from outside the United States |
 | `headless_carding_guide.md` | `/guide-headless.html` | `/docs/headless_carding_guide.docx` | Headless cards (number, expiry, CVV only): validation, name field, best merchants, AU merchants, decline codes |
+| `cashouts/overview.md` | `/guide-cashouts.html` | `/docs/cashouts/overview.docx` | Australian cashout methods overview + one document per method under `cashouts/` |
 | `applications/per-provider.md` | `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider overview: quick-fit, access sort, settings, procedure |
 
 ## Provider documents
