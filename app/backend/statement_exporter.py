@@ -147,10 +147,10 @@ def _fmt_money(v: float) -> str:
 #   title          — the statement heading the bank uses
 _BANK_PROFILES = {
     "cba": {
-        "balance_suffix": "CR", "signed_balances": False, "date_style": "short",
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
-        "title": "TRANSACTION SUMMARY",
+        "title": "Transaction Summary",
         "col_fracs": (0.093, 0.568, 0.119, 0.106, 0.114),
     },
     "westpac": {
@@ -537,8 +537,12 @@ def generate_statement_pdf(
                        - timedelta(days=1)).strftime("%d/%m/%y")
             except ValueError:
                 eff = _fmt_date_short(row.get("date", ""))
-            lines = [f"Visa Purchase - Receipt {receipt}", cp,
-                     f"Date {eff} Card {card_last4}"]
+            if bank_key == "cba":
+                lines = [f"Visa Purchase - Receipt {receipt}", cp,
+                         f"Card xx{card_last4}"]
+            else:
+                lines = [f"Visa Purchase - Receipt {receipt}", cp,
+                         f"Date {eff} Card {card_last4}"]
 
         desc_cell = [Paragraph(lines[0], normal),
                      *[Paragraph(line, sub_sty) for line in lines[1:]]]

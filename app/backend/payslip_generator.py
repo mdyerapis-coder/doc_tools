@@ -91,6 +91,7 @@ class PayslipData:
     company_addr:     str = "123 Example Street, Melbourne VIC 3000"
     employee_name:    str = "Jane Smith"
     employee_id:      str = "EMP-001"
+    employee_address: str = ""
     position:         str = "Senior Software Engineer"
     department:       str = "Engineering"
     employment_type:  str = "Full-time"      # Full-time | Part-time | Casual
@@ -229,6 +230,20 @@ def draw_employee_info(c, data: PayslipData, W, top_y, t: Theme) -> float:
     _kv(c, col1, y, col2 - col1 - 4 * mm, "Employee name", data.employee_name)
     _kv(c, col2, y, W - SIDE_M - col2, "Employee ID", data.employee_id)
     y -= rh
+    if data.employee_address:
+        _kv(c, col1, y, col2 - col1 - 4 * mm, "Residential address", data.employee_address)
+        _kv(c, col2, y, W - SIDE_M - col2, "Position", data.position)
+        y -= rh
+        _kv(c, col1, y, col2 - col1 - 4 * mm, "Department", data.department)
+        _kv(c, col2, y, W - SIDE_M - col2, "Employment type",
+            data.employment_type or "Full-time")
+        y -= rh
+        _kv(c, col1, y, col2 - col1 - 4 * mm, "Award / agreement", data.award or "—")
+        _kv(c, col2, y, W - SIDE_M - col2, "Pay frequency", data.pay_frequency)
+        y -= rh
+        _kv(c, col1, y, col2 - col1 - 4 * mm, "Tax file number",
+            _mask_tfn(data.tax_file_number))
+        return y - rh + 3 * mm
     _kv(c, col1, y, col2 - col1 - 4 * mm, "Position", data.position)
     _kv(c, col2, y, W - SIDE_M - col2, "Department", data.department)
     y -= rh
@@ -297,146 +312,95 @@ def _money_cell(c, x, y, value, fs, bold=True):
     _text(c, x, y, fmt(value), "right")
 
 
-def draw_earnings(c, data: PayslipData, W, top_y, t: Theme, template: str) -> float:
-    show_ytd = template == "detailed"
-    show_units = template != "compact"
+def _draw_amounts_block(c, W, top_y, t: Theme, template: str, title: str,
+                        items, *, total_label: str, units: bool = False,
+                        note: str = "") -> float:
+    """Shared earnings/deductions/super table: description, optional Units and
+    Rate, This pay and Year to date columns, hairline rule and totals row."""
+    show_ytd = template != "compact"
+    show_units = units and template != "compact"
     fs = 8 if template == "compact" else 9
     rh = 5.6 * mm if template == "compact" else 6.4 * mm
 
     y = top_y - 4 * mm
-    _section_label(c, SIDE_M, y, "Earnings", t)
+    _section_label(c, SIDE_M, y, title, t)
     y -= 6 * mm
 
-    # column right edges
-    cy = W - SIDE_M                       # amount / period
-    ca = W - 52 * mm if show_ytd else W - SIDE_M   # current
-    cr = W - 78 * mm if show_units else ca         # rate
-    cu = W - 100 * mm if show_units else ca        # units
+    ytd_x = W - SIDE_M
+    cur_x = W - 52 * mm if show_ytd else W - SIDE_M
+    rate_x = W - 78 * mm if show_units else cur_x
+    units_x = W - 100 * mm if show_units else cur_x
 
     c.setFillColor(INK_SOFT)
     _font(c, "Helvetica", 7.5)
     if show_units:
-        _text(c, cu, y, "Units", "right")
-        _text(c, cr, y, "Rate", "right")
-    _text(c, ca, y, "Year to date" if show_ytd else "Amount", "right")
+        _text(c, units_x, y, "Units", "right")
+        _text(c, rate_x, y, "Rate", "right")
+    if show_ytd:
+        _text(c, cur_x, y, "This pay", "right")
+        _text(c, ytd_x, y, "Year to date", "right")
+    else:
+        _text(c, cur_x, y, "Amount", "right")
     y -= 5 * mm
 
     total, ytd_total = 0.0, 0.0
-    for item in data.earnings:
+    for item in items:
+        amt = getattr(item, "amount", 0) or 0
+        hours = getattr(item, "hours", 0)
+        rate = getattr(item, "rate", 0)
+        if units:
+            amt = amt or hours * rate
         c.setFillColor(INK)
         _font(c, "Helvetica", fs)
         _text(c, SIDE_M, y, item.description)
-        if show_units and item.hours:
-            _font(c, "Helvetica", fs)
-            _text(c, cu, y, f"{item.hours:.1f}", "right")
-        if show_units and item.rate:
-            _font(c, "Helvetica", fs)
-            _text(c, cr, y, fmt(item.rate), "right")
-        amt = item.amount or item.hours * item.rate
-        _money_cell(c, ca, y, amt, fs)
+        if show_units and hours:
+            _text(c, units_x, y, f"{hours:.1f}", "right")
+        if show_units and rate:
+            _text(c, rate_x, y, fmt(rate), "right")
+        _money_cell(c, cur_x, y, amt, fs)
+        ytd_amt = getattr(item, "ytd_amount", 0) or amt
         if show_ytd:
-            _money_cell(c, cy, y, item.ytd_amount or amt, fs, bold=False)
+            _money_cell(c, ytd_x, y, ytd_amt, fs, bold=False)
         total += amt
-        ytd_total += item.ytd_amount or amt
+        ytd_total += ytd_amt
         y -= rh
 
-    # totals row
     _line(c, SIDE_M, y + rh - 1.4 * mm, W - SIDE_M, y + rh - 1.4 * mm, RULE, 0.7)
     c.setFillColor(INK)
     _font(c, "Helvetica-Bold", fs)
-    _text(c, SIDE_M, y, "Total gross earnings")
-    _money_cell(c, ca, y, total, fs)
+    _text(c, SIDE_M, y, total_label)
+    _money_cell(c, cur_x, y, total, fs)
     if show_ytd:
-        _money_cell(c, cy, y, ytd_total, fs)
-    return y - rh - 2 * mm
+        _money_cell(c, ytd_x, y, ytd_total, fs)
+    y -= rh + 2 * mm
+    if note:
+        c.setFillColor(INK_SOFT)
+        _font(c, "Helvetica-Oblique", 7)
+        _text(c, SIDE_M, y - 0.5 * mm, note)
+        y -= 4 * mm
+    return y
+
+
+def draw_earnings(c, data: PayslipData, W, top_y, t: Theme, template: str) -> float:
+    return _draw_amounts_block(c, W, top_y, t, template, "Earnings",
+                               data.earnings, total_label="Total gross earnings",
+                               units=True)
 
 
 def draw_deductions(c, data: PayslipData, W, top_y, t: Theme, template: str) -> float:
-    show_ytd = template == "detailed"
-    fs = 8 if template == "compact" else 9
-    rh = 5.6 * mm if template == "compact" else 6.4 * mm
-
-    y = top_y - 4 * mm
-    _section_label(c, SIDE_M, y, "Deductions", t)
-    y -= 6 * mm
-
-    cy = W - 52 * mm if show_ytd else W - SIDE_M
-    ca = W - SIDE_M
-
-    c.setFillColor(INK_SOFT)
-    _font(c, "Helvetica", 7.5)
-    if show_ytd:
-        _text(c, cy, y, "This pay", "right")
-        _text(c, ca, y, "Year to date", "right")
-    else:
-        _text(c, ca, y, "Amount", "right")
-    y -= 5 * mm
-
-    total, ytd_total = 0.0, 0.0
-    for item in data.deductions:
-        c.setFillColor(INK)
-        _font(c, "Helvetica", fs)
-        _text(c, SIDE_M, y, item.description)
-        _money_cell(c, ca if not show_ytd else cy, y, item.amount, fs)
-        if show_ytd:
-            _money_cell(c, cy, y, item.ytd_amount or item.amount, fs, bold=False)
-        total += item.amount
-        ytd_total += item.ytd_amount or item.amount
-        y -= rh
-
-    _line(c, SIDE_M, y + rh - 1.4 * mm, W - SIDE_M, y + rh - 1.4 * mm, RULE, 0.7)
-    c.setFillColor(INK)
-    _font(c, "Helvetica-Bold", fs)
-    _text(c, SIDE_M, y, "Total deductions")
-    _money_cell(c, ca if not show_ytd else cy, y, total, fs)
-    if show_ytd:
-        _money_cell(c, cy, y, ytd_total, fs)
-    return y - rh - 2 * mm
+    return _draw_amounts_block(c, W, top_y, t, template, "Deductions",
+                               data.deductions, total_label="Total deductions")
 
 
 def draw_employer_contributions(c, data: PayslipData, W, top_y, t: Theme,
                                 template: str = "standard") -> float:
     if not data.employer_contributions:
         return top_y
-
-    show_ytd = template == "detailed"
-    fs = 9
-    rh = 6.4 * mm
-
-    y = top_y - 4 * mm
-    _section_label(c, SIDE_M, y, "Employer superannuation", t)
-    y -= 6 * mm
-
-    cy = W - 52 * mm if show_ytd else W - SIDE_M
-    ca = W - SIDE_M
-
-    c.setFillColor(INK_SOFT)
-    _font(c, "Helvetica", 7.5)
-    if show_ytd:
-        _text(c, cy, y, "This pay", "right")
-        _text(c, ca, y, "Year to date", "right")
-    else:
-        _text(c, ca, y, "Amount", "right")
-    y -= 5 * mm
-
-    total, ytd_total = 0.0, 0.0
-    for item in data.employer_contributions:
-        c.setFillColor(INK)
-        _font(c, "Helvetica", fs)
-        _text(c, SIDE_M, y, item.description)
-        _money_cell(c, ca if not show_ytd else cy, y, item.amount, fs)
-        if show_ytd:
-            _money_cell(c, cy, y, item.ytd_amount or item.amount, fs, bold=False)
-        total += item.amount
-        ytd_total += item.ytd_amount or item.amount
-        y -= rh
-
-    c.setFillColor(INK_SOFT)
-    _font(c, "Helvetica-Oblique", 7)
-    _text(c, SIDE_M, y - 0.5 * mm,
-          "Superannuation guarantee contributions are paid by the employer in "
-          "addition to salary.")
-    return y - 6 * mm
+    return _draw_amounts_block(
+        c, W, top_y, t, template, "Employer superannuation",
+        data.employer_contributions, total_label="Total employer superannuation",
+        note="Superannuation guarantee contributions are paid by the employer "
+             "in addition to salary.")
 
 
 def draw_leave_balances(c, data: PayslipData, W, top_y, t: Theme) -> float:

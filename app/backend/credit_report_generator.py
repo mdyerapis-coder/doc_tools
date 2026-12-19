@@ -112,6 +112,221 @@ def _account_age(opened: str, as_at: str) -> str:
     return f"{months}m"
 
 
+def _credit_table(rows, widths, header=True):
+    t = Table(rows, colWidths=widths, repeatRows=1 if header else 0)
+    style = [
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE_LT),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]
+    if header:
+        style += [("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                  ("LINEBELOW", (0, 0), (-1, 0), 0.6, RULE)]
+    t.setStyle(TableStyle(style))
+    return t
+
+
+def _credit_meta_block(story, usable_w, subject_name, date_of_birth, address,
+                       source_id, report_ref, small, bold, normal):
+    def _long_date(iso):
+        try:
+            return datetime.strptime(iso, "%Y-%m-%d").strftime("%d %B %Y")
+        except ValueError:
+            return iso or "—"
+
+    txn_id = "TX" + report_ref[-8:]
+    rows = [
+        [Paragraph("Report for", small), Paragraph(subject_name or "—", bold),
+         Paragraph("Data level", small), Paragraph("Comprehensive", bold)],
+        [Paragraph("Date of birth", small), Paragraph(_long_date(date_of_birth), normal),
+         Paragraph("Date generated", small),
+         Paragraph(datetime.now().strftime("%d %b %Y - %H:%M"), normal)],
+        [Paragraph("Address", small), Paragraph(address or "—", normal),
+         Paragraph("Transaction ID", small), Paragraph(txn_id, normal)],
+        [Paragraph("Verified source ID", small), Paragraph(source_id or "—", normal),
+         Paragraph("Permission type", small),
+         Paragraph("Consumer report + Commercial report", normal)],
+    ]
+    tbl = Table(rows, colWidths=[usable_w * 0.16, usable_w * 0.36,
+                                 usable_w * 0.18, usable_w * 0.30])
+    tbl.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.25, RULE_LT),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story += [tbl, Spacer(1, 4 * mm),
+              Paragraph("Summary &nbsp;·&nbsp; Identity details &nbsp;·&nbsp; "
+                        "Credit enquiries &nbsp;·&nbsp; Accounts &amp; repayments "
+                        "&nbsp;·&nbsp; Insolvencies &amp; court actions", small),
+              Spacer(1, 3 * mm)]
+
+
+def _credit_score_block(story, usable_w, score, band_label, subject_name,
+                        bold, small):
+    story.append(Paragraph("Summary", ParagraphStyle(
+        "sec", fontName="Helvetica-Bold", fontSize=9.5, leading=12,
+        textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    score_tbl = Table(
+        [[Paragraph("Credit score", bold),
+          Paragraph(str(score), ParagraphStyle("sc", fontName="Helvetica-Bold",
+                  fontSize=20, leading=24, alignment=TA_CENTER, textColor=INK)),
+          Paragraph(f"Band: {band_label}", bold),
+          Paragraph(f"Subject: {subject_name or '—'}", small)]],
+        colWidths=[usable_w * 0.25, usable_w * 0.2, usable_w * 0.25, usable_w * 0.3],
+    )
+    score_tbl.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("BOX", (0, 0), (-1, -1), 0.5, RULE),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story += [score_tbl,
+              Paragraph("Score scale 0–1200. A higher score indicates a lower "
+                        "assessed credit risk.", small),
+              Spacer(1, 3 * mm)]
+    factors = [
+        ("Historical Consumer Credit Application Information",
+         "The type and frequency of historical credit applications can be an "
+         "indicator of risk."),
+        ("Account Repayment History",
+         "Repayment history information can have an impact on risk."),
+        ("Lack of Consumer Adverse Information",
+         "Having no consumer adverse information can have an impact on risk."),
+        ("Consumer Credit Application Pattern",
+         "The type and frequency of credit applications can impact risk."),
+    ]
+    ft = Table([[Paragraph("Score key contributing factors", bold), ""]] +
+               [[Paragraph(a, bold), Paragraph(b, small)] for a, b in factors],
+               colWidths=[usable_w * 0.42, usable_w * 0.58])
+    ft.setStyle(TableStyle([
+        ("SPAN", (0, 0), (1, 0)), ("LINEBELOW", (0, 0), (-1, 0), 0.5, RULE),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.25, RULE_LT),
+        ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story += [ft, Spacer(1, 4 * mm)]
+
+
+def _credit_headlines_block(story, usable_w, enquiries, accounts, repayments,
+                            small, bold, right):
+    total_limit = sum(float(a.get("limit", 0)) for a in accounts)
+    n_accounts, n_enquiries = len(accounts), len(enquiries)
+    n_defaults = sum(1 for r in repayments
+                     if "default" in str(r.get("status", "")).lower())
+    today_dt = datetime.now()
+
+    def _within(days):
+        cnt = 0
+        for e in enquiries:
+            try:
+                d = datetime.strptime(str(e.get("date", ""))[:10], "%Y-%m-%d")
+            except ValueError:
+                continue
+            if (today_dt - d).days <= days:
+                cnt += 1
+        return cnt
+
+    n_3m, n_5y = _within(90), _within(365 * 5)
+    story.append(Paragraph("Headlines", ParagraphStyle(
+        "sec2", fontName="Helvetica-Bold", fontSize=9.5, leading=12,
+        textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    rows = [
+        [Paragraph("Adverse on file", small), Paragraph("Yes" if n_defaults else "No", bold),
+         Paragraph("Credit enquiries", small), Paragraph(str(n_enquiries), bold)],
+        [Paragraph("Accounts", small), Paragraph(str(n_accounts), bold),
+         Paragraph("Defaults", small), Paragraph(str(n_defaults), bold)],
+        [Paragraph("Total limit", small), Paragraph(_fmt_money(total_limit), bold),
+         Paragraph("Worst RHI status last 24m", small), Paragraph("0", bold)],
+    ]
+    ht = Table(rows, colWidths=[usable_w * 0.22, usable_w * 0.28,
+                                usable_w * 0.28, usable_w * 0.22])
+    ht.setStyle(TableStyle([
+        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.25, RULE_LT),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story += [ht, Spacer(1, 4 * mm)]
+    return total_limit, n_accounts, n_enquiries, n_defaults, n_3m, n_5y
+
+
+def _credit_extra_tables(story, usable_w, accounts, total_limit, n_accounts,
+                         n_enquiries, n_defaults, n_3m, n_5y, normal, bold_r,
+                         right, small):
+    story.append(Paragraph("Credit enquiries & defaults", ParagraphStyle(
+        "sec3", fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(Paragraph(f"No. of enquiries: {n_enquiries} "
+                           f"&nbsp;&nbsp; No. of defaults: {n_defaults}", small))
+    ed = [[Paragraph("Data", normal), Paragraph("Enquiries in last 3 months", bold_r),
+           Paragraph("Enquiries in last 5 years", bold_r), Paragraph("Defaults", bold_r)],
+          [Paragraph("Consumer", normal), Paragraph(str(n_3m), right),
+           Paragraph(str(n_5y), right), Paragraph(str(n_defaults), right)]]
+    story += [_credit_table(ed, [usable_w * 0.22, usable_w * 0.26,
+                                 usable_w * 0.26, usable_w * 0.26]),
+              Spacer(1, 4 * mm)]
+    story.append(Paragraph("Personal insolvencies & court actions", ParagraphStyle(
+        "sec4", fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    insol = [[Paragraph("Data", normal), Paragraph("No. of actions", bold_r)],
+             [Paragraph("Personal insolvency", normal), Paragraph("0", right)],
+             [Paragraph("Default judgement", normal), Paragraph("0", right)],
+             [Paragraph("Other court actions", normal), Paragraph("0", right)]]
+    story += [_credit_table(insol, [usable_w * 0.6, usable_w * 0.4]),
+              Spacer(1, 4 * mm)]
+    story.append(Paragraph("Accounts & repayments", ParagraphStyle(
+        "sec5", fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(Paragraph(f"No. of accounts: {n_accounts} &nbsp;&nbsp; Worst RHI "
+                           f"status last 24m: 0 &nbsp;&nbsp; Total limit: "
+                           f"{_fmt_money(total_limit)}", small))
+    story.append(Spacer(1, 1.5 * mm))
+    acc = [[Paragraph("Account type", normal), Paragraph("No. of accounts", bold_r),
+            Paragraph("Total current limits", bold_r),
+            Paragraph("Worst repayment status", bold_r)]]
+    by_type = {}
+    for a in accounts:
+        t = str(a.get("type", "Other"))
+        cnt, lim = by_type.get(t, (0, 0.0))
+        by_type[t] = (cnt + 1, lim + float(a.get("limit", 0)))
+    acc.append([Paragraph("All consumer accounts", normal), Paragraph(str(n_accounts), right),
+                Paragraph(_fmt_money(total_limit), right), Paragraph("0", right)])
+    for t, (cnt, lim) in by_type.items():
+        acc.append([Paragraph(t, normal), Paragraph(str(cnt), right),
+                    Paragraph(_fmt_money(lim), right), Paragraph("0", right)])
+    story += [_credit_table(acc, [usable_w * 0.4, usable_w * 0.2,
+                                  usable_w * 0.22, usable_w * 0.18]),
+              Spacer(1, 4 * mm)]
+
+
+def _credit_identity_block(story, usable_w, subject_name, date_of_birth,
+                           address, source_id, normal):
+    story.append(Paragraph("Identity details", ParagraphStyle(
+        "sec6", fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=INK)))
+    story.append(Spacer(1, 1.5 * mm))
+    ident = [[Paragraph("ID source", normal), Paragraph("Names", normal),
+              Paragraph("Date of birth", normal), Paragraph("Address", normal)],
+             [Paragraph(source_id or "Primary", normal),
+              Paragraph(subject_name or "—", normal),
+              Paragraph(_fmt_date(date_of_birth) if date_of_birth else "—", normal),
+              Paragraph(address or "—", normal)]]
+    story += [_credit_table(ident, [usable_w * 0.22, usable_w * 0.28,
+                                    usable_w * 0.18, usable_w * 0.32]),
+              Spacer(1, 4 * mm)]
+
+
 def generate_credit_report_pdf(
     subject_name:  str,
     bureau_key:    str  = "equifax",
@@ -191,52 +406,24 @@ def generate_credit_report_pdf(
                                            textColor=INK)))
         story.append(Spacer(1, 1.5 * mm))
 
-    def _clean_table(rows, col_widths, header=True, totals_last=False):
-        t = Table(rows, colWidths=col_widths, repeatRows=1 if header else 0)
-        style = [
-            ("TEXTCOLOR", (0, 0), (-1, -1), INK),
-            ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE_LT),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ]
-        if header:
-            style.append(("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"))
-            style.append(("LINEBELOW", (0, 0), (-1, 0), 0.6, RULE))
-        if totals_last:
-            style.append(("LINEABOVE", (0, -1), (-1, -1), 0.75, RULE))
-        t.setStyle(TableStyle(style))
-        return t
-
-    # ── Score summary ─────────────────────────────────────────────────
-    _section("Score summary")
-    score_tbl = Table(
-        [[Paragraph("Credit score", bold),
-          Paragraph(str(score), ParagraphStyle("sc", fontName="Helvetica-Bold",
-                  fontSize=20, leading=24, alignment=TA_CENTER, textColor=INK)),
-          Paragraph(f"Band: {band_label}", bold),
-          Paragraph(f"Subject: {subject_name or '—'}", small)]],
-        colWidths=[usable_w * 0.25, usable_w * 0.2, usable_w * 0.25, usable_w * 0.3],
-    )
-    score_tbl.setStyle(TableStyle([
-        ("TEXTCOLOR", (0, 0), (-1, -1), INK),
-        ("BOX", (0, 0), (-1, -1), 0.5, RULE),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("LEFTPADDING", (0, 0), (-1, -1), 6),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-    ]))
-    story.append(score_tbl)
-    story.append(Paragraph(
-        "Score scale 0–1200. A higher score indicates a lower assessed credit risk.",
-        small))
-    story.append(Spacer(1, 5 * mm))
+    # ── Report metadata / summary / headlines / identity overview ─────
+    _credit_meta_block(story, usable_w, subject_name, date_of_birth, address,
+                       source_id, report_ref, small, bold, normal)
+    _credit_score_block(story, usable_w, score, band_label, subject_name,
+                        bold, small)
+    _total_limit, _n_accounts, _n_enquiries, _n_defaults, _n_3m, _n_5y = \
+        _credit_headlines_block(story, usable_w, enquiries, accounts,
+                                repayments, small, bold, right)
+    _credit_extra_tables(story, usable_w, accounts, _total_limit, _n_accounts,
+                         _n_enquiries, _n_defaults, _n_3m, _n_5y,
+                         normal, bold_r, right, small)
+    _credit_identity_block(story, usable_w, subject_name, date_of_birth,
+                           address, source_id, normal)
 
     # ── Personal details ──────────────────────────────────────────────
     _section("Personal details")
     prows = [["Subject name", subject_name or "—",
-              "Date of birth", date_of_birth or "—"]]
+              "Date of birth", _fmt_date(date_of_birth) if date_of_birth else "—"]]
     if source_id:
         prows.append(["Verified source ID", source_id, "", ""])
     if address:
@@ -270,7 +457,7 @@ def generate_credit_report_pdf(
             Paragraph(str(row.get("type", "Credit enquiry")), normal),
             Paragraph(_fmt_money(float(row.get("amount", 0))), right),
         ])
-    story.append(_clean_table(edata,
+    story.append(_credit_table(edata,
         [24 * mm, usable_w - 24 * mm - 34 * mm - 26 * mm, 34 * mm, 26 * mm]))
     story.append(Spacer(1, 5 * mm))
 
@@ -293,7 +480,7 @@ def generate_credit_report_pdf(
             Paragraph(str(row.get("status", "Current")), normal),
             Paragraph(_account_age(str(row.get("opened", "")), today_iso), normal),
         ])
-    story.append(_clean_table(adata,
+    story.append(_credit_table(adata,
         [26 * mm, usable_w - 26 * mm - 26 * mm - 26 * mm - 24 * mm - 18 * mm,
          26 * mm, 26 * mm, 24 * mm, 18 * mm]))
     story.append(Spacer(1, 5 * mm))
@@ -313,7 +500,7 @@ def generate_credit_report_pdf(
             Paragraph(_fmt_money(float(row.get("amount", 0))), right),
             Paragraph(str(row.get("status", "Paid on time")), normal),
         ])
-    story.append(_clean_table(rdata,
+    story.append(_credit_table(rdata,
         [24 * mm, usable_w - 24 * mm - 26 * mm - 30 * mm, 26 * mm, 30 * mm]))
     story.append(Spacer(1, 5 * mm))
 

@@ -190,6 +190,7 @@ def generate_super_pdf(
     units_open = round(opening_balance / unit_price, 2) if unit_price else 0.0
     units_added = round(net_contrib / unit_price, 2) if unit_price else 0.0
     units_close = round(units_open + units_added, 2)
+    unit_price_end = round(closing / units_close, 4) if units_close else unit_price
 
     left = [l for l in [
         fund.get("full_name", ""),
@@ -210,8 +211,12 @@ def generate_super_pdf(
         wordmark=fund["name"], accent=fund["accent"],
         left_lines=left, title="SUPER STATEMENT",
         right_lines=right, head_h=HEAD_H / mm,
-        footer_text=f"{fund['full_name']} super statement"
-                    + (f" · ABN {fund['abn']}" if fund.get("abn") else "")))
+        footer_text=" · ".join(x for x in [
+            fund.get("full_name", ""), fund.get("address", ""),
+            f"T {fund['phone']}" if fund.get("phone") else "",
+            fund.get("website", ""),
+            f"ABN {fund['abn']}" if fund.get("abn") else "",
+        ] if x)))
 
     title = doc_title or f"{fund['name']} Superannuation Statement"
     doc = SimpleDocTemplate(
@@ -295,6 +300,7 @@ def generate_super_pdf(
     inv_rows = [
         [Paragraph("Option", small), Paragraph(opt_name, normal)],
         [Paragraph("Unit price (start of period)", small), Paragraph(f"{unit_price:.4f}", right)],
+        [Paragraph("Unit price (end of period)", small), Paragraph(f"{unit_price_end:.4f}", right)],
         [Paragraph("Units held at start", small), Paragraph(f"{units_open:,.2f}", right)],
         [Paragraph("Units purchased this period", small), Paragraph(f"{units_added:,.2f}", right)],
         [Paragraph("Units held at end", small), Paragraph(f"{units_close:,.2f}", bold_r)],
@@ -352,15 +358,16 @@ def generate_super_pdf(
         ])
     # Totals row
     tdata.append([
-        Paragraph("Total for period", bold),
+        Paragraph("Total", bold),
         Paragraph("", normal),
         Paragraph("", normal),
         Paragraph(_fmt_money(total_employer), bold_r),
         Paragraph(_fmt_money(total_employee), bold_r),
         Paragraph(_fmt_money(total_contrib), bold_r),
     ])
-    ct = Table(tdata, colWidths=[22 * mm, usable_w - 22 * mm - 26 * mm - 22 * mm - 22 * mm - 22 * mm,
-                                 26 * mm, 22 * mm, 22 * mm, 22 * mm], repeatRows=1)
+    _cw = [22 * mm, usable_w - 22 * mm - 40 * mm - 22 * mm - 22 * mm - 22 * mm,
+           40 * mm, 22 * mm, 22 * mm, 22 * mm]
+    ct = Table(tdata, colWidths=_cw, repeatRows=1)
     ct.setStyle(TableStyle([
         ("TEXTCOLOR", (0, 0), (-1, -1), INK),
         ("LINEBELOW", (0, 0), (-1, -1), 0.25, RULE_LT),

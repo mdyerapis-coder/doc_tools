@@ -355,21 +355,26 @@ def test_tailoring_needs_minimum_places(monkeypatch):
 
 
 def _overlapping_words(pdf_path: str) -> list:
-    """Word boxes from pdftotext -bbox-layout that intersect by >1pt both axes."""
+    """Word boxes from pdftotext -bbox-layout that intersect by >1pt both axes.
+
+    Compared per page: repeated headers/footers on different pages share
+    coordinates and are not visual overlaps."""
     import re
     import subprocess
     xml = subprocess.run(["pdftotext", "-bbox-layout", pdf_path, "-"],
                          capture_output=True, text=True).stdout
-    words = [(float(a), float(b), float(c), float(d), e) for a, b, c, d, e in
-             re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" '
-                        r'xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', xml)]
+    pages = re.split(r'<page\s+', xml)[1:] or [xml]
     hits = []
-    for i in range(len(words)):
-        for j in range(i + 1, len(words)):
-            a, b = words[i], words[j]
-            if (min(a[2], b[2]) - max(a[0], b[0]) > 1
-                    and min(a[3], b[3]) - max(a[1], b[1]) > 1):
-                hits.append((a[4], b[4]))
+    for page in pages:
+        words = [(float(a), float(b), float(c), float(d), e) for a, b, c, d, e in
+                 re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" '
+                            r'xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', page)]
+        for i in range(len(words)):
+            for j in range(i + 1, len(words)):
+                a, b = words[i], words[j]
+                if (min(a[2], b[2]) - max(a[0], b[0]) > 1
+                        and min(a[3], b[3]) - max(a[1], b[1]) > 1):
+                    hits.append((a[4], b[4]))
     return hits
 
 
@@ -395,11 +400,31 @@ def test_statements_have_no_overlapping_text(tmp_path):
         assert _overlapping_words(str(p)) == [], bank
 
 
+def test_all_generated_docs_have_no_overlapping_text(tmp_path):
+    """Every document type must be overlap-free across bank/fund/bureau variants."""
+    from pipeline import run_pipeline
+    combos = [
+        dict(bank_key="anz", fund_key="australiansuper", bureau_key="equifax"),
+        dict(bank_key="westpac", fund_key="hostplus", bureau_key="illion"),
+        dict(bank_key="cba", fund_key="rest", bureau_key="equifax"),
+    ]
+    for i, combo in enumerate(combos):
+        spec = _spec(statements=2, **combo)
+        res = run_pipeline(spec)
+        for name, pdf in res.file_map().items():
+            if not name.endswith(".pdf"):
+                continue
+            p = tmp_path / f"{i}_{name}"
+            p.write_bytes(pdf)
+            assert _overlapping_words(str(p)) == [], (combo, name)
+
+
 def test_big4_profile_wording():
     """Big-4 headings/notation follow the banks' own published samples."""
     from statement_exporter import _bank_profile, generate_statement_pdf
     assert _bank_profile("westpac")["signed_balances"] is True
-    assert _bank_profile("cba")["balance_suffix"] == "CR"
+    assert _bank_profile("cba")["balance_suffix"] == ""
+    assert _bank_profile("cba")["title"] == "Transaction Summary"
     assert _bank_profile("nab")["title"] == "ACCOUNT BALANCE SUMMARY"
     assert _bank_profile("anz")["summary_labels"][1] == "Total Deposits:"
     pdf = generate_statement_pdf(
@@ -720,14 +745,18 @@ def test_profiles_encrypted_at_rest(tmp_path):
     assert client.get("/api/profiles/p1", headers=AUTH).json()["name"] == "Secret Name"
 
 
-def test_internal_links_ok():
+def _load_script(name: str):
     import importlib.util
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     spec = importlib.util.spec_from_file_location(
-        "check_links", os.path.join(root, "scripts", "check_links.py"))
+        name, os.path.join(root, "scripts", f"{name}.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.check() == []
+    return mod
+
+
+def test_internal_links_ok():
+    assert _load_script("check_links").check() == []
 
 
 def test_guide_pages_have_meta_calculators_and_search():
@@ -914,30 +943,94 @@ def test_backup_data_script(tmp_path, monkeypatch):
     assert sent["key"].startswith("doc_tools/backups/data-") and sent["key"].endswith(".tar.gz")
 
 
+def _layout_mod():
+    return _load_script("layout_diff")
+
+
+def _assert_geometry(gen: str, base: dict, label: str, corr: float,
+                     band: float, lo: float, hi: float):
+    d = _layout_mod().compare_baseline(gen, base)
+    assert d["profile_corr"] >= corr, (label, d)
+    assert d["band_match"] >= band, (label, d)
+    ratio = d["gen_ink"] / max(d["ref_ink"], 1e-6)
+    assert lo <= ratio <= hi, (label, d)
+
+
 def test_layout_similarity_baseline():
     """Generated statements must stay near the measured big-4 geometry baseline."""
-    import importlib.util
     from pipeline import run_pipeline
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    spec = importlib.util.spec_from_file_location(
-        "layout_diff", os.path.join(root, "scripts", "layout_diff.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
     baseline = json.load(open(os.path.join(refdir, "layout_baseline.json")))
     for bank, base in baseline.items():
         s = _spec()
         s.bank_key = bank
         s.statements = 1
-        res = run_pipeline(s)
         gen = f"/tmp/_layout_{bank}.pdf"
         with open(gen, "wb") as f:
-            f.write(res.file_map()["bank_statement_01.pdf"])
-        d = mod.compare_baseline(gen, base)
-        assert d["profile_corr"] >= -0.05, (bank, d)
-        assert d["band_match"] >= 0.18, (bank, d)
-        ratio = d["gen_ink"] / max(d["ref_ink"], 1e-6)
-        assert 0.4 <= ratio <= 2.0, (bank, d)
+            f.write(run_pipeline(s).file_map()["bank_statement_01.pdf"])
+        _assert_geometry(gen, base, bank, -0.05, 0.18, 0.4, 2.0)
+
+
+def test_all_doc_geometry_baselines():
+    """Payslip, super and credit report stay near their genuine reference
+    geometry baselines (ink profile, band positions, ink ratio)."""
+    from pipeline import run_pipeline
+    refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    fm = run_pipeline(_spec(statements=1)).file_map()
+    checks = {"payslip": "payslip_01.pdf", "super": "super_statement.pdf",
+              "credit": "credit_report.pdf"}
+    for name, filename in checks.items():
+        gen = f"/tmp/_doc_base_{name}.pdf"
+        with open(gen, "wb") as f:
+            f.write(fm[filename])
+        base = json.load(open(os.path.join(refdir, f"{name}_baseline.json")))
+        _assert_geometry(gen, base, name, -0.15, 0.20, 0.25, 2.0)
+
+
+def test_reference_sections_for_all_docs():
+    """Required fields/sections taken from the genuine reference documents."""
+    import subprocess
+    from pipeline import run_pipeline
+    res = run_pipeline(_spec(statements=1, employee_contribution=100))
+    fm = res.file_map()
+    required = {
+        "payslip_01.pdf": [
+            "PAYSLIP", "ABN", "Pay period", "Payment date", "Employee name",
+            "Employee ID", "Residential address", "Tax file number",
+            "PAY SUMMARY", "This pay", "Year to date", "EARNINGS",
+            "Units", "Rate", "DEDUCTIONS", "EMPLOYER SUPERANNUATION",
+            "DISBURSEMENT DETAILS", "Bank", "BSB", "Account number",
+        ],
+        "bank_statement_01.pdf": [
+            "ACCOUNT BALANCE SUMMARY", "Account balance summary",
+            "Statement starts", "Statement ends", "Opening balance",
+            "Total credits", "Total debits", "Closing balance",
+            "Brought forward", "Totals for this statement",
+            "Please retain this statement for taxation purposes",
+        ],
+        "super_statement.pdf": [
+            "SUPER STATEMENT", "Statement no.", "Member", "Opening balance",
+            "Closing balance", "Investment option",
+            "Unit price (start of period)", "Unit price (end of period)",
+            "Units held at end", "Contributions", "Superannuation Guarantee",
+            "Salary sacrifice",
+        ],
+        "credit_report.pdf": [
+            "CREDIT REPORT", "Report for", "Data level", "Transaction ID",
+            "Permission type", "Summary", "Score key contributing factors",
+            "Headlines", "Credit enquiries & defaults",
+            "Personal insolvencies & court actions", "Accounts & repayments",
+            "Identity details", "Repayment history", "Responsible lending",
+        ],
+    }
+    for filename, tokens in required.items():
+        pdf = f"/tmp/_sections_{filename}"
+        with open(pdf, "wb") as f:
+            f.write(fm[filename])
+        text = subprocess.run(["pdftotext", "-layout", pdf, "-"],
+                              capture_output=True, text=True).stdout
+        for token in tokens:
+            assert token in text, (filename, token)
 
 
 def test_guide_js_behavior():

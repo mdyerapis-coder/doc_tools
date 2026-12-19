@@ -157,7 +157,8 @@ _PAY_PERIOD_HOURS = {
 
 def _build_earnings(spec: PersonaSpec, a: dict) -> list[EarningItem]:
     hours = _PAY_PERIOD_HOURS.get(spec.pay_frequency, 0)
-    earnings = [EarningItem(description="Salary", hours=hours, rate=0,
+    hourly = round(a["salary_amt"] / hours, 2) if hours else 0.0
+    earnings = [EarningItem(description="Salary", hours=hours, rate=hourly,
                             amount=a["salary_amt"], ytd_amount=a["ytd_salary"])]
     if a["overtime_amt"]:
         earnings.append(EarningItem(description="Overtime",
@@ -235,6 +236,7 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
                           or _employer_address(spec.employer_abn, spec.employer)),
             employee_name=spec.name,
             employee_id=f"{spec.name.split()[0][:3].upper()}{1000 + i}",
+            employee_address=spec.address,
             position=spec.position,
             department=spec.department,
             employment_type=spec.employment_type,

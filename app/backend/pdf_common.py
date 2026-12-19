@@ -111,8 +111,13 @@ def draw_footer(c, W: float, bot_m: float, left_text: str, page: int,
     c.line(15 * mm, bot_m - rule_off * mm, W - 15 * mm, bot_m - rule_off * mm)
     c.setFillColor(colors.HexColor("#444444"))
     c.setFont("Helvetica", font_size)
-    c.drawString(15 * mm, bot_m - text_off * mm, left_text)
-    c.drawRightString(W - 15 * mm, bot_m - text_off * mm, f"Page {page}")
+    page_text = f"Page {page}"
+    avail = (W - 30 * mm) - c.stringWidth(page_text, "Helvetica", font_size) - 4 * mm
+    txt = left_text
+    while txt and c.stringWidth(txt, "Helvetica", font_size) > avail:
+        txt = txt[:-2] + "…" if len(txt) > 2 else ""
+    c.drawString(15 * mm, bot_m - text_off * mm, txt)
+    c.drawRightString(W - 15 * mm, bot_m - text_off * mm, page_text)
 
 
 def apply_watermark(c, W: float, H: float, enabled: bool, text: str = "SAMPLE"):
