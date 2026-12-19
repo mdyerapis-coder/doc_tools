@@ -25,6 +25,7 @@ GUIDES = [
     ("applications/per-provider.md", "guide-applications.html",
      "Per-Provider Application Guide"),
     ("cashouts/overview.md", "guide-cashouts.html", "Cashout Guides"),
+    ("loans/overview.md", "guide-loans.html", "Loan & Card Approval Guides"),
 ]
 
 _CSS = """  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
@@ -111,6 +112,7 @@ _HEAD = """<!doctype html>
     <a href="/guide-headless.html">Headless carding guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-cashouts.html">Cashout guides</a>
+    <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
   <div class="stamp">{stamp}</div>
@@ -192,6 +194,8 @@ _GUIDE_DESCRIPTIONS = {
                                 "Which bundle to submit to telcos, BNPL, digital lenders, payday lenders and card issuers."),
     "guide-cashouts.html": ("Cashout Guides",
                             "Turning Australian credit/debit cards, BNPL and loans into cash — 13 methods."),
+    "guide-loans.html": ("Loan & Card Approval Guides",
+                         "Getting approved for Australian credit/debit cards and loans — 12 guides."),
     "guide-usage.html": ("Usage Guide",
                          "Generating, verifying and delivering bundles end-to-end."),
 }
@@ -278,31 +282,43 @@ def _guides_index() -> str:
         "||(f==='photo'&&li.getAttribute('data-photo')==='1');"
         "li.classList.toggle('chip-hidden',!ok);});});});})();</script>"
     )
-    sections.append(_cashout_index())
+    for spec in _SUBDIR_INDEXES:
+        sections.append(_subdir_index(*spec))
     sections.append("</div>")
     return "".join(sections)
 
 
-def _cashout_index() -> str:
-    """Section listing one document per cashout method."""
-    cdir = os.path.join(ROOT, "docs", "cashouts")
-    if not os.path.isdir(cdir):
+# subdir -> (heading, blurb, page, page label)
+_SUBDIR_INDEXES = [
+    ("cashouts", "Cashout methods",
+     "One document per cashout method — turning Australian credit/debit cards, "
+     "BNPL and loans into cash.", "guide-cashouts.html", "Cashout Guides"),
+    ("loans", "Loan & card approval guides",
+     "One document per application type — getting approved for Australian "
+     "credit/debit cards and loans.", "guide-loans.html", "Loan & Card Approval Guides"),
+]
+
+
+def _subdir_index(subdir: str, heading: str, blurb: str, page: str,
+                  page_label: str) -> str:
+    """Section listing one document per markdown file under docs/<subdir>/."""
+    sdir = os.path.join(ROOT, "docs", subdir)
+    if not os.path.isdir(sdir):
         return ""
-    parts = ["<h2>Cashout methods</h2>"
-             "<p>One document per cashout method — turning Australian credit/debit cards, "
-             "BNPL and loans into cash. Full overview on the "
-             '<a href="/guide-cashouts.html">Cashout Guides</a> page.</p><ul>']
-    for name in sorted(os.listdir(cdir)):
+    parts = [f"<h2>{html.escape(heading)}</h2><p>{html.escape(blurb)} "
+             f'Full overview on the <a href="/{page}">{html.escape(page_label)}</a> '
+             "page.</p><ul>"]
+    for name in sorted(os.listdir(sdir)):
         if not name.endswith(".md") or name == "overview.md":
             continue
         slug = name[:-3]
-        with open(os.path.join(cdir, name), encoding="utf-8") as f:
+        with open(os.path.join(sdir, name), encoding="utf-8") as f:
             lines = f.read().splitlines()
         title = lines[0].lstrip("# ").strip() if lines else slug
         meta = next((ln for ln in lines if ln.startswith("**Type:**")), "")
         detail = meta.replace("**Type:**", "").strip()
         parts.append(
-            f'<li><a href="/docs/cashouts/{slug}.docx">{html.escape(title)}</a>'
+            f'<li><a href="/docs/{subdir}/{slug}.docx">{html.escape(title)}</a>'
             + (f' — {html.escape(detail)}' if detail else "")
             + "</li>"
         )
@@ -334,12 +350,14 @@ def _md_to_html(md_text: str) -> str:
     # In-page links written for docs/ map to the served page name.
     for name in ("guide-applications.html", "guide-usage.html",
                  "guide-us-fullz.html", "guide-headless.html",
-                 "guide-cashouts.html"):
+                 "guide-cashouts.html", "guide-loans.html"):
         body = body.replace(f'href="{name}"', f'href="/{name}"')
     body = re.sub(r'href="providers/([^"]+\.docx)"',
                   r'href="/docs/providers/\1"', body)
     body = re.sub(r'href="cashouts/([^"]+\.docx)"',
                   r'href="/docs/cashouts/\1"', body)
+    body = re.sub(r'href="loans/([^"]+\.docx)"',
+                  r'href="/docs/loans/\1"', body)
     if toc:
         toc = toc.replace('href="guide-applications.html"',
                           'href="/guide-applications.html"')
@@ -356,8 +374,9 @@ def _source_rev(md_path: str) -> str:
 
 def _docx_name(md_name: str) -> str:
     base = os.path.basename(md_name).rsplit(".", 1)[0] + ".docx"
-    if md_name.startswith("cashouts/"):
-        return "cashouts/" + base
+    for sub in ("cashouts/", "loans/"):
+        if md_name.startswith(sub):
+            return sub + base
     return base
 
 
@@ -401,11 +420,12 @@ def _guide_sources() -> list:
     for name in sorted(os.listdir(pdir)):
         if name.endswith(".md"):
             out.append((f"applications/providers/{name}", f"providers/{name[:-3]}.docx"))
-    cdir = os.path.join(ROOT, "docs", "cashouts")
-    if os.path.isdir(cdir):
-        for name in sorted(os.listdir(cdir)):
-            if name.endswith(".md") and name != "overview.md":
-                out.append((f"cashouts/{name}", f"cashouts/{name[:-3]}.docx"))
+    for sub in ("cashouts", "loans"):
+        sdir = os.path.join(ROOT, "docs", sub)
+        if os.path.isdir(sdir):
+            for name in sorted(os.listdir(sdir)):
+                if name.endswith(".md") and name != "overview.md":
+                    out.append((f"{sub}/{name}", f"{sub}/{name[:-3]}.docx"))
     return out
 
 

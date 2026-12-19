@@ -33,6 +33,8 @@ GUIDES = [
      "Per-Provider Application Guide"),
     ("cashouts/overview.md", "cashouts/overview.docx",
      "Australian Cashout Guides"),
+    ("loans/overview.md", "loans/overview.docx",
+     "Australian Loan & Card Approval Guides"),
 ]
 
 
@@ -52,7 +54,8 @@ def _subdir_guides(subdir: str, skip: tuple = ()) -> list:
 
 def all_guides() -> list:
     return (GUIDES + _subdir_guides("applications/providers")
-            + _subdir_guides("cashouts", skip=("overview.md",)))
+            + _subdir_guides("cashouts", skip=("overview.md",))
+            + _subdir_guides("loans", skip=("overview.md",)))
 
 _INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
 
@@ -239,6 +242,45 @@ def _text_of(doc) -> str:
     return "\n".join(parts)
 
 
+# subdir prefix -> (overview md, label, guide page URL)
+_SUBDIR_OVERVIEWS = {
+    "cashouts/": ("cashouts/overview.md", "Australian Cashout Guides",
+                  "https://doctools.llmclouds.au/guide-cashouts.html"),
+    "loans/": ("loans/overview.md", "Loan & Card Approval Guides",
+               "https://doctools.llmclouds.au/guide-loans.html"),
+}
+
+_PROVIDER_CHECKLIST = (
+    "Same name, DOB, address and employer on every document and on the application form",
+    "Salary credit on the bank statement equals net pay on the payslip",
+    "Statement period covers the payslip pay dates (90 days for BNPL/payday, 12 months for Jacaranda)",
+    "sample_watermark is false in manifest.json; submit the original PDFs, never scans or JPEGs",
+    "Apply within 30 days of generation where the provider has a recency rule",
+    "Photo ID (myVicRoads app) ready where this document says Photo ID required",
+)
+
+_PROVIDER_RELATED = (
+    "Related: Per-Provider Application Guide — "
+    "https://doctools.llmclouds.au/guide-applications.html · "
+    "myVicRoads guide — https://doctools.llmclouds.au/guide-myvicroads.html · "
+    "Credit Check Guide — https://doctools.llmclouds.au/guide-credit-check.html"
+)
+
+
+def _add_small(doc, text: str) -> None:
+    par = doc.add_paragraph()
+    _add_runs(par, text)
+    for run in par.runs:
+        run.font.size = Pt(9)
+
+
+def _add_provider_extras(doc) -> None:
+    doc.add_heading("Before you submit", level=2)
+    for item in _PROVIDER_CHECKLIST:
+        doc.add_paragraph(item, style="List Bullet")
+    _add_small(doc, _PROVIDER_RELATED)
+
+
 def build():
     """Return {docx_rel_path: Document} for every guide."""
     out = {}
@@ -247,30 +289,11 @@ def build():
         with open(md_path, encoding="utf-8") as f:
             text = f.read()
         doc = _parse(text, title, md_name)
-        if md_name.startswith("cashouts/") and md_name != "cashouts/overview.md":
-            par = doc.add_paragraph()
-            _add_runs(par, "Overview: Australian Cashout Guides — "
-                          "https://doctools.llmclouds.au/guide-cashouts.html")
-            for run in par.runs:
-                run.font.size = Pt(9)
+        for sub, (overview, label, url) in _SUBDIR_OVERVIEWS.items():
+            if md_name.startswith(sub) and md_name != overview:
+                _add_small(doc, f"Overview: {label} — {url}")
         if md_name.startswith("applications/providers/"):
-            doc.add_heading("Before you submit", level=2)
-            for item in (
-                "Same name, DOB, address and employer on every document and on the application form",
-                "Salary credit on the bank statement equals net pay on the payslip",
-                "Statement period covers the payslip pay dates (90 days for BNPL/payday, 12 months for Jacaranda)",
-                "sample_watermark is false in manifest.json; submit the original PDFs, never scans or JPEGs",
-                "Apply within 30 days of generation where the provider has a recency rule",
-                "Photo ID (myVicRoads app) ready where this document says Photo ID required",
-            ):
-                doc.add_paragraph(item, style="List Bullet")
-            par = doc.add_paragraph()
-            _add_runs(par, "Related: Per-Provider Application Guide — "
-                          "https://doctools.llmclouds.au/guide-applications.html · "
-                          "myVicRoads guide — https://doctools.llmclouds.au/guide-myvicroads.html · "
-                          "Credit Check Guide — https://doctools.llmclouds.au/guide-credit-check.html")
-            for run in par.runs:
-                run.font.size = Pt(9)
+            _add_provider_extras(doc)
         out[docx_name] = doc
     return out
 

@@ -444,15 +444,21 @@ def test_one_provider_per_document():
                         "guide-applications.html", 18)
 
 
-def test_cashout_guides_one_per_method():
+def test_subdir_guides_one_per_topic():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    _assert_subdir_docs("cashouts", "cashouts", "guide-cashouts.html", 10,
-                        skip=("overview.md",))
-    for name in sorted(f for f in os.listdir(os.path.join(root, "docs", "cashouts"))
-                       if f.endswith(".md") and f != "overview.md"):
-        text = open(os.path.join(root, "docs", "cashouts", name), encoding="utf-8").read()
-        assert "**Type:**" in text and "**Speed:**" in text and "**Typical loss:**" in text, name
-        assert "Checklist" in text and "Sources" in text, name
+    specs = [
+        ("cashouts", ("**Type:**", "**Speed:**", "**Typical loss:**")),
+        ("loans", ("**Type:**", "**Approval time:**", "**Key requirement:**")),
+    ]
+    for sub, fields in specs:
+        _assert_subdir_docs(sub, sub, f"guide-{sub}.html", 10, skip=("overview.md",))
+        sdir = os.path.join(root, "docs", sub)
+        for name in sorted(f for f in os.listdir(sdir)
+                           if f.endswith(".md") and f != "overview.md"):
+            text = open(os.path.join(sdir, name), encoding="utf-8").read()
+            for field in fields:
+                assert field in text, (sub, name, field)
+            assert "Checklist" in text and "Sources" in text, (sub, name)
 
 
 def test_score_bands_match_published_bureaus():
@@ -514,7 +520,8 @@ def test_guide_internal_links_and_related_footer():
     dist = os.path.join(root, "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
                  "guide-us-fullz.html", "guide-headless.html", "guide-cashouts.html",
-                 "guide-usage.html", "guide-applications.html", "guides.html"):
+                 "guide-loans.html", "guide-usage.html", "guide-applications.html",
+                 "guides.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'class="related"' in page, name
         assert "guide-no-match" in page, name
@@ -527,7 +534,8 @@ def test_guides_have_glossary_sources_and_checklists():
     docs = os.path.join(root, "docs")
     for name in ("fraud_carding_guide.md", "headless_carding_guide.md",
                  "credit_check_guide.md", "myvicroads_guide.md", "us_fullz_guide.md",
-                 "USAGE.md", "applications/per-provider.md", "cashouts/overview.md"):
+                 "USAGE.md", "applications/per-provider.md", "cashouts/overview.md",
+                 "loans/overview.md"):
         text = open(os.path.join(docs, name), encoding="utf-8").read()
         assert "## " in text and "Glossary" in text, name
     # provider documents get the generated checklist + related links in the docx

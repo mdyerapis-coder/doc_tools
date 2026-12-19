@@ -1,0 +1,80 @@
+# Personal Loan Approval
+
+**Type:** Unsecured fixed-term loan · **Approval time:** 1–3 days · **Key requirement:** Income + low existing commitments · **Best for:** A specific purchase, debt consolidation, car (unsecured)
+
+## What the lender checks
+
+| Check | What they look for |
+|---|---|
+| Income | Gross salary, payslips within 30 days |
+| Serviceability | Net income minus HEM minus rent minus other repayments covers the new repayment |
+| Credit history | Score band, defaults, enquiries |
+| Existing debts | Cards (full limits), car loans, BNPL |
+| Purpose | A stated purpose (car, renovation, consolidation) |
+| Employment | 3–6 months stable, permanent or casual with history |
+
+## Eligibility at a glance
+
+| Criterion | Typical requirement |
+|---|---|
+| Amount | $2,000–$50,000 (some to $75,000) |
+| Term | 1–7 years |
+| Rate | 7–16% p.a. unsecured |
+| Score | 600+ mainstream; 500+ second-tier |
+| Income | $20,000–$25,000 minimum |
+| Defaults | None in 12 months |
+
+## Documents you need
+
+- 2 recent payslips (within 30 days)
+- 3 months bank statements (salary credits + rent)
+- Credit report matching declared score
+- ID from persona
+
+## Step-by-step application
+
+1. Pick the amount and term — monthly repayment must fit the surplus.
+2. Read `manifest.json`; fill income, rent, employer, ABN, purpose.
+3. Upload payslips + statements.
+4. Disclose all debts from the credit report.
+5. Submit; answer any verification call with the same figures.
+6. Sign the contract; funds settle in 1–3 days.
+
+## What improves approval odds
+
+| Lever | Effect |
+|---|---|
+| Smaller amount or longer term | Lower repayment, easier serviceability |
+| Consolidate debts | One repayment replaces several |
+| Close unused cards | Removes their limits from commitments |
+| 3 months clean statements | Shows salary and rent regularity |
+| No recent enquiries | Fewer hard checks |
+
+## Common decline reasons and fixes
+
+| Decline | Cause | Fix |
+|---|---|---|
+| "Serviceability" | Repayment > surplus | Reduce amount, extend term, clear a debt |
+| "Income not verifiable" | Casual / short payslips | 2+ payslips + 3 statements with salary credits |
+| "Credit score too low" | Defaults / enquiries | Wait 6–12 months or use second-tier |
+| "Debt ratio" | Existing limits count in full | Close unused cards |
+| "Purpose unclear" | Vague reason | State one concrete purpose |
+
+## Worked example — Alex Morgan
+
+Alex wants $15,000 over 3 years. Net income $1,430/wk, rent $520/wk, no other debts. Repayment at 10.5% ≈ $487/month ≈ $112/wk. Surplus after HEM ≈ $330/wk → **approved**. $30,000 over 3 years ($975/month) still passes; $40,000 over 3 years likely fails.
+
+## Checklist
+
+- [ ] Payslips within 30 days
+- [ ] 3 months statements, salary credits match net pay
+- [ ] Declared debts match credit report
+- [ ] Purpose stated clearly
+- [ ] Amount fits surplus (repayment ≤ 30% of net income)
+- [ ] No applications in the last 30 days
+
+## Sources
+
+- ASIC MoneySmart personal loans — https://moneysmart.gov.au/personal-loans
+- MoneySmart credit guide — https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card
+- Equifax Australia — https://www.equifax.com.au/

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Loan &amp; Card Approval Guides — doc_tools</title>
+<style>
+  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  header { padding:28px 24px 12px; max-width:880px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  header a:hover { text-decoration:underline; }
+  main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
+  h1,h2,h3 { line-height:1.3; }
+  h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:10px 0; }
+  ul { margin:10px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  code { background:#0d1226; border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
+  pre { background:#0d1226; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#1b2340; }
+  blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
+  .guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin:16px 0; }
+  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#0d1226; }
+  .guide-card p { margin:6px 0 10px; color:var(--muted); font-size:14px; }
+  .guide-card .docx { font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
+  .chips button { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .hidden-by-filter, .chip-hidden { display:none; }
+  .related { max-width:880px; margin:0 auto 40px; padding:0 24px; }
+  .related ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .related a { font-size:14px; }
+  .top { font-size:12px; margin-left:12px; }
+  h2, h3 { scroll-margin-top:16px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#ffffff; --card:#ffffff; --fg:#111827; --muted:#4b5563; --accent:#1d4ed8; --border:#d1d5db; }
+    code, pre, #toc, #guide-filter, .guide-card, .chips button { background:#f3f4f6; }
+    th { background:#e5e7eb; }
+  }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --fg:#000; --muted:#333; --accent:#000; --border:#999; }
+    body { background:#fff; color:#000; }
+    header nav, #guide-filter, #toc, .chips, .related, .top, .stamp { display:none; }
+    .card { border:0; padding:0; }
+    a { color:#000; text-decoration:underline; }
+    pre, code, th { background:#f2f2f2; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&#8592; Back to doc_tools</a>
+  <a class="top" href="#guide">&#8593; Skip to content</a>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/guides.html">All guides</a>
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
+    <a href="/guide-headless.html">Headless carding guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-cashouts.html">Cashout guides</a>
+    <a href="/guide-loans.html">Loan &amp; card approval guides</a>
+    <a href="/guide-usage.html">Usage guide</a>
+  </nav>
+  <div class="stamp">Built from <code>docs/loans/overview.md</code> · source rev 6ca7c5fe8e · <a href="/docs/loans/overview.docx">Download Word document (.docx)</a></div>
+</header>
+<main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="guide-no-match" class="hidden-by-filter">No matches for that search.</div>
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#loan-card-approval-guides">Loan &amp; Card Approval Guides</a><ul>
+<li><a href="#1-quick-fit-table">1. Quick-fit table</a></li>
+<li><a href="#2-choosing-the-right-guide">2. Choosing the right guide</a></li>
+<li><a href="#3-rules-that-apply-to-every-australian-application">3. Rules that apply to every Australian application</a></li>
+<li><a href="#4-how-to-use-the-doc_tools-bundle">4. How to use the doc_tools bundle</a></li>
+<li><a href="#5-step-by-step-applying-with-a-generated-bundle">5. Step-by-step: applying with a generated bundle</a></li>
+<li><a href="#6-faq">6. FAQ</a></li>
+<li><a href="#7-glossary">7. Glossary</a></li>
+<li><a href="#8-sources">8. Sources</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+  <div class="card" id="guide">
+<h1 id="loan-card-approval-guides">Loan &amp; Card Approval Guides</h1>
+<p><strong>What this is:</strong> 12 in-depth guides on getting approved for Australian credit cards, debit accounts and loans — what each lender checks, the documents that satisfy it, and how to fix the usual decline reasons. Each guide is also a separate Word document below.</p>
+<h2 id="1-quick-fit-table">1. Quick-fit table</h2>
+<table>
+<thead>
+<tr>
+<th>Guide</th>
+<th>Product</th>
+<th>Approval time</th>
+<th>Hardest hurdle</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="/docs/loans/credit-card-approval.docx">Credit card approval</a></td>
+<td>Credit card</td>
+<td>Minutes–2 days</td>
+<td>Serviceability at limit × buffer</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/debit-card-account-approval.docx">Debit account approval</a></td>
+<td>Debit card / transaction account</td>
+<td>Minutes–1 day</td>
+<td>100-point ID (AUSTRAC KYC)</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/personal-loan-approval.docx">Personal loan approval</a></td>
+<td>Unsecured personal loan</td>
+<td>1–3 days</td>
+<td>Income + existing commitments</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/car-loan-approval.docx">Car loan approval</a></td>
+<td>Secured vehicle finance</td>
+<td>1–3 days</td>
+<td>Vehicle age, LVR, insurance</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/home-loan-approval.docx">Home loan approval</a></td>
+<td>Mortgage</td>
+<td>1–4 weeks</td>
+<td>Serviceability buffer + genuine savings</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/payday-loan-approval.docx">Payday loan approval</a></td>
+<td>Small amount credit contract</td>
+<td>Same day</td>
+<td>90-day bank history + protected earnings</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/bnpl-approval.docx">BNPL approval</a></td>
+<td>BNPL account / limit</td>
+<td>Minutes</td>
+<td>Affordability since June 2025</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/balance-transfer-approval.docx">Balance transfer &amp; limit increase</a></td>
+<td>Card transfer / higher limit</td>
+<td>Minutes–1 day</td>
+<td>Reassessed serviceability</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/business-loan-approval.docx">Business loan approval</a></td>
+<td>Unsecured business finance</td>
+<td>1–5 days</td>
+<td>ABN age + revenue evidence</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/overdraft-approval.docx">Overdraft / line of credit</a></td>
+<td>Overdraft facility</td>
+<td>1–3 days</td>
+<td>Repayment capacity on the limit</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/self-employed-loan-approval.docx">Self-employed / low-doc</a></td>
+<td>Alt-doc personal or home loan</td>
+<td>2–10 days</td>
+<td>2 years ABN + tax returns</td>
+<td>One document</td>
+</tr>
+<tr>
+<td><a href="/docs/loans/bad-credit-loan-approval.docx">Bad credit / non-conforming</a></td>
+<td>Near-prime loan</td>
+<td>1–5 days</td>
+<td>Explaining defaults and judgements</td>
+<td>One document</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-choosing-the-right-guide">2. Choosing the right guide</h2>
+<table>
+<thead>
+<tr>
+<th>You want…</th>
+<th>Start with</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A card for everyday spending</td>
+<td>Credit card approval</td>
+<td>Limit is assessed on income and debts</td>
+</tr>
+<tr>
+<td>A card that just works</td>
+<td>Debit account approval</td>
+<td>No credit check on a basic transaction account</td>
+</tr>
+<tr>
+<td>Cash for a specific purchase</td>
+<td>Personal loan approval</td>
+<td>Purpose + fixed term is easiest to approve</td>
+</tr>
+<tr>
+<td>Money for a car</td>
+<td>Car loan approval</td>
+<td>Secured loan is cheaper but vehicle rules apply</td>
+</tr>
+<tr>
+<td>A house</td>
+<td>Home loan approval</td>
+<td>Biggest deposit + serviceability bar</td>
+</tr>
+<tr>
+<td>Fast small money</td>
+<td>Payday loan approval</td>
+<td>Same day, but strict 90-day history check</td>
+</tr>
+<tr>
+<td>To split a purchase</td>
+<td>BNPL approval</td>
+<td>Instant, affordability check</td>
+</tr>
+<tr>
+<td>To move debt or raise a limit</td>
+<td>Balance transfer &amp; limit increase</td>
+<td>Serviceability is reassessed</td>
+</tr>
+<tr>
+<td>Money for the business</td>
+<td>Business loan approval</td>
+<td>ABN age and revenue evidence</td>
+</tr>
+<tr>
+<td>A buffer on your account</td>
+<td>Overdraft / line of credit</td>
+<td>Assessed as a revolving facility</td>
+</tr>
+<tr>
+<td>No payslips</td>
+<td>Self-employed / low-doc</td>
+<td>Alt-doc verification</td>
+</tr>
+<tr>
+<td>Past credit problems</td>
+<td>Bad credit / non-conforming</td>
+<td>Specialist lenders price the risk</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-rules-that-apply-to-every-australian-application">3. Rules that apply to every Australian application</h2>
+<ol>
+<li><strong>Name and address must match across every document and the form.</strong> Lenders match the application against payslips, bank statements and the credit bureau by name, DOB and address.</li>
+<li><strong>Salary credit on the bank statement equals net pay on the payslip.</strong> This is the single most-checked number.</li>
+<li><strong>Statements must cover the pay dates.</strong> 3 months (90 days) is the standard ask; 6–12 months for home, business and self-employed.</li>
+<li><strong>Recency matters.</strong> Most lenders want a payslip dated within 30 days and a statement credit within 30 days.</li>
+<li><strong>Credit bureau consent.</strong> Every credit application (not a debit account) lodges a hard enquiry with Equifax/Experian and stays on the file for 12 months (enquiry) and 2 years (defaults).</li>
+<li><strong>Serviceability uses buffers.</strong> Credit cards are assessed on the full limit (typically at 3.0–3.8% + buffer), personal loans on the actual repayment, home loans at the assessment rate plus a 3.0% APRA buffer.</li>
+<li><strong>Verify the bundle before submitting.</strong> <code>manifest.json</code> carries the persona; <code>sample_watermark: false</code>; submit the original PDFs from the zip, never scans or screenshots.</li>
+</ol>
+<h2 id="4-how-to-use-the-doc_tools-bundle">4. How to use the doc_tools bundle</h2>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>What it proves</th>
+<th>Where lenders read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Payslips</td>
+<td>Income, employer, PAYG, net pay, YTD</td>
+<td>Gross income, employment type, ABN</td>
+</tr>
+<tr>
+<td>Bank statements</td>
+<td>Salary credits, rent, expenses, savings pattern</td>
+<td>Net pay, rent/mortgage, spending</td>
+</tr>
+<tr>
+<td>Credit report</td>
+<td>Score band, enquiries, accounts, repayments</td>
+<td>Credit history, existing limits</td>
+</tr>
+<tr>
+<td>Super statement</td>
+<td>Employment history (weak evidence)</td>
+<td>Occasionally requested for ID</td>
+</tr>
+</tbody>
+</table>
+<p>Generate the bundle with the matching persona settings:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Alex Morgan&quot;,
+  &quot;employer&quot;: &quot;Booth Transport Pty Ltd&quot;,
+  &quot;employer_abn&quot;: &quot;98 007 678 622&quot;,
+  &quot;salary_per_period&quot;: 1826.90,
+  &quot;pay_frequency&quot;: &quot;weekly&quot;,
+  &quot;pay_periods&quot;: 4,
+  &quot;statements&quot;: 3,
+  &quot;bank_key&quot;: &quot;nab&quot;,
+  &quot;credit_score&quot;: 720,
+  &quot;sample_watermark&quot;: false
+}
+</code></pre>
+<h2 id="5-step-by-step-applying-with-a-generated-bundle">5. Step-by-step: applying with a generated bundle</h2>
+<ol>
+<li>Read <code>manifest.json</code> — persona name, DOB, address, employer, ABN, bank, BSB/account, score.</li>
+<li>Fill the application form from the manifest — never retype from the PDFs.</li>
+<li>Pick the documents the guide asks for (most: 2 payslips + 3 statements).</li>
+<li>Check the three consistency numbers: gross on payslip = declared income; net pay = statement salary credit; rent = statement rent line.</li>
+<li>Upload the original PDFs from the zip.</li>
+<li>Answer the ID check from the same persona (licence number, passport number, DOB).</li>
+<li>Keep the bundle untouched for follow-up requests; apply within 30 days.</li>
+</ol>
+<h2 id="6-faq">6. FAQ</h2>
+<p><strong>Do I need a payslip for a debit account?</strong> No — a basic transaction account only needs 100-point ID. An overdraft or credit check on the account needs income.</p>
+<p><strong>Why does my card application ask for the limit I want?</strong> Lenders assess serviceability on the full limit at the assessment rate, not on what you plan to spend.</p>
+<p><strong>Will multiple applications hurt?</strong> Yes — each is a hard enquiry. Space applications 30+ days apart; enquiries stay visible for 12 months.</p>
+<p><strong>Can I apply with a credit report from the bundle?</strong> Yes — the report matches the persona's score. Lenders also run their own bureau check, so the declared score must match what they see.</p>
+<p><strong>What if I have no savings history?</strong> Home loans want genuine savings (3–6 months); personal loans and cards don't. Show 3 months of statements with regular salary credits.</p>
+<p><strong>How much can I borrow?</strong> Rule of thumb: unsecured debt repayments ≤ 30–40% of net income; home loans are assessed on net income minus HEM minus other debts at the buffered rate.</p>
+<h2 id="7-glossary">7. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Serviceability</td>
+<td>Lender's test that you can repay the loan from income</td>
+</tr>
+<tr>
+<td>Assessment rate</td>
+<td>Rate used to test a loan (actual rate + buffer)</td>
+</tr>
+<tr>
+<td>HEM</td>
+<td>Household Expenditure Measure — benchmark living costs</td>
+</tr>
+<tr>
+<td>LVR</td>
+<td>Loan-to-value ratio — loan ÷ property value</td>
+</tr>
+<tr>
+<td>LMI</td>
+<td>Lenders Mortgage Insurance — charged above 80% LVR</td>
+</tr>
+<tr>
+<td>Buffer</td>
+<td>Margin added to the rate when testing (home loans 3.0% APRA)</td>
+</tr>
+<tr>
+<td>Genuine savings</td>
+<td>Money held 3+ months, not gifted/borrowed</td>
+</tr>
+<tr>
+<td>Hard enquiry</td>
+<td>Credit check that appears on the bureau file</td>
+</tr>
+<tr>
+<td>Alt-doc / low-doc</td>
+<td>Loan verified with accountant letters/BAS instead of payslips</td>
+</tr>
+<tr>
+<td>Non-conforming</td>
+<td>Lender that accepts past credit problems</td>
+</tr>
+<tr>
+<td>SACC</td>
+<td>Small Amount Credit Contract (payday loan) up to $2,000</td>
+</tr>
+<tr>
+<td>Protected earnings</td>
+<td>Amount of income a payday lender must leave you</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-sources">8. Sources</h2>
+<ul>
+<li>ASIC MoneySmart — <a href="https://moneysmart.gov.au/">https://moneysmart.gov.au/</a></li>
+<li>APRA serviceability buffer — <a href="https://www.apra.gov.au/">https://www.apra.gov.au/</a></li>
+<li>NCCP Act 2009 — <a href="https://www.legislation.gov.au/C2009A00134">https://www.legislation.gov.au/C2009A00134</a></li>
+<li>Equifax Australia — <a href="https://www.equifax.com.au/">https://www.equifax.com.au/</a></li>
+<li>Experian Australia — <a href="https://www.experian.com.au/">https://www.experian.com.au/</a></li>
+<li>AFCA — <a href="https://www.afca.org.au/">https://www.afca.org.au/</a></li>
+</ul><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li></ul></footer>
+  </div>
+</main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  var noMatch = document.getElementById('guide-no-match');
+  function matchItems(items, q) {
+    var vis = 0;
+    items.forEach(function (it) {
+      var hit = it.textContent.toLowerCase().indexOf(q) !== -1;
+      it.classList.toggle('hidden-by-filter', !hit);
+      if (hit) vis++;
+    });
+    return vis;
+  }
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    var any = false;
+    blocks.forEach(function (el) {
+      if (!q) {
+        el.classList.remove('hidden-by-filter');
+        el.querySelectorAll('.hidden-by-filter').forEach(function (c) {
+          if (!c.classList.contains('chip-hidden')) c.classList.remove('hidden-by-filter');
+        });
+        return;
+      }
+      var tag = el.tagName, vis = 0;
+      if (tag === 'TABLE') {
+        var rows = Array.prototype.slice.call(el.querySelectorAll('tr'));
+        var header = rows.length ? rows[0] : null;
+        vis = matchItems(rows.filter(function (r) { return r !== header; }), q);
+      } else if (tag === 'UL' || tag === 'OL') {
+        vis = matchItems(Array.prototype.slice.call(el.children), q);
+      } else {
+        var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+        el.classList.toggle('hidden-by-filter', !hit);
+        vis = hit ? 1 : 0;
+      }
+      if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
+        el.classList.toggle('hidden-by-filter', vis === 0);
+      }
+      if (vis) any = true;
+    });
+    if (noMatch) noMatch.classList.toggle('hidden-by-filter', !q || any);
+  });
+})();
+</script>
+</body>
+</html>

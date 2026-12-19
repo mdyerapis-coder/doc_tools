@@ -26,6 +26,7 @@ Both accept `--check`; `pytest` fails if anything is stale.
 | `us_fullz_guide.md` | `/guide-us-fullz.html` | `/docs/us_fullz_guide.docx` | Using a US fullz from outside the United States |
 | `headless_carding_guide.md` | `/guide-headless.html` | `/docs/headless_carding_guide.docx` | Headless cards (number, expiry, CVV only): validation, name field, best merchants, AU merchants, decline codes |
 | `cashouts/overview.md` | `/guide-cashouts.html` | `/docs/cashouts/overview.docx` | Australian cashout methods overview + one document per method under `cashouts/` |
+| `loans/overview.md` | `/guide-loans.html` | `/docs/loans/overview.docx` | Australian loan & card approval overview + one document per topic under `loans/` |
 | `applications/per-provider.md` | `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider overview: quick-fit, access sort, settings, procedure |
 
 ## Provider documents
