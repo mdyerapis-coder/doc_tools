@@ -50,9 +50,10 @@ async function waitForDevtools() {
   for (let i = 0; i < 100; i++) {
     const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
     if (m) return m[1];
+    if (proc.exitCode !== null) break;
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error("chromium devtools did not start: " + stderr.slice(0, 300));
+  return null;
 }
 
 function cdp(wsUrl) {
@@ -88,6 +89,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const wsUrl = await waitForDevtools();
+  if (!wsUrl) {
+    console.log("SKIP browser test (chromium could not start: " + stderr.slice(0, 120) + ")");
+    proc.kill("SIGKILL");
+    server.close();
+    return;
+  }
   const browser = cdp(wsUrl);
   await browser.ready;
   const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });

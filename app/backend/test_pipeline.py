@@ -181,6 +181,8 @@ def test_pipeline_bundle_contents():
 
 
 def test_bundle_includes_vicroads_apk_and_persona():
+    if not os.path.exists(pipeline._vicroads_apk_path()):
+        pytest.skip("APK asset not present in this checkout")
     client = TestClient(main.app)
     r = client.post("/api/pipeline", json=_payload(
         name="Jane Citizen", id_type="licence", id_number="123456789",
@@ -205,6 +207,8 @@ def test_bundle_includes_vicroads_apk_and_persona():
 
 
 def test_vicroads_apk_endpoint():
+    if not os.path.exists(pipeline._vicroads_apk_path()):
+        pytest.skip("APK asset not present in this checkout")
     client = TestClient(main.app)
     assert client.get("/api/myvicroads/apk").status_code == 401
     r = client.get("/api/myvicroads/apk", headers=AUTH)
