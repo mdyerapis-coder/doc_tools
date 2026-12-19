@@ -463,6 +463,76 @@ rate. Estimates only.</p>
   calc();
 })();
 </script>
+
+<h2 id="eligibility">Which approval guide applies?</h2>
+<p>Answer four questions to see the likely path and the guide to follow.</p>
+<div class="calc">
+  <label>Product
+    <select id="lq-product">
+      <option value="credit-card">Credit card</option>
+      <option value="personal">Personal loan</option>
+      <option value="car">Car loan</option>
+      <option value="home">Home loan</option>
+      <option value="payday">Payday loan</option>
+      <option value="bnpl">BNPL</option>
+    </select>
+  </label>
+  <label>Employment
+    <select id="lq-emp">
+      <option value="full">Full-time / permanent</option>
+      <option value="casual">Casual</option>
+      <option value="self">Self-employed</option>
+      <option value="centrelink">Centrelink / other</option>
+    </select>
+  </label>
+  <label>Credit history
+    <select id="lq-credit">
+      <option value="clean">Clean (no defaults)</option>
+      <option value="defaults">Defaults / judgements</option>
+    </select>
+  </label>
+  <label>Deposit / savings
+    <select id="lq-deposit">
+      <option value="low">Under 10%</option>
+      <option value="mid">10–20%</option>
+      <option value="high">20%+</option>
+    </select>
+  </label>
+  <div id="lq-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var ids = ['lq-product','lq-emp','lq-credit','lq-deposit'];
+  var out = document.getElementById('lq-out');
+  var guide = {
+    'credit-card': ['credit-card-approval.docx', 'Credit Card Approval'],
+    'personal': ['personal-loan-approval.docx', 'Personal Loan Approval'],
+    'car': ['car-loan-approval.docx', 'Car Loan Approval'],
+    'home': ['home-loan-approval.docx', 'Home Loan Approval'],
+    'payday': ['payday-loan-approval.docx', 'Payday Loan Approval'],
+    'bnpl': ['bnpl-approval.docx', 'BNPL Approval']
+  };
+  function calc() {
+    var p = document.getElementById('lq-product').value;
+    var e = document.getElementById('lq-emp').value;
+    var c = document.getElementById('lq-credit').value;
+    var d = document.getElementById('lq-deposit').value;
+    var doc = guide[p];
+    var notes = [];
+    if (e === 'self') notes.push('Self-employed: supply 2 years ABN + tax returns — see Self-employed / low-doc guide.');
+    if (e === 'centrelink') notes.push('Centrelink income: payday and BNPL lenders accept it (up to ~50%); mainstream cards need salary.');
+    if (e === 'casual') notes.push('Casual: 2+ payslips and 3 months statements; some lenders want 6–12 months history.');
+    if (c === 'defaults') notes.push('Past defaults: use a non-conforming lender — see Bad credit guide.');
+    if (p === 'home' && d === 'low') notes.push('Under 10% deposit: LMI applies; under 5% needs a lender that accepts it.');
+    if (p === 'home' && d !== 'low') notes.push('Deposit 10–20%: LMI likely; 20%+ avoids LMI and lowers the rate.');
+    if (p === 'car' && d === 'low') notes.push('Car loan: a larger deposit lowers the LVR and rate.');
+    out.innerHTML = "Most relevant guide: <a href='/docs/loans/" + doc[0] + "'>" + doc[1] + '</a>'
+      + (notes.length ? '<br />' + notes.join('<br />') : '<br />Standard documents: 2 payslips + 3 statements.');
+  }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('change', calc); });
+  calc();
+})();
+</script>
 <footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li></ul></footer>
   </div>
 </main>

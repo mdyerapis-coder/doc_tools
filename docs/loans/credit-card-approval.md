@@ -97,6 +97,12 @@ Alex earns $1,826.90/week gross ($95,000/year), rents at $520/week, no other deb
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
 ## Sources
 
 - ASIC MoneySmart credit cards — https://moneysmart.gov.au/credit-cards

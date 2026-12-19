@@ -55,7 +55,8 @@ def draw_page(c, doc, cfg: dict):
     """Full first/later-page furniture: metadata, watermark, header, footer."""
     set_metadata(c, cfg.get("doc_title", ""), cfg.get("author", ""),
                  cfg.get("subject", ""))
-    apply_watermark(c, cfg["W"], cfg["H"], cfg.get("watermark", False))
+    apply_watermark(c, cfg["W"], cfg["H"], cfg.get("watermark", False),
+                    cfg.get("watermark_text", "SAMPLE"))
     c.saveState()
     draw_header(c, cfg["W"], cfg["H"], cfg)
     draw_footer(c, cfg["W"], cfg["bot_m"], cfg["footer_text"], doc.page,
@@ -114,16 +115,16 @@ def draw_footer(c, W: float, bot_m: float, left_text: str, page: int,
     c.drawRightString(W - 15 * mm, bot_m - text_off * mm, f"Page {page}")
 
 
-def apply_watermark(c, W: float, H: float, enabled: bool):
-    """Faint diagonal SAMPLE behind the page content (before any drawing)."""
+def apply_watermark(c, W: float, H: float, enabled: bool, text: str = "SAMPLE"):
+    """Faint diagonal watermark behind the page content (before any drawing)."""
     if not enabled:
         return
     c.saveState()
     try:
         c.setFillColor(colors.HexColor("#E8E8E8"))
-        c.setFont("Helvetica-Bold", 96)
+        c.setFont("Helvetica-Bold", 96 if len(text) <= 8 else 64)
         c.translate(W / 2, H / 2)
         c.rotate(45)
-        c.drawCentredString(0, 0, "SAMPLE")
+        c.drawCentredString(0, 0, text)
     finally:
         c.restoreState()

@@ -80,6 +80,12 @@ Alex opens a transaction account + debit card with NAB (BSB 123-456, account 123
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
 ## Sources
 
 - AUSTRAC AML/CTF Rules — https://www.austrac.gov.au/

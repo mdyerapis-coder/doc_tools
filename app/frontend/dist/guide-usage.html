@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 22e8aa7d02 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 681e3ac24f · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -140,7 +140,14 @@
 - <strong>Include myVicRoads APK</strong> — on by default; ships the 16.7 MB merged APK in
   the bundle. Untick (or send <code>"include_apk": false</code>) for smaller bundles,
   especially in batch runs.</p>
+<p><strong>Watermark text</strong> — change the diagonal watermark wording (default <code>SAMPLE</code>; e.g. <code>SPECIMEN</code>) in the options row.</p>
 <p><strong>Saved profiles</strong> — name a profile and Save/Load/Delete via <code>/api/profiles</code>.</p>
+<p><strong>Bundle history</strong> — every generated bundle (single, batch, single-document) is listed with
+Download / Load persona / Delete. History is kept for 7 days (newest 20).</p>
+<p><strong>Other download options</strong> — <strong>Combined PDF</strong> merges all bundle PDFs into one file;
+<strong>Download one document</strong> regenerates just the chosen payslip/statement/super/credit
+report; <strong>Batch from CSV</strong> takes a header row plus one persona per row (max 20) and
+downloads a batch zip.</p>
 <p><strong>Prefill from a real document</strong> — upload a PDF; digital PDFs are text-extracted,
 scanned PDFs are OCR'd (first two pages via <code>pdftoppm</code> + <code>tesseract</code>) and the
 recognised fields fill the form. If OCR finds too little text, the UI reports
@@ -246,6 +253,10 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 <td>Generate full zip bundle for one persona</td>
 </tr>
 <tr>
+<td><code>POST /api/pipeline/combined</code></td>
+<td>Generate the bundle and merge its PDFs into one file (pdfunite)</td>
+</tr>
+<tr>
 <td><code>POST /api/pipeline/batch</code></td>
 <td>Generate zip of per-persona zips (JSON array, ≤20)</td>
 </tr>
@@ -260,6 +271,18 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 <tr>
 <td><code>GET /api/bundles/{bundle_id}</code></td>
 <td>Download a bundle from the history</td>
+</tr>
+<tr>
+<td><code>DELETE /api/bundles/{bundle_id}</code></td>
+<td>Delete a bundle from the history</td>
+</tr>
+<tr>
+<td><code>GET /api/bundles/compare/{a}/{b}</code></td>
+<td>Field-level manifest differences between two history entries</td>
+</tr>
+<tr>
+<td><code>POST /api/layout-diff</code></td>
+<td>Upload two PDFs (<code>ref</code>, <code>gen</code>) → numeric geometry/ink comparison</td>
 </tr>
 <tr>
 <td><code>GET /api/profiles</code>, <code>GET/POST/DELETE /api/profiles/{name}</code></td>
@@ -340,6 +363,10 @@ DOC_TOOLS_R2_PREFIX=bundles
 </code></pre>
 <p>Unset → archival is a no-op and behaviour is unchanged.</p>
 <h2 id="7-guides-on-the-site">7. Guides on the site</h2>
+<p>Interactive extras on the guide pages: a <strong>borrowing-power calculator</strong> and an
+<strong>approval-guide quiz</strong> on <code>/guide-loans.html</code>; a <strong>net-proceeds calculator</strong> and a
+<strong>cashout-method picker</strong> on <code>/guide-cashouts.html</code>; a <strong>full-text search</strong> across
+every guide on <code>/guides.html</code>.</p>
 <p>Every guide is a static page under <code>/</code> and a Word document under <code>/docs/</code>.
 <code>/guides.html</code> lists all of them, and sorts the provider documents by access:
 <strong>Requires Open Banking / bank feed</strong> vs <strong>Documents only — enough</strong> — with
@@ -610,7 +637,13 @@ same body and renders one document.</p>
 <td><code>sample_watermark</code></td>
 <td>boolean</td>
 <td><code>true</code></td>
-<td>Diagonal SAMPLE watermark on every page</td>
+<td>Diagonal watermark on every page</td>
+</tr>
+<tr>
+<td><code>watermark_text</code></td>
+<td>string (≤24)</td>
+<td><code>SAMPLE</code></td>
+<td>Watermark wording (e.g. <code>SPECIMEN</code>) when the watermark is on</td>
 </tr>
 <tr>
 <td><code>tax_free_threshold</code></td>

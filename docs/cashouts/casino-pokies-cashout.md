@@ -90,3 +90,11 @@ Avoid online betting/casino deposits on a credit card — most AU bookmakers cod
 | Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
 | Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
+| Cash-out ticket | Printed voucher from a gaming machine that can be redeemed at the cage. |
+| Card surcharge | Extra fee for paying with a card at a venue — reduces net cash. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants

@@ -499,14 +499,15 @@ def draw_footer(c, W, H, t: Theme):
 # ── Public API ────────────────────────────────────────────────────────────────
 def generate_payslip_bytes(data: PayslipData, template: str = "standard",
                             theme_name: str = "navy",
-                            watermark: bool = False) -> bytes:
+                            watermark: bool = False,
+                            watermark_text: str = "SAMPLE") -> bytes:
     t = THEMES.get(theme_name, THEMES["navy"])
     buf = io.BytesIO()
     W, H = A4
     c = canvas.Canvas(buf, pagesize=A4)
     pdf_common.set_metadata(c, f"Payslip — {data.company_name}",
                             data.company_name, "Payslip")
-    pdf_common.apply_watermark(c, W, H, watermark)
+    pdf_common.apply_watermark(c, W, H, watermark, watermark_text)
     c.setTitle(f"Payslip – {data.employee_name} – {_fmt_date(data.payment_date)}")
 
     draw_header(c, data, W, H, t)

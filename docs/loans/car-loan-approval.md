@@ -89,6 +89,14 @@ Alex buys a $28,000 used car (2022, 40,000 km) with a $4,000 deposit → loan $2
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Balloon payment | Lump sum due at the end of the loan, lowering monthly repayments. |
+| PPSR check | Search confirming no existing finance is registered on the vehicle. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
 
 ## Sources
 

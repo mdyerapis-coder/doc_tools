@@ -4,6 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Document Bundle Pipeline — doc_tools</title>
+<meta name="description" content="Generate a full document bundle — payslips, bank statements, super statement and credit report — from one persona." />
+<link rel="canonical" href="https://doctools.llmclouds.au/pipeline.html" />
+<meta property="og:title" content="Document Bundle Pipeline — doc_tools" />
+<meta property="og:description" content="Generate a full document bundle from one persona." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/pipeline.html" />
+<link rel="icon" href="/icons/icon-192.png" />
 <style>
   :root {
     --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
@@ -268,12 +275,16 @@
           </select>
         </div>
         <div>
+          <label for="watermark_text">Watermark text</label>
+          <input id="watermark_text" name="watermark_text" maxlength="24" value="SAMPLE" />
           <label><input type="checkbox" id="sample_watermark" checked /> SAMPLE watermark</label>
           <label><input type="checkbox" id="tax_free_threshold" checked /> Claim tax-free threshold</label>
           <label><input type="checkbox" id="help_debt" /> HELP/HECS debt</label>
           <label><input type="checkbox" id="include_apk" checked /> Include myVicRoads APK</label>
         </div>
       </div>
+      <h2>Bundle history</h2>
+      <div id="bundle-list" class="hint">Loading…</div>
       <h2>Saved profiles</h2>
       <div class="grid">
         <div>
@@ -296,7 +307,25 @@
     <div class="card actions">
       <button type="submit" class="primary" id="submit-btn">Generate bundle</button>
       <button type="button" class="ghost" id="json-btn">Preview JSON</button>
+      <button type="button" class="ghost" id="combined-btn">Combined PDF</button>
       <span id="status"></span>
+      <div style="width:100%;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <select id="doc-kind" style="max-width:220px">
+          <option value="payslip">Single document: payslip</option>
+          <option value="statement">Single document: statement</option>
+          <option value="super">Single document: super</option>
+          <option value="credit">Single document: credit report</option>
+        </select>
+        <input id="doc-index" type="number" min="1" value="1" style="max-width:90px" title="Index (1-based)" />
+        <button type="button" class="ghost" id="doc-btn">Download one document</button>
+      </div>
+      <details style="width:100%;margin-top:8px">
+        <summary>Batch from CSV</summary>
+        <p class="hint">First row = field names (e.g. name,id_type,id_number,dob,address,employer,employer_abn,salary_per_period,pay_frequency,pay_periods,statements,bank_key,bsb,account_number,credit_score). One persona per row, max 20.</p>
+        <textarea id="batch-csv" rows="4" style="width:100%" placeholder="name,id_type,id_number,dob,address,employer,employer_abn,salary_per_period,pay_frequency,pay_periods,statements,bank_key,bsb,account_number,credit_score"></textarea>
+        <button type="button" class="ghost" id="batch-btn">Generate batch zip</button>
+        <span id="batch-status" class="hint"></span>
+      </details>
       <details style="width:100%" id="json-wrap" hidden>
         <summary>Request JSON</summary>
         <pre id="json-pre"></pre>
@@ -387,6 +416,7 @@
       credit_score: parseInt(val("credit_score"), 10) || 0,
       account_type: val("account_type"),
       sample_watermark: document.getElementById("sample_watermark").checked,
+      watermark_text: val("watermark_text") || "SAMPLE",
       tax_free_threshold: document.getElementById("tax_free_threshold").checked,
       help_debt: document.getElementById("help_debt").checked,
       include_apk: document.getElementById("include_apk").checked
@@ -515,6 +545,7 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         statusEl.className = "ok";
         statusEl.textContent = "Downloaded " + fname + " (" + Math.round(blob.size / 1024) + " KB)";
+        refreshBundles();
         banner.className = "banner ok";
         banner.textContent = "Bundle generated: payslips, bank statement, super statement and credit report — all consistent with the persona above.";
       });
@@ -532,6 +563,113 @@
     wrap.hidden = !wrap.hidden;
     document.getElementById("json-pre").textContent =
       JSON.stringify(buildPayload(), null, 2);
+  });
+
+  // ── Bundle history ─────────────────────────────────────────────────────────
+  function downloadBlob(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function refreshBundles() {
+    var box = document.getElementById("bundle-list");
+    fetch(location.origin + "/api/bundles").then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = j.bundles || [];
+        if (!list.length) { box.textContent = "No bundles generated yet."; return; }
+        box.innerHTML = "";
+        list.slice(0, 10).forEach(function (b) {
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0";
+          var label = document.createElement("span");
+          label.textContent = (b.name || b.id) + " · " + (b.kind || "bundle") + " · "
+            + Math.round((b.bytes || 0) / 1024) + " KB · " + (b.created || "").replace("T", " ");
+          var dl = document.createElement("a");
+          dl.href = location.origin + "/api/bundles/" + encodeURIComponent(b.id);
+          dl.textContent = "Download"; dl.className = "ghost";
+          var load = document.createElement("button");
+          load.type = "button"; load.textContent = "Load persona"; load.className = "ghost";
+          load.addEventListener("click", function () { if (b.params) { fillForm(b.params); } });
+          var del = document.createElement("button");
+          del.type = "button"; del.textContent = "Delete"; del.className = "ghost";
+          del.addEventListener("click", function () {
+            fetch(location.origin + "/api/bundles/" + encodeURIComponent(b.id),
+                  { method: "DELETE" }).then(refreshBundles);
+          });
+          row.appendChild(label); row.appendChild(dl); row.appendChild(load); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }).catch(function () { box.textContent = "Could not load history."; });
+  }
+  refreshBundles();
+
+  document.getElementById("combined-btn").addEventListener("click", function () {
+    if (!clientValidate()) { return; }
+    statusEl.className = ""; statusEl.textContent = "Building combined PDF…";
+    fetch(location.origin + "/api/pipeline/combined", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildPayload())
+    }).then(function (r) {
+      if (!r.ok) { throw new Error("HTTP " + r.status); }
+      return r.blob();
+    }).then(function (blob) {
+      downloadBlob(blob, slug(val("name")) + "-documents.pdf");
+      statusEl.className = "ok"; statusEl.textContent = "Combined PDF downloaded";
+      refreshBundles();
+    }).catch(function (e) { statusEl.className = "err"; statusEl.textContent = e.message; });
+  });
+
+  document.getElementById("doc-btn").addEventListener("click", function () {
+    if (!clientValidate()) { return; }
+    var kind = document.getElementById("doc-kind").value;
+    var idx = parseInt(document.getElementById("doc-index").value, 10) || 1;
+    statusEl.className = ""; statusEl.textContent = "Generating " + kind + "…";
+    fetch(location.origin + "/api/pipeline/document/" + kind + "?index=" + idx, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildPayload())
+    }).then(function (r) {
+      if (!r.ok) { throw new Error("HTTP " + r.status); }
+      return r.blob();
+    }).then(function (blob) {
+      downloadBlob(blob, kind + "_" + idx + ".pdf");
+      statusEl.className = "ok"; statusEl.textContent = "Downloaded " + kind + "_" + idx + ".pdf";
+      refreshBundles();
+    }).catch(function (e) { statusEl.className = "err"; statusEl.textContent = e.message; });
+  });
+
+  document.getElementById("batch-btn").addEventListener("click", function () {
+    var st = document.getElementById("batch-status");
+    var lines = document.getElementById("batch-csv").value.trim().split(/\r?\n/);
+    if (lines.length < 2) { st.textContent = "Need a header row and at least one persona row"; return; }
+    var hdr = lines[0].split(",").map(function (s) { return s.trim(); });
+    var nums = ["salary_per_period","pay_periods","statements","credit_score","opening_balance",
+                "super_opening","employee_contribution","overtime_hours","overtime_rate"];
+    var reqs = lines.slice(1).filter(function (l) { return l.trim(); }).slice(0, 20).map(function (l) {
+      var cells = l.split(",");
+      var o = {};
+      hdr.forEach(function (h, i) {
+        var v = (cells[i] || "").trim();
+        if (nums.indexOf(h) !== -1) { o[h] = parseFloat(v) || 0; }
+        else if (v === "true") { o[h] = true; }
+        else if (v === "false") { o[h] = false; }
+        else { o[h] = v; }
+      });
+      return o;
+    });
+    st.textContent = "Generating " + reqs.length + " persona(s)…";
+    fetch(location.origin + "/api/pipeline/batch", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reqs)
+    }).then(function (r) {
+      if (!r.ok) { throw new Error("HTTP " + r.status); }
+      return r.blob();
+    }).then(function (blob) {
+      downloadBlob(blob, "batch-bundles.zip");
+      st.textContent = "Downloaded batch-bundles.zip (" + Math.round(blob.size / 1024) + " KB)";
+      refreshBundles();
+    }).catch(function (e) { st.textContent = e.message; });
   });
 
   updateIdHint();

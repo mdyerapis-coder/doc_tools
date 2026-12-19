@@ -87,7 +87,8 @@ class PersonaSpec:
     credit_score:    int = 750
     # Options
     account_type:    str = "debit"       # debit | credit_card
-    sample_watermark: bool = True        # diagonal SAMPLE watermark on every PDF
+    sample_watermark: bool = True        # diagonal watermark on every PDF
+    watermark_text:  str = "SAMPLE"      # watermark wording (SAMPLE, SPECIMEN…)
     tax_free_threshold: bool = True      # claim the tax-free threshold
     help_debt:       bool = False        # HELP/HECS repayment withheld
     include_apk:     bool = True         # ship the myVicRoads APK in the bundle
@@ -633,7 +634,8 @@ def _vicroads_persona(spec: PersonaSpec) -> dict:
 
 def _render_payslips(spec: PersonaSpec, wm: bool) -> list[bytes]:
     return [generate_payslip_bytes(data, template="standard",
-                                   theme_name="navy", watermark=wm)
+                                   theme_name="navy", watermark=wm,
+                                   watermark_text=spec.watermark_text)
             for data in _make_payslips(spec)]
 
 
@@ -667,6 +669,7 @@ def _render_statements(spec: PersonaSpec, end: str, wm: bool) -> list[bytes]:
             period_end=m_end.strftime("%Y-%m-%d"),
             statement_date=m_end.strftime("%Y-%m-%d"),
             account_address=spec.address, watermark=wm,
+            watermark_text=spec.watermark_text,
             doc_title=f"{spec.name} — Account Statement "
                       f"({m_start.strftime('%B %Y')})")
         if spec.account_type == "credit_card":
@@ -685,6 +688,7 @@ def _render_super(spec: PersonaSpec, start: str, end: str, wm: bool) -> bytes:
         period_start=start, period_end=end,
         contributions=_make_contributions(spec, start, end),
         watermark=wm,
+        watermark_text=spec.watermark_text,
         doc_title=f"{spec.name} — Superannuation Statement")
 
 
@@ -768,6 +772,7 @@ def _render_credit(spec: PersonaSpec, start: str, wm: bool) -> bytes:
         accounts=accounts,
         repayments=_credit_repayments(rng, start_d, accounts),
         watermark=wm,
+        watermark_text=spec.watermark_text,
         doc_title=f"{spec.name} — Credit Report")
 
 
@@ -802,6 +807,7 @@ def run_pipeline(spec: PersonaSpec) -> PipelineResult:
         "persona": asdict(spec),
         "myvicroads_persona": _vicroads_persona(spec),
         "sample_watermark": wm,
+        "watermark_text": spec.watermark_text,
         "tailoring_degraded": degraded,
         "notes": ([
             "Merchant tailoring unavailable; generic transaction set used."

@@ -94,6 +94,12 @@ Alex has one $850 default from 18 months ago (paid 6 months ago), score 560, net
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
 ## Sources
 
 - ASIC MoneySmart bad credit — https://moneysmart.gov.au/personal-loans

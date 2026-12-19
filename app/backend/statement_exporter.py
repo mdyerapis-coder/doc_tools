@@ -151,28 +151,28 @@ _BANK_PROFILES = {
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "TRANSACTION SUMMARY",
-        "col_fracs": (0.115, 0.505, 0.125, 0.125, 0.13),
+        "col_fracs": (0.093, 0.568, 0.119, 0.106, 0.114),
     },
     "westpac": {
         "balance_suffix": "", "signed_balances": True, "date_style": "short",
         "summary_labels": ("Opening Balance", "Total Credits",
                            "Total Debits", "Closing Balance"),
         "title": "ELECTRONIC STATEMENT",
-        "col_fracs": (0.11, 0.51, 0.125, 0.125, 0.13),
+        "col_fracs": (0.105, 0.50, 0.12, 0.12, 0.155),
     },
     "nab": {
         "balance_suffix": "CR", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "ACCOUNT BALANCE SUMMARY",
-        "col_fracs": (0.12, 0.49, 0.13, 0.13, 0.13),
+        "col_fracs": (0.115, 0.444, 0.118, 0.14, 0.183),
     },
     "anz": {
         "balance_suffix": "DR", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening Balance:", "Total Deposits:",
                            "Total Withdrawals:", "Closing Balance:"),
         "title": "STATEMENT OF ACCOUNT",
-        "col_fracs": (0.125, 0.475, 0.13, 0.13, 0.14),
+        "col_fracs": (0.12, 0.47, 0.13, 0.13, 0.15),
     },
     "ing": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
@@ -273,6 +273,7 @@ def _make_page_template(bank_key: str, bank: dict, ctx: dict):
     period_end      = ctx["period_end"]
     statement_date  = ctx["statement_date"]
     watermark       = ctx["watermark"]
+    watermark_text  = ctx.get("watermark_text", "SAMPLE")
     doc_title       = ctx["doc_title"]
     # A stable statement number derived from the period + account, so the
     # three monthly statements in a bundle differ but are reproducible.
@@ -290,6 +291,7 @@ def _make_page_template(bank_key: str, bank: dict, ctx: dict):
                             account_number, _issued)
     _draw = pdf_common.make_page_drawer(dict(
         W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        watermark_text=watermark_text,
         doc_title=doc_title, author=bank.get("full_name", ""),
         subject="Account Statement",
         wordmark=bank.get("name", "Bank").upper(),
@@ -317,6 +319,7 @@ def generate_statement_pdf(
     doc_title:       str   = "",
     account_address: str   = "",
     watermark:       bool  = False,
+    watermark_text:  str   = "SAMPLE",
 ) -> bytes:
 
     bank = BANKS.get(bank_key, BANKS["generic"])
@@ -335,6 +338,7 @@ def generate_statement_pdf(
         account_name=account_name, account_number=account_number, bsb=bsb,
         period_start=period_start, period_end=period_end,
         statement_date=statement_date, watermark=watermark,
+        watermark_text=watermark_text,
         doc_title=doc_title))
 
     title = doc_title or f"{bank['name']} Account Statement"
@@ -596,6 +600,7 @@ def generate_credit_card_statement_pdf(
     doc_title:       str   = "",
     account_address: str   = "",
     watermark:       bool  = False,
+    watermark_text:  str   = "SAMPLE",
 ) -> bytes:
     """Credit card statement: balance is money OWED (positive = debt).
 
@@ -626,6 +631,7 @@ def generate_credit_card_statement_pdf(
         account_name=account_name, account_number=account_number, bsb=bsb,
         period_start=period_start, period_end=period_end,
         statement_date=statement_date, watermark=watermark,
+        watermark_text=watermark_text,
         doc_title=doc_title))
     doc = SimpleDocTemplate(
         buf, pagesize=A4,

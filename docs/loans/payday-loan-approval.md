@@ -90,6 +90,12 @@ Alex nets $1,430/week, rent $520/week → $910 left. A $1,000 loan over 6 months
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
 ## Sources
 
 - ASIC MoneySmart payday loans — https://moneysmart.gov.au/payday-loans

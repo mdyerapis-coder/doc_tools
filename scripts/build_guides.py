@@ -470,9 +470,134 @@ _CALC_CSS = """
   .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
 """
 
+_LOAN_QUIZ = """
+<h2 id="eligibility">Which approval guide applies?</h2>
+<p>Answer four questions to see the likely path and the guide to follow.</p>
+<div class="calc">
+  <label>Product
+    <select id="lq-product">
+      <option value="credit-card">Credit card</option>
+      <option value="personal">Personal loan</option>
+      <option value="car">Car loan</option>
+      <option value="home">Home loan</option>
+      <option value="payday">Payday loan</option>
+      <option value="bnpl">BNPL</option>
+    </select>
+  </label>
+  <label>Employment
+    <select id="lq-emp">
+      <option value="full">Full-time / permanent</option>
+      <option value="casual">Casual</option>
+      <option value="self">Self-employed</option>
+      <option value="centrelink">Centrelink / other</option>
+    </select>
+  </label>
+  <label>Credit history
+    <select id="lq-credit">
+      <option value="clean">Clean (no defaults)</option>
+      <option value="defaults">Defaults / judgements</option>
+    </select>
+  </label>
+  <label>Deposit / savings
+    <select id="lq-deposit">
+      <option value="low">Under 10%</option>
+      <option value="mid">10–20%</option>
+      <option value="high">20%+</option>
+    </select>
+  </label>
+  <div id="lq-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var ids = ['lq-product','lq-emp','lq-credit','lq-deposit'];
+  var out = document.getElementById('lq-out');
+  var guide = {
+    'credit-card': ['credit-card-approval.docx', 'Credit Card Approval'],
+    'personal': ['personal-loan-approval.docx', 'Personal Loan Approval'],
+    'car': ['car-loan-approval.docx', 'Car Loan Approval'],
+    'home': ['home-loan-approval.docx', 'Home Loan Approval'],
+    'payday': ['payday-loan-approval.docx', 'Payday Loan Approval'],
+    'bnpl': ['bnpl-approval.docx', 'BNPL Approval']
+  };
+  function calc() {
+    var p = document.getElementById('lq-product').value;
+    var e = document.getElementById('lq-emp').value;
+    var c = document.getElementById('lq-credit').value;
+    var d = document.getElementById('lq-deposit').value;
+    var doc = guide[p];
+    var notes = [];
+    if (e === 'self') notes.push('Self-employed: supply 2 years ABN + tax returns — see Self-employed / low-doc guide.');
+    if (e === 'centrelink') notes.push('Centrelink income: payday and BNPL lenders accept it (up to ~50%); mainstream cards need salary.');
+    if (e === 'casual') notes.push('Casual: 2+ payslips and 3 months statements; some lenders want 6–12 months history.');
+    if (c === 'defaults') notes.push('Past defaults: use a non-conforming lender — see Bad credit guide.');
+    if (p === 'home' && d === 'low') notes.push('Under 10% deposit: LMI applies; under 5% needs a lender that accepts it.');
+    if (p === 'home' && d !== 'low') notes.push('Deposit 10–20%: LMI likely; 20%+ avoids LMI and lowers the rate.');
+    if (p === 'car' && d === 'low') notes.push('Car loan: a larger deposit lowers the LVR and rate.');
+    out.innerHTML = "Most relevant guide: <a href='/docs/loans/" + doc[0] + "'>" + doc[1] + '</a>'
+      + (notes.length ? '<br />' + notes.join('<br />') : '<br />Standard documents: 2 payslips + 3 statements.');
+  }
+  ids.forEach(function (id) { document.getElementById(id).addEventListener('change', calc); });
+  calc();
+})();
+</script>
+"""
+
+_CASHOUT_PICKER = """
+<h2 id="picker">Which cashout method fits?</h2>
+<p>Pick the card type, amount and how fast you need the cash.</p>
+<div class="calc">
+  <label>Card type
+    <select id="cp-card">
+      <option value="debit">Debit card</option>
+      <option value="credit">Credit card</option>
+      <option value="bnpl">BNPL balance</option>
+      <option value="loan">Loan funds</option>
+    </select>
+  </label>
+  <label>Amount ($) <input id="cp-amount" type="number" min="0" value="500" /></label>
+  <label>Speed
+    <select id="cp-speed">
+      <option value="instant">Same day</option>
+      <option value="fast">1–3 days</option>
+      <option value="slow">Up to 2 weeks</option>
+    </select>
+  </label>
+  <div id="cp-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var out = document.getElementById('cp-out');
+  var methods = {
+    debit: ['atm-cash-advance', 'wallet-topup-cashout', 'gift-card-resale', 'retail-arbitrage-resale'],
+    credit: ['paypal-invoice-cashout', 'stripe-square-merchant-cashout', 'bill-payment-cashout', 'gift-card-resale'],
+    bnpl: ['bnpl-cashout', 'gift-card-resale', 'retail-arbitrage-resale'],
+    loan: ['personal-loan-cashout', 'wallet-topup-cashout']
+  };
+  function calc() {
+    var card = document.getElementById('cp-card').value;
+    var amt = parseFloat(document.getElementById('cp-amount').value) || 0;
+    var speed = document.getElementById('cp-speed').value;
+    var list = methods[card].slice();
+    if (speed === 'instant') { list = list.filter(function (m) { return m.indexOf('atm') !== -1 || m.indexOf('wallet') !== -1 || m.indexOf('paypal') !== -1; }).concat(list); }
+    var seen = {};
+    list = list.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
+    out.innerHTML = 'Suggested order for ' + card + ' · $' + amt.toLocaleString('en-AU') + ' · ' + speed + ':<ol style="margin:6px 0 0 18px">'
+      + list.slice(0, 4).map(function (m) {
+        return "<li><a href='/docs/cashouts/" + m + ".docx'>" + m.replace(/-/g, ' ') + '</a></li>';
+      }).join('') + '</ol>';
+  }
+  ['cp-card','cp-amount','cp-speed'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', calc);
+    document.getElementById(id).addEventListener('input', calc);
+  });
+  calc();
+})();
+</script>
+"""
+
 _GUIDE_CALCS = {
-    "guide-loans.html": _LOAN_CALC,
-    "guide-cashouts.html": _CASHOUT_CALC,
+    "guide-loans.html": _LOAN_CALC + _LOAN_QUIZ,
+    "guide-cashouts.html": _CASHOUT_CALC + _CASHOUT_PICKER,
 }
 
 _GUIDE_SEARCH = """

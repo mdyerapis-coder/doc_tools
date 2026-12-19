@@ -94,3 +94,11 @@ Avoid recharge products tied to a specific phone number you don't control (some 
 | Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
 | Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
+| Prepaid recharge | Loading credit onto a prepaid mobile number, then reselling the number/credit. |
+| App credit | Store credit in an app (e.g. Uber Eats, Steam) bought with a card and resold. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants

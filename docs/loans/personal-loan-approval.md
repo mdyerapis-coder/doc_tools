@@ -89,6 +89,14 @@ Alex wants $15,000 over 3 years. Net income $1,430/wk, rent $520/wk, no other de
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Debt-to-income | Total debt repayments relative to income — lenders look for ≤ 30–40%. |
+| Fixed-term | Loan repaid over a set term with a fixed or variable rate. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
 
 ## Sources
 

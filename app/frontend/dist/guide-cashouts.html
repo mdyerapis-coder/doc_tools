@@ -406,6 +406,57 @@ No — sole-trader or individual accounts are available in Australia, but you ne
   calc();
 })();
 </script>
+
+<h2 id="picker">Which cashout method fits?</h2>
+<p>Pick the card type, amount and how fast you need the cash.</p>
+<div class="calc">
+  <label>Card type
+    <select id="cp-card">
+      <option value="debit">Debit card</option>
+      <option value="credit">Credit card</option>
+      <option value="bnpl">BNPL balance</option>
+      <option value="loan">Loan funds</option>
+    </select>
+  </label>
+  <label>Amount ($) <input id="cp-amount" type="number" min="0" value="500" /></label>
+  <label>Speed
+    <select id="cp-speed">
+      <option value="instant">Same day</option>
+      <option value="fast">1–3 days</option>
+      <option value="slow">Up to 2 weeks</option>
+    </select>
+  </label>
+  <div id="cp-out" class="calc-out"></div>
+</div>
+<script>
+(function () {
+  var out = document.getElementById('cp-out');
+  var methods = {
+    debit: ['atm-cash-advance', 'wallet-topup-cashout', 'gift-card-resale', 'retail-arbitrage-resale'],
+    credit: ['paypal-invoice-cashout', 'stripe-square-merchant-cashout', 'bill-payment-cashout', 'gift-card-resale'],
+    bnpl: ['bnpl-cashout', 'gift-card-resale', 'retail-arbitrage-resale'],
+    loan: ['personal-loan-cashout', 'wallet-topup-cashout']
+  };
+  function calc() {
+    var card = document.getElementById('cp-card').value;
+    var amt = parseFloat(document.getElementById('cp-amount').value) || 0;
+    var speed = document.getElementById('cp-speed').value;
+    var list = methods[card].slice();
+    if (speed === 'instant') { list = list.filter(function (m) { return m.indexOf('atm') !== -1 || m.indexOf('wallet') !== -1 || m.indexOf('paypal') !== -1; }).concat(list); }
+    var seen = {};
+    list = list.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
+    out.innerHTML = 'Suggested order for ' + card + ' · $' + amt.toLocaleString('en-AU') + ' · ' + speed + ':<ol style="margin:6px 0 0 18px">'
+      + list.slice(0, 4).map(function (m) {
+        return "<li><a href='/docs/cashouts/" + m + ".docx'>" + m.replace(/-/g, ' ') + '</a></li>';
+      }).join('') + '</ol>';
+  }
+  ['cp-card','cp-amount','cp-speed'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', calc);
+    document.getElementById(id).addEventListener('input', calc);
+  });
+  calc();
+})();
+</script>
 <footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li></ul></footer>
   </div>
 </main>

@@ -91,6 +91,14 @@ Alex trades as a courier, ABN 2.5 years, revenue $120,000 p.a., net profit $60,0
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Director's guarantee | Personal guarantee that makes the director liable if the business defaults. |
+| BAS | Business Activity Statement — quarterly/monthly GST reporting to the ATO. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
 
 ## Sources
 

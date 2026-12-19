@@ -125,6 +125,7 @@ def generate_credit_report_pdf(
     doc_title:     str  = "",
     seed:          int  | None = None,
     watermark:     bool = False,
+    watermark_text: str = "SAMPLE",
 ) -> bytes:
     """enquiries:    [{date, lender, amount, type}]
     accounts:       [{type, lender, limit, balance, status, opened}]
@@ -152,6 +153,7 @@ def generate_credit_report_pdf(
     ] if l]
     _draw = pdf_common.make_page_drawer(dict(
         W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        watermark_text=watermark_text,
         doc_title=doc_title, author=bureau["full_name"],
         subject="Credit Report",
         wordmark=bureau["name"], accent=bureau["accent"],

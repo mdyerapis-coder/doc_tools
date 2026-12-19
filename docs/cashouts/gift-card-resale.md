@@ -98,3 +98,11 @@ Avoid gift cards that exclude resale (some retailer T&Cs), cards with short expi
 | Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
 | Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
+| Gift card exchange | Marketplace (e.g. Cardlimbo, Gift Card Exchange) that buys unused gift cards at a discount. |
+| Balance check | Verifying the card's remaining value before selling — buyers require proof. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants

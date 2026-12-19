@@ -88,6 +88,14 @@ Alex carries a $3,200 balance at 20% on another card, score 720. Applies for a $
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Balance transfer fee | Usually 1–3% of the transferred balance, charged once. |
+| Promotional period | The 0%-interest window on the transferred balance. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
 
 ## Sources
 

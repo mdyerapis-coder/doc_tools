@@ -3,6 +3,7 @@ import base64
 import io
 import os
 import sys
+import json
 import zipfile
 
 import pytest
@@ -498,6 +499,113 @@ def test_bundle_history_and_r2_archive(monkeypatch):
     assert r2.status_code == 200
     assert r2.headers["X-Archive-Key"].startswith("bundles/archived_person-")
     assert sent["key"] == r2.headers["X-Archive-Key"]
+
+
+def test_bundle_extras_and_combined_pdf():
+    client = TestClient(main.app)
+    # single-document regeneration is saved to history as a pdf entry
+    r = client.post("/api/pipeline/document/payslip?index=1",
+                    json=_payload(name="Doc Person"), headers=AUTH)
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    doc_id = r.headers.get("X-Bundle-Id")
+    assert doc_id
+    listed = client.get("/api/bundles", headers=AUTH).json()["bundles"]
+    entry = next(e for e in listed if e["id"] == doc_id)
+    assert entry["kind"] == "document:payslip" and entry["file"].endswith(".pdf")
+    dl = client.get(f"/api/bundles/{doc_id}", headers=AUTH)
+    assert dl.status_code == 200 and dl.headers["content-type"] == "application/pdf"
+    # combined PDF merges the bundle's PDFs into one file
+    c = client.post("/api/pipeline/combined", json=_payload(name="Combo Person"), headers=AUTH)
+    assert c.status_code == 200 and c.content.startswith(b"%PDF")
+    # compare two bundles
+    r1 = client.post("/api/pipeline", json=_payload(name="Compare A", statements=1), headers=AUTH)
+    r2 = client.post("/api/pipeline", json=_payload(name="Compare B", statements=2), headers=AUTH)
+    cmp = client.get(f"/api/bundles/compare/{r1.headers['X-Bundle-Id']}/{r2.headers['X-Bundle-Id']}",
+                     headers=AUTH)
+    assert cmp.status_code == 200
+    fields = [d["field"] for d in cmp.json()["diffs"]]
+    assert "persona" in fields
+    # delete a history entry
+    assert client.delete(f"/api/bundles/{doc_id}", headers=AUTH).status_code == 200
+    assert client.get(f"/api/bundles/{doc_id}", headers=AUTH).status_code == 404
+
+
+def test_custom_watermark_text():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline",
+                    json=_payload(name="Water Person", sample_watermark=True,
+                                  watermark_text="SPECIMEN"), headers=AUTH)
+    assert r.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+        manifest = json.loads(z.read("manifest.json"))
+        assert manifest["watermark_text"] == "SPECIMEN"
+        pdf = z.read("payslip_01.pdf")
+    path = "/tmp/_wm_test.pdf"
+    with open(path, "wb") as f:
+        f.write(pdf)
+    import pdfplumber
+    with pdfplumber.open(path) as doc:
+        chars = "".join(c["text"] for c in doc.pages[0].chars)
+    assert "SPECIMEN" in chars
+
+
+def test_layout_diff_endpoint():
+    import subprocess
+    from reportlab.pdfgen import canvas as _canvas
+    def make(path, text):
+        c = _canvas.Canvas(path, pagesize=(595, 842))
+        c.setFont("Helvetica", 11)
+        c.drawString(40, 780, text)
+        c.drawString(40, 740, "Date Transaction Debit Credit Balance")
+        c.save()
+    rp, gp = "/tmp/_ld_ref.pdf", "/tmp/_ld_gen.pdf"
+    make(rp, "REFERENCE")
+    make(gp, "REFERENCE")
+    client = TestClient(main.app)
+    with open(rp, "rb") as a, open(gp, "rb") as b:
+        r = client.post("/api/layout-diff", headers=AUTH,
+                        files={"ref": ("ref.pdf", a, "application/pdf"),
+                               "gen": ("gen.pdf", b, "application/pdf")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["profile_corr"] >= 0.99
+    assert "band_match" in body and "ref_pages" in body
+
+
+def test_pipeline_ui_has_history_and_download_options():
+    page = _dist("pipeline.html")
+    for token in ('id="bundle-list"', 'id="doc-kind"', 'id="doc-btn"',
+                  'id="combined-btn"', 'id="batch-csv"', 'id="batch-btn"',
+                  'id="watermark_text"', "/api/bundles", "/api/pipeline/combined"):
+        assert token in page, token
+    guides = _dist("guides.html")
+    assert 'id="gsearch"' in guides
+    loans = _dist("guide-loans.html")
+    assert 'id="eligibility"' in loans and "lq-product" in loans
+    cash = _dist("guide-cashouts.html")
+    assert 'id="picker"' in cash and "cp-card" in cash
+    # static pages have meta tags and a 404 page exists
+    for name in ("index.html", "pipeline.html"):
+        p = _dist(name)
+        assert 'rel="canonical"' in p and 'property="og:title"' in p, name
+    assert "<title>Page not found" in _dist("404.html")
+
+
+def test_guide_js_syntax():
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    for name in ("pipeline.html", "guide-loans.html", "guide-cashouts.html", "guides.html"):
+        html = _dist(name)
+        for i, script in enumerate(re.findall(r"<script>(.*?)</script>", html, re.S)):
+            path = f"/tmp/_js_{name}_{i}.js"
+            with open(path, "w") as f:
+                f.write(script)
+            r = subprocess.run([node, "--check", path], capture_output=True, text=True)
+            assert r.returncode == 0, (name, i, r.stderr[:400])
 
 
 def test_archive_sigv4_signing():

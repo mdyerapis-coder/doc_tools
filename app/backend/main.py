@@ -655,6 +655,7 @@ class PipelineRequest(BaseModel):
     credit_score:      int = Field(default=750, ge=0, le=1200)
     account_type:      str = Field(default="debit", pattern="^(debit|credit_card)$")
     sample_watermark:  bool = True
+    watermark_text:    str = Field(default="SAMPLE", max_length=24)
     tax_free_threshold: bool = True
     help_debt:         bool = False
     include_apk:       bool = True       # ship the myVicRoads APK in the bundle
@@ -680,6 +681,7 @@ def _to_spec(req: PipelineRequest) -> PersonaSpec:
         bureau_key=req.bureau_key, credit_score=req.credit_score,
         account_type=req.account_type,
         sample_watermark=req.sample_watermark,
+        watermark_text=req.watermark_text,
         tax_free_threshold=req.tax_free_threshold,
         help_debt=req.help_debt,
     )
@@ -702,6 +704,7 @@ _BUNDLES_DIR = (os.environ.get("DOC_TOOLS_BUNDLES")
                 or os.path.join(_SCRIPT_DIR, "..", "..", "bundles"))
 _BUNDLE_INDEX = os.path.join(_BUNDLES_DIR, "index.json")
 _BUNDLE_KEEP = 20
+_BUNDLE_MAX_AGE_DAYS = 7
 
 
 def _bundle_index() -> list:
@@ -712,28 +715,42 @@ def _bundle_index() -> list:
         return []
 
 
-def _save_bundle(slug: str, payload: bytes, manifest: dict) -> str:
-    """Persist a generated bundle zip; keep the newest _BUNDLE_KEEP entries."""
+def _save_entry(slug: str, payload: bytes, manifest: dict, *, ext: str = "zip",
+                kind: str = "bundle", params: dict | None = None,
+                archive_key: str = "") -> str:
+    """Persist a generated artifact; keep newest _BUNDLE_KEEP and drop old ones."""
     import time
+    from datetime import datetime as _dt, timedelta
     os.makedirs(_BUNDLES_DIR, exist_ok=True)
     entries = _bundle_index()
     bundle_id = f"{slug}-{int(time.time() * 1000)}"
-    fname = f"{bundle_id}.zip"
+    fname = f"{bundle_id}.{ext}"
     with open(os.path.join(_BUNDLES_DIR, fname), "wb") as f:
         f.write(payload)
     persona = manifest.get("persona")
     display = persona.get("name") if isinstance(persona, dict) else (persona or slug)
     entries.append({"id": bundle_id, "file": fname, "name": display or slug,
-                    "created": manifest.get("generated_at", ""),
-                    "bytes": len(payload), "files": manifest.get("files", [])})
+                    "kind": kind, "created": manifest.get("generated_at", ""),
+                    "bytes": len(payload), "files": manifest.get("files", []),
+                    "archive_key": archive_key, "params": params or {},
+                    "manifest": manifest})
+    cutoff = (_dt.now() - timedelta(days=_BUNDLE_MAX_AGE_DAYS)).isoformat()
+    kept = []
+    for old in entries[-_BUNDLE_KEEP:]:
+        if old.get("created", "") and old["created"] < cutoff and old["id"] != bundle_id:
+            try:
+                os.remove(os.path.join(_BUNDLES_DIR, old["file"]))
+            except OSError:
+                pass
+            continue
+        kept.append(old)
     for old in entries[:-_BUNDLE_KEEP]:
         try:
             os.remove(os.path.join(_BUNDLES_DIR, old["file"]))
         except OSError:
             pass
-    entries = entries[-_BUNDLE_KEEP:]
     with open(_BUNDLE_INDEX, "w") as f:
-        json.dump(entries, f, indent=2)
+        json.dump(kept, f, indent=2)
     return bundle_id
 
 
@@ -745,11 +762,13 @@ def _bundle_response(req: PipelineRequest) -> Response:
                f'attachment; filename="{slug}-bundle.zip"',
                "X-Tailoring-Degraded":
                    str(result.manifest.get("tailoring_degraded", False)).lower()}
+    key = archive.archive_bundle(slug, payload)
     try:
-        headers["X-Bundle-Id"] = _save_bundle(slug, payload, result.manifest)
+        headers["X-Bundle-Id"] = _save_entry(
+            slug, payload, result.manifest, params=req.model_dump(),
+            archive_key=key or "")
     except Exception:
         pass
-    key = archive.archive_bundle(slug, payload)
     if key:
         headers["X-Archive-Key"] = key
     return Response(content=payload, media_type="application/zip", headers=headers)
@@ -758,7 +777,25 @@ def _bundle_response(req: PipelineRequest) -> Response:
 @app.get("/api/bundles")
 def list_bundles():
     """History of the most recent generated bundles (newest first)."""
-    return {"bundles": list(reversed(_bundle_index()))}
+    out = []
+    for e in reversed(_bundle_index()):
+        item = dict(e)
+        item.pop("manifest", None)
+        out.append(item)
+    return {"bundles": out}
+
+
+@app.get("/api/bundles/compare/{a}/{b}")
+def compare_bundles(a: str, b: str):
+    """Field-level differences between the manifests of two history entries."""
+    entries = {e["id"]: e for e in _bundle_index()}
+    if a not in entries or b not in entries:
+        raise HTTPException(404, "Bundle not found")
+    ma, mb = entries[a].get("manifest", {}), entries[b].get("manifest", {})
+    keys = sorted(set(ma) | set(mb))
+    diffs = [{"field": k, "a": ma.get(k), "b": mb.get(k)}
+             for k in keys if ma.get(k) != mb.get(k)]
+    return {"a": a, "b": b, "diffs": diffs}
 
 
 @app.get("/api/bundles/{bundle_id}")
@@ -771,8 +808,76 @@ def get_bundle(bundle_id: str):
     path = os.path.join(_BUNDLES_DIR, entry["file"])
     if not os.path.exists(path):
         raise HTTPException(404, "Bundle file missing")
-    return FileResponse(path, media_type="application/zip",
-                        filename=entry["file"])
+    media = "application/pdf" if entry["file"].endswith(".pdf") else "application/zip"
+    return FileResponse(path, media_type=media, filename=entry["file"])
+
+
+@app.delete("/api/bundles/{bundle_id}")
+def delete_bundle(bundle_id: str):
+    entries = _bundle_index()
+    entry = next((e for e in entries if e["id"] == bundle_id), None)
+    if entry is None:
+        raise HTTPException(404, "Bundle not found")
+    try:
+        os.remove(os.path.join(_BUNDLES_DIR, entry["file"]))
+    except OSError:
+        pass
+    with open(_BUNDLE_INDEX, "w") as f:
+        json.dump([e for e in entries if e["id"] != bundle_id], f, indent=2)
+    return {"deleted": bundle_id}
+
+
+@app.post("/api/pipeline/combined")
+def pipeline_combined(req: PipelineRequest):
+    """Generate a bundle and merge its PDFs into one file with pdfunite."""
+    result = _run(_to_spec(req))
+    files = result.file_map()
+    pdfs = [name for name in sorted(files) if name.endswith(".pdf")]
+    if not pdfs:
+        raise HTTPException(500, "No PDFs generated")
+    with tempfile.TemporaryDirectory() as td:
+        paths = []
+        for name in pdfs:
+            p = os.path.join(td, name)
+            with open(p, "wb") as f:
+                f.write(files[name])
+            paths.append(p)
+        merged = os.path.join(td, "combined.pdf")
+        try:
+            subprocess.run(["pdfunite", *paths, merged], check=True,
+                           capture_output=True, timeout=60)
+        except Exception as exc:
+            raise HTTPException(500, f"pdfunite failed: {exc}")
+        data = open(merged, "rb").read()
+    slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{slug}-documents.pdf"'})
+
+
+@app.post("/api/layout-diff")
+async def layout_diff_endpoint(ref: UploadFile = File(...),
+                               gen: UploadFile = File(...)):
+    """Numeric geometry comparison between a reference and a generated PDF."""
+    import importlib.util
+    scripts = os.path.join(_SCRIPT_DIR, "..", "..", "scripts")
+    spec = importlib.util.spec_from_file_location(
+        "layout_diff", os.path.join(scripts, "layout_diff.py"))
+    if spec is None or spec.loader is None:
+        raise HTTPException(500, "layout_diff.py unavailable")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with tempfile.TemporaryDirectory() as td:
+        rp = os.path.join(td, "ref.pdf")
+        gp = os.path.join(td, "gen.pdf")
+        with open(rp, "wb") as f:
+            f.write(await ref.read())
+        with open(gp, "wb") as f:
+            f.write(await gen.read())
+        try:
+            return mod.compare(rp, gp)
+        except Exception as exc:
+            raise HTTPException(422, f"Comparison failed: {exc}")
 
 
 @app.post("/api/pipeline")
@@ -803,8 +908,14 @@ def _stream_batch_zip(reqs: List[PipelineRequest]):
             for req in reqs:
                 result = _run(_to_spec(req))
                 slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
-                z.writestr(f"{slug}/bundle.zip",
-                           result.as_zip(include_apk=req.include_apk))
+                data = result.as_zip(include_apk=req.include_apk)
+                key = archive.archive_bundle(slug, data)
+                try:
+                    _save_entry(slug, data, result.manifest,
+                                params=req.model_dump(), archive_key=key or "")
+                except Exception:
+                    pass
+                z.writestr(f"{slug}/bundle.zip", data)
         tmp.seek(0)
         while chunk := tmp.read(256 * 1024):
             yield chunk
@@ -829,9 +940,16 @@ def pipeline_document(kind: str, req: PipelineRequest, index: int = 1):
         raise HTTPException(404, "kind must be payslip|statement|super|credit")
     if name not in files:
         raise HTTPException(404, "Document not generated")
+    slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    try:
+        headers["X-Bundle-Id"] = _save_entry(
+            slug, files[name], result.manifest, ext="pdf", kind=f"document:{kind}",
+            params=req.model_dump())
+    except Exception:
+        pass
     return Response(content=files[name], media_type="application/pdf",
-                    headers={"Content-Disposition":
-                             f'attachment; filename="{name}"'})
+                    headers=headers)
 
 
 # ── Saved persona profiles ────────────────────────────────────────────────────
@@ -841,8 +959,11 @@ _PROFILES_FILE = (
 
 
 def _profiles_key() -> bytes:
-    """Fernet key for profiles.json (created 0600 next to the file)."""
+    """Fernet key for profiles.json: DOC_TOOLS_PROFILES_KEY or a 0600 file."""
     from cryptography.fernet import Fernet
+    env_key = os.environ.get("DOC_TOOLS_PROFILES_KEY", "").strip()
+    if env_key:
+        return env_key.encode("utf-8")
     key_path = _PROFILES_FILE + ".key"
     try:
         with open(key_path, "rb") as f:

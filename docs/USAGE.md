@@ -24,7 +24,17 @@ Open `/pipeline.html` (Basic auth required) and fill the persona form:
   the bundle. Untick (or send `"include_apk": false`) for smaller bundles,
   especially in batch runs.
 
+**Watermark text** — change the diagonal watermark wording (default `SAMPLE`; e.g. `SPECIMEN`) in the options row.
+
 **Saved profiles** — name a profile and Save/Load/Delete via `/api/profiles`.
+
+**Bundle history** — every generated bundle (single, batch, single-document) is listed with
+Download / Load persona / Delete. History is kept for 7 days (newest 20).
+
+**Other download options** — **Combined PDF** merges all bundle PDFs into one file;
+**Download one document** regenerates just the chosen payslip/statement/super/credit
+report; **Batch from CSV** takes a header row plus one persona per row (max 20) and
+downloads a batch zip.
 
 **Prefill from a real document** — upload a PDF; digital PDFs are text-extracted,
 scanned PDFs are OCR'd (first two pages via `pdftoppm` + `tesseract`) and the
@@ -125,10 +135,14 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | Method & path | Purpose |
 | --- | --- |
 | `POST /api/pipeline` | Generate full zip bundle for one persona |
+| `POST /api/pipeline/combined` | Generate the bundle and merge its PDFs into one file (pdfunite) |
 | `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20) |
 | `POST /api/pipeline/document/{kind}?index=N` | Generate one document: `kind` = `payslip`, `statement`, `super`, `credit`; `index` is 1-based |
 | `GET /api/bundles` | History of the last 20 generated bundles (newest first) |
 | `GET /api/bundles/{bundle_id}` | Download a bundle from the history |
+| `DELETE /api/bundles/{bundle_id}` | Delete a bundle from the history |
+| `GET /api/bundles/compare/{a}/{b}` | Field-level manifest differences between two history entries |
+| `POST /api/layout-diff` | Upload two PDFs (`ref`, `gen`) → numeric geometry/ink comparison |
 | `GET /api/profiles`, `GET/POST/DELETE /api/profiles/{name}` | List / load / save / delete saved personas (encrypted at rest with a 0600 Fernet key) |
 | `GET /api/profiles/{name}/myvicroads` | Pre-filled myVicRoads app fields for a saved profile |
 | `GET /api/myvicroads/apk` | Download the merged myVicRoads APK |
@@ -168,6 +182,11 @@ DOC_TOOLS_R2_PREFIX=bundles
 Unset → archival is a no-op and behaviour is unchanged.
 
 ## 7. Guides on the site
+
+Interactive extras on the guide pages: a **borrowing-power calculator** and an
+**approval-guide quiz** on `/guide-loans.html`; a **net-proceeds calculator** and a
+**cashout-method picker** on `/guide-cashouts.html`; a **full-text search** across
+every guide on `/guides.html`.
 
 Every guide is a static page under `/` and a Word document under `/docs/`.
 `/guides.html` lists all of them, and sorts the provider documents by access:
@@ -228,7 +247,8 @@ same body and renders one document.
 | `bureau_key` | `equifax` / `experian` / `illion` | `equifax` | Credit report bureau + score band table |
 | `credit_score` | integer (0–1200) | `750` | Scored against the bureau's published bands |
 | `account_type` | `debit` / `credit_card` | `debit` | `credit_card` adds minimum payment, due date and interest |
-| `sample_watermark` | boolean | `true` | Diagonal SAMPLE watermark on every page |
+| `sample_watermark` | boolean | `true` | Diagonal watermark on every page |
+| `watermark_text` | string (≤24) | `SAMPLE` | Watermark wording (e.g. `SPECIMEN`) when the watermark is on |
 | `tax_free_threshold` | boolean | `true` | Claim the tax-free threshold in PAYG withholding |
 | `help_debt` | boolean | `false` | Add compulsory HELP/HECS repayment to PAYG |
 | `include_apk` | boolean | `true` | Ship the 16.7 MB myVicRoads APK in the bundle |

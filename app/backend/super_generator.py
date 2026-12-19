@@ -143,6 +143,7 @@ def generate_super_pdf(
     contributions:  list[dict] | None = None,
     doc_title:      str   = "",
     watermark:      bool  = False,
+    watermark_text: str   = "SAMPLE",
 ) -> bytes:
     """contributions: list of {date, employer, amount, type} where type is
     'sg' (super guarantee), 'salary_sacrifice', or 'employer_additional'."""
@@ -203,6 +204,7 @@ def generate_super_pdf(
         right.append(f"Member  {member_number}")
     _draw = pdf_common.make_page_drawer(dict(
         W=W, H=H, bot_m=BOT_M, watermark=watermark,
+        watermark_text=watermark_text,
         doc_title=doc_title, author=fund["full_name"],
         subject="Superannuation Statement",
         wordmark=fund["name"], accent=fund["accent"],

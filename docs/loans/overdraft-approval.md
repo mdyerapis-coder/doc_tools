@@ -88,6 +88,12 @@ Alex banks with NAB for 6 months, salary $1,430/week net, rent $520/week. Reques
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
 ## Sources
 
 - ASIC MoneySmart overdrafts — https://moneysmart.gov.au/banking/overdrafts

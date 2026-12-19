@@ -98,3 +98,9 @@ Avoid items that are hard to ship (furniture), require authenticity proof you la
 | Velocity | The number or frequency of transactions/cards used at a merchant before checks trigger. |
 | Settlement | When funds actually arrive in your account after a sale or transfer (T+1 to T+3 in AU). |
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
+
+## Related guides
+
+- [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
+- [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
+- [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
