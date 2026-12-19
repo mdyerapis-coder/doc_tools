@@ -3,7 +3,7 @@
  * Caches the app shell (start/ID/drop/result screens) for offline access.
  * Bump the cache name whenever the shell changes so clients pick up updates.
  */
-const CACHE  = 'doc-tools-202612190139'
+const CACHE  = 'doc-tools-202612190237'
 const ASSETS = ['/', '/index.html', '/pipeline.html', '/guide.html', '/guide-credit-check.html', '/guide-myvicroads.html', '/guide-applications.html', '/manifest.json']
 
 // Install: pre-cache the app shell

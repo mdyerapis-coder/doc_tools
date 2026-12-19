@@ -322,6 +322,66 @@ def test_tailoring_needs_minimum_places(monkeypatch):
     assert any(t["name"] == "Groceries" for t in txns)   # generic fallback
 
 
+def _overlapping_words(pdf_path: str) -> list:
+    """Word boxes from pdftotext -bbox-layout that intersect by >1pt both axes."""
+    import re
+    import subprocess
+    xml = subprocess.run(["pdftotext", "-bbox-layout", pdf_path, "-"],
+                         capture_output=True, text=True).stdout
+    words = [(float(a), float(b), float(c), float(d), e) for a, b, c, d, e in
+             re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" '
+                        r'xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', xml)]
+    hits = []
+    for i in range(len(words)):
+        for j in range(i + 1, len(words)):
+            a, b = words[i], words[j]
+            if (min(a[2], b[2]) - max(a[0], b[0]) > 1
+                    and min(a[3], b[3]) - max(a[1], b[1]) > 1):
+                hits.append((a[4], b[4]))
+    return hits
+
+
+def test_statements_have_no_overlapping_text(tmp_path):
+    """Regression: the holder address collided with the balance summary
+    ('Opening' / 'NSW' overlapped) until the inner table widths were fixed."""
+    from statement_exporter import generate_statement_pdf
+    txns = [{"date": "2026-11-01", "name": "Salary", "amount": 2450.50,
+             "type": "income", "method": "transfer",
+             "counterparty": "Coastal Logistics"},
+            {"date": "2026-11-03", "name": "WOOLWORTHS", "amount": 86.40,
+             "type": "expense", "method": "card",
+             "counterparty": "Woolworths, Manly, AUS"}]
+    for bank in ("cba", "westpac", "nab", "anz", "ing", "suncorp"):
+        pdf = generate_statement_pdf(
+            txns, bank_key=bank, account_name="Tom Nguyen",
+            account_address="12 Bay St, Manly NSW 2095", bsb="123-456",
+            account_number="1234 5678", opening_balance=8000.0,
+            period_start="2026-11-01", period_end="2026-11-30",
+            statement_date="2026-11-30")
+        p = tmp_path / f"{bank}.pdf"
+        p.write_bytes(pdf)
+        assert _overlapping_words(str(p)) == [], bank
+
+
+def test_big4_profile_wording():
+    """Big-4 headings/notation follow the banks' own published samples."""
+    from statement_exporter import _bank_profile, generate_statement_pdf
+    assert _bank_profile("westpac")["signed_balances"] is True
+    assert _bank_profile("cba")["balance_suffix"] == "CR"
+    assert _bank_profile("nab")["title"] == "ACCOUNT BALANCE SUMMARY"
+    assert _bank_profile("anz")["summary_labels"][1] == "Total Deposits:"
+    pdf = generate_statement_pdf(
+        [{"date": "2026-11-01", "name": "Salary", "amount": 100.0,
+          "type": "income"}], bank_key="westpac", account_name="A B",
+        opening_balance=50.0, period_start="2026-11-01",
+        period_end="2026-11-30")
+    import subprocess
+    text = subprocess.run(["pdftotext", "-", "-"], input=pdf,
+                          capture_output=True).stdout.decode()
+    assert "STATEMENT OPENING BALANCE" in text
+    assert "+ $50.00" in text
+
+
 def test_guides_in_sync():
     import subprocess
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

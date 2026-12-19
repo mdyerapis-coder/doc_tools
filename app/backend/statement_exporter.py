@@ -35,8 +35,8 @@ import pdf_common
 
 W, H = A4
 # Clean layout: no colour band. Header is a text block separated by a rule.
-HEAD_H  = 26 * mm   # wordmark + statement metadata block
-TOP_OFF = HEAD_H + 6 * mm   # space reserved at top before the story
+HEAD_H  = 32 * mm   # wordmark + 4 identity lines + statement metadata block
+TOP_OFF = HEAD_H + 5 * mm   # space reserved at top before the story
 SIDE_M  = 15 * mm
 BOT_M   = 16 * mm
 INK     = colors.HexColor("#111111")   # primary text
@@ -136,32 +136,73 @@ def _fmt_date_short(iso: str) -> str:
 def _fmt_money(v: float) -> str:
     return f"${v:,.2f}"
 
-# Per-bank print conventions (measured from the real statements studied):
-#   balance_suffix — CR/DR suffix on balances (CommBank prints "CR"; ANZ prints "DR")
-#   date_style     — "short" (DD/MM/YY, ING/ANZ/NAB) or "long" (DD/MM/YYYY)
+# Per-bank print conventions measured from the big-4's published statement
+# samples (CommBank, Westpac, NAB, ANZ) — wording, balance notation and
+# column headings come straight from those documents.
+#   balance_suffix — CR/DR suffix (CommBank and NAB print "CR"; ANZ prints
+#                    "DR" on overdrawn balances)
+#   signed_balances — Westpac prints "+ $1,020.00" / "- $847.01"
+#   date_style     — "short" (DD/MM/YY) or "long" (DD/MM/YYYY)
 #   summary_labels — wording of the balance summary lines
-#   monospace_dates — month names in the date column (ANZ/Suncorp print "03 SEP")
+#   title          — the statement heading the bank uses
 _BANK_PROFILES = {
-    "cba":      {"balance_suffix": "CR", "date_style": "short",
-                 "summary_labels": ("Opening balance", "Total credits",
-                                    "Total debits", "Closing balance")},
-    "anz":      {"balance_suffix": "DR", "date_style": "short",
-                 "summary_labels": ("Opening balance", "Total deposits",
-                                    "Total withdrawals", "Closing balance")},
-    "ing":      {"balance_suffix": "",   "date_style": "short",
-                 "summary_labels": ("Opening balance", "Total money in",
-                                    "Total money out", "Closing balance")},
-    "suncorp":  {"balance_suffix": "",   "date_style": "short",
-                 "summary_labels": ("Opening balance", "Total deposits",
-                                    "Total withdrawals", "Closing balance")},
+    "cba": {
+        "balance_suffix": "CR", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total credits",
+                           "Total debits", "Closing balance"),
+        "title": "TRANSACTION SUMMARY",
+    },
+    "westpac": {
+        "balance_suffix": "", "signed_balances": True, "date_style": "short",
+        "summary_labels": ("Opening Balance", "Total Credits",
+                           "Total Debits", "Closing Balance"),
+        "title": "ELECTRONIC STATEMENT",
+    },
+    "nab": {
+        "balance_suffix": "CR", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total credits",
+                           "Total debits", "Closing balance"),
+        "title": "ACCOUNT BALANCE SUMMARY",
+    },
+    "anz": {
+        "balance_suffix": "DR", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening Balance:", "Total Deposits:",
+                           "Total Withdrawals:", "Closing Balance:"),
+        "title": "STATEMENT OF ACCOUNT",
+    },
+    "ing": {
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total money in",
+                           "Total money out", "Closing balance"),
+        "title": "STATEMENT OF ACCOUNT",
+    },
+    "suncorp": {
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total deposits",
+                           "Total withdrawals", "Closing balance"),
+        "title": "STATEMENT OF ACCOUNT",
+    },
+    "bendigo": {
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total credits",
+                           "Total debits", "Closing balance"),
+        "title": "STATEMENT OF ACCOUNT",
+    },
+    "macquarie": {
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
+        "summary_labels": ("Opening balance", "Total credits",
+                           "Total debits", "Closing balance"),
+        "title": "STATEMENT OF ACCOUNT",
+    },
 }
 
 
 def _bank_profile(bank_key: str) -> dict:
     return _BANK_PROFILES.get(bank_key, {
-        "balance_suffix": "", "date_style": "short",
+        "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total money in",
                            "Total money out", "Closing balance"),
+        "title": "STATEMENT OF ACCOUNT",
     })
 
 
@@ -170,6 +211,42 @@ def _parse_period(iso: str) -> str:
         return datetime.strptime(iso, "%Y-%m-%d").strftime("%d %B %Y")
     except ValueError:
         return iso
+
+
+def _metadata_lines(bank_key: str, stmt_no: str, period_start: str,
+                    period_end: str, account_number: str,
+                    issued: str) -> list[str]:
+    """Right-hand header block, worded as each bank words it (measured from
+    the big-4's published samples): NAB "Statement starts/ends", ANZ
+    "STATEMENT NUMBER", CommBank/Westpac "Statement Period"."""
+    no = stmt_no.lstrip("ST").lstrip("0") or "1"
+    if bank_key == "nab":
+        out = [f"Statement number {no}"]
+        if period_start:
+            out.append(f"Statement starts {_parse_period(period_start)}")
+        if period_end:
+            out.append(f"Statement ends {_parse_period(period_end)}")
+        return out
+    if bank_key == "anz":
+        out = [f"STATEMENT NUMBER {no}"]
+        if period_start and period_end:
+            out.append(f"{_parse_period(period_start).upper()} TO "
+                       f"{_parse_period(period_end).upper()}")
+        return out
+    if bank_key in ("cba", "westpac"):
+        out = []
+        if period_start and period_end:
+            out.append(f"Statement Period  {_fmt_date(period_start)} – "
+                       f"{_fmt_date(period_end)}")
+        if account_number:
+            out.append(f"Account Number  {account_number}")
+        return out
+    out = [f"Statement no. {stmt_no}"]
+    if period_start and period_end:
+        out.append(f"Period  {_fmt_date(period_start)} – "
+                   f"{_fmt_date(period_end)}")
+    out.append(f"Issued {issued}")
+    return out
 
 
 # ── Page template ─────────────────────────────────────────────────────────────
@@ -201,17 +278,15 @@ def _make_page_template(bank_key: str, bank: dict, ctx: dict):
                                  else "", bank.get("website", "")] if x),
         f"ABN {bank['abn']}" if bank.get("abn") else "",
     ] if l]
-    right = [f"Statement no. {stmt_no}"]
-    if period_start and period_end:
-        right.append(f"Period  {_fmt_date(period_start)} – {_fmt_date(period_end)}")
-    right.append(f"Issued {_issued}")
+    right = _metadata_lines(bank_key, stmt_no, period_start, period_end,
+                            account_number, _issued)
     _draw = pdf_common.make_page_drawer(dict(
         W=W, H=H, bot_m=BOT_M, watermark=watermark,
         doc_title=doc_title, author=bank.get("full_name", ""),
         subject="Account Statement",
         wordmark=bank.get("name", "Bank").upper(),
         accent=bank.get("accent", "#1e293b"),
-        left_lines=left, title="STATEMENT OF ACCOUNT",
+        left_lines=left, title=_bank_profile(bank_key).get("title", "STATEMENT OF ACCOUNT"),
         right_lines=right, head_h=HEAD_H / mm,
         footer_text=f"{bank.get('name', 'Bank')} account statement"
                     + (f"  ·  ABN {bank['abn']}" if bank.get("abn") else ""),
@@ -280,50 +355,68 @@ def generate_statement_pdf(
     total_credits = sum(float(r["amount"]) for r in rows if r.get("type") == "income")
     prof = _bank_profile(bank_key)
     bal_suffix = prof["balance_suffix"]
+    signed = prof.get("signed_balances", False)
 
     def _bal(v: float) -> str:
-        """Balance with the bank's own convention: ANZ prints DR when
-        overdrawn, CommBank prints CR on every balance."""
+        """Balance in the bank's own notation (measured from its statements):
+        Westpac signs every figure "+ $x" / "- $x"; ANZ adds DR when
+        overdrawn; CommBank and NAB add CR to credit balances."""
+        if signed:
+            return f"+ ${v:,.2f}" if v >= 0 else f"- ${abs(v):,.2f}"
         if v < 0:
             return f"${abs(v):,.2f}DR"
         if bal_suffix == "CR":
             return f"${v:,.2f}CR"
         return f"${v:,.2f}"
 
+    def _amt(v: float) -> str:
+        """Money in the summary block: Westpac signs totals the same way."""
+        if signed:
+            return f"+ ${v:,.2f}"
+        return _fmt_money(v)
+
     usable_w = W - 2 * SIDE_M
     story    = []
 
     # ── Holder block (left) + balance summary (right), two columns ────────────
-    holder = Paragraph(account_name or "Account Holder", bold)
+    left_w  = usable_w * 0.52
+    right_w = usable_w * 0.48
     holder_rows = []
-    if account_address:
-        holder_rows.append(("", account_address))
     if bsb:
         holder_rows.append(("BSB", bsb))
     if account_number:
         holder_rows.append(("Account number", account_number))
-    holder_data = [[holder]] + [[Paragraph(lbl, small), Paragraph(val, bold)]
-                                 for lbl, val in holder_rows]
-    holder_tbl = Table(holder_data, colWidths=[usable_w * 0.42])
-    holder_tbl.setStyle(TableStyle([
-        ("TOPPADDING",    (0, 0), (-1, -1), 1.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-    ]))
+    holder_data = [[Paragraph(account_name or "Account Holder", bold), ""]]
+    n_span = 1
+    if account_address:
+        holder_data.append([Paragraph(account_address, small), ""])
+        n_span = 2
+    holder_data += [[Paragraph(lbl, small), Paragraph(val, bold)]
+                    for lbl, val in holder_rows]
+    holder_tbl = Table(holder_data, colWidths=[left_w * 0.34, left_w * 0.66])
+    holder_tbl.setStyle(TableStyle(
+        [("TOPPADDING",    (0, 0), (-1, -1), 1.5),
+         ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
+         ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+         ("RIGHTPADDING",  (0, 0), (-1, -1), 4),
+         ("VALIGN",        (0, 0), (-1, -1), "TOP")]
+        # name (and address when present) span both columns
+        + [("SPAN", (0, r), (1, r)) for r in range(n_span)]))
 
     lbl = prof["summary_labels"]
     bal_rows = [
-        (lbl[0], _fmt_money(opening_balance)),
-        (lbl[1], _fmt_money(total_credits)),
-        (lbl[2], _fmt_money(total_debits)),
+        (lbl[0], _amt(opening_balance)),
+        (lbl[1], _amt(total_credits)),
+        (lbl[2], ("- " + _fmt_money(total_debits)) if signed
+                 else _fmt_money(total_debits)),
         (lbl[3], _bal(closing_balance)),
     ]
-    bal_data = [[Paragraph("Account balance summary", bold)]] + [
+    bal_data = [[Paragraph("Account balance summary", bold), ""]] + [
         [Paragraph(lbl, small), Paragraph(val, bold_r)] for lbl, val in bal_rows
     ]
-    bal_tbl = Table(bal_data, colWidths=[usable_w * 0.26, usable_w * 0.22])
+    bal_tbl = Table(bal_data, colWidths=[right_w * 0.56, right_w * 0.44])
     bal_tbl.setStyle(TableStyle([
+        ("SPAN",          (0, 0), (1, 0)),
         ("TOPPADDING",    (0, 0), (-1, -1), 1.5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
         ("LEFTPADDING",   (0, 0), (-1, -1), 0),
@@ -333,7 +426,7 @@ def generate_statement_pdf(
         ("LINEABOVE",     (0, -1), (-1, -1), 0.5, RULE),
     ]))
 
-    top_tbl = Table([[holder_tbl, bal_tbl]], colWidths=[usable_w * 0.55, usable_w * 0.45])
+    top_tbl = Table([[holder_tbl, bal_tbl]], colWidths=[left_w, right_w])
     top_tbl.setStyle(TableStyle([
         ("VALIGN",       (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING",  (0, 0), (-1, -1), 0),
@@ -364,11 +457,21 @@ def generate_statement_pdf(
                             leading=9, textColor=INK_SOFT)
     ob_r   = ParagraphStyle("ob_r", fontName="Helvetica-Oblique", fontSize=7,
                             leading=9, textColor=INK_SOFT, alignment=TA_RIGHT)
+    # Each bank words the first transaction row differently: CommBank prints
+    # "<year> OPENING BALANCE", ANZ "OPENING BALANCE", NAB "Brought forward",
+    # Westpac "STATEMENT OPENING BALANCE".
+    _ob_wording = {
+        "cba": (f"{period_start[:4]} OPENING BALANCE" if period_start
+                else "OPENING BALANCE"),
+        "anz": "OPENING BALANCE",
+        "nab": "Brought forward",
+        "westpac": "STATEMENT OPENING BALANCE",
+    }.get(bank_key, "Opening balance")
     opening_row = [
         Paragraph((_fmt_date(period_start) if period_start else ""), ob_sty),
-        Paragraph("Opening balance", ob_sty),
+        Paragraph(_ob_wording, ob_sty),
         Paragraph("", ob_r), Paragraph("", ob_r),
-        Paragraph(_fmt_money(opening_balance), ob_r),
+        Paragraph(_bal(opening_balance), ob_r),
     ]
 
     # Sub-line style — indented merchant / date+card lines, matching how ANZ
