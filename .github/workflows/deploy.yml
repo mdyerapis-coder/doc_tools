@@ -21,6 +21,11 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H 45.79.118.24 >> ~/.ssh/known_hosts
 
+      - name: Fetch binary assets (APK is gitignored)
+        run: |
+          mkdir -p assets
+          rsync -a -e "ssh -o StrictHostKeyChecking=no" root@45.79.118.24:/opt/doc_tools/assets/ assets/
+
       - name: Deploy
         env:
           HOST: root@45.79.118.24
