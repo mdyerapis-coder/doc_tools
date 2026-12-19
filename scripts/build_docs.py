@@ -25,6 +25,7 @@ DOCS = os.path.join(ROOT, "docs")
 GUIDES = [
     ("fraud_carding_guide.md", "fraud_carding_guide.docx", "Fraud & Carding Guide"),
     ("us_fullz_guide.md", "us_fullz_guide.docx", "U.S. Fullz Guide"),
+    ("headless_carding_guide.md", "headless_carding_guide.docx", "Headless Carding Guide"),
     ("credit_check_guide.md", "credit_check_guide.docx", "Credit Check Guide"),
     ("myvicroads_guide.md", "myvicroads_guide.docx", "myVicRoads Source-ID Reference"),
     ("USAGE.md", "USAGE.docx", "Usage Guide"),
