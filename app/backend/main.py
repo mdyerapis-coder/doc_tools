@@ -23,7 +23,7 @@ from fastapi.responses import Response, FileResponse, StreamingResponse, JSONRes
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 
 from spend_router import router as spend_router
 from payslip_generator import (
@@ -284,7 +284,8 @@ class CompanyModel(BaseModel):
     addr: str
 
 class SettingsModel(BaseModel):
-    google_api_key: str = ""
+    google_api_key: Optional[str] = None
+    sample_watermark: Optional[bool] = None
 
 
 class PayslipRequest(BaseModel):
@@ -307,6 +308,7 @@ class PayslipRequest(BaseModel):
     account_number:   str
     template:         str = "standard"
     theme:            str = "navy"
+    sample_watermark: Optional[bool] = None
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -325,29 +327,42 @@ def save_company(body: CompanyModel):
     return {"ok": True}
 
 
+def _settings_data() -> dict:
+    if os.path.exists(SETTINGS_FILE):
+        try:
+            with open(SETTINGS_FILE) as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+
+def _global_watermark() -> bool:
+    """Global default for the SAMPLE watermark (off unless enabled in settings)."""
+    return bool(_settings_data().get("sample_watermark", False))
+
+
 @app.get("/api/settings")
 def get_settings():
-    if os.path.exists(SETTINGS_FILE):
-        with open(SETTINGS_FILE) as f:
-            data = json.load(f)
-        key = data.get("google_api_key", "")
-        return {
-            "google_api_key": key,
-            "has_api_key":    bool(key and key not in ("", "YOUR_API_KEY_HERE")),
-        }
-    return {"google_api_key": "", "has_api_key": False}
+    data = _settings_data()
+    key = data.get("google_api_key", "")
+    return {
+        "google_api_key": key,
+        "has_api_key":    bool(key and key not in ("", "YOUR_API_KEY_HERE")),
+        "sample_watermark": bool(data.get("sample_watermark", False)),
+    }
 
 
 @app.put("/api/settings")
 def save_settings(body: SettingsModel):
-    existing = {}
-    if os.path.exists(SETTINGS_FILE):
-        with open(SETTINGS_FILE) as f:
-            existing = json.load(f)
-    existing["google_api_key"] = body.google_api_key
+    existing = _settings_data()
+    if body.google_api_key is not None:
+        existing["google_api_key"] = body.google_api_key
+    if body.sample_watermark is not None:
+        existing["sample_watermark"] = bool(body.sample_watermark)
     with open(SETTINGS_FILE, "w") as f:
         json.dump(existing, f, indent=2)
-    return {"ok": True}
+    return {"ok": True, "sample_watermark": bool(existing.get("sample_watermark", False))}
 
 
 @app.post("/api/payslip")
@@ -377,7 +392,9 @@ def generate(req: PayslipRequest):
         account_number=req.account_number,
     )
 
-    pdf_bytes = generate_payslip_bytes(data, template=req.template, theme_name=req.theme)
+    wm = _global_watermark() if req.sample_watermark is None else req.sample_watermark
+    pdf_bytes = generate_payslip_bytes(data, template=req.template, theme_name=req.theme,
+                                       watermark=wm)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -683,11 +700,13 @@ class ExportStatementRequest(BaseModel):
     opening_balance: float = 0.0
     period_start:    str   = ""
     period_end:      str   = ""
+    sample_watermark: Optional[bool] = None
 
 @app.post("/api/export-statement")
 def export_statement(req: ExportStatementRequest):
     from statement_exporter import generate_statement_pdf
     try:
+        wm = _global_watermark() if req.sample_watermark is None else req.sample_watermark
         pdf_bytes = generate_statement_pdf(
             transactions    = req.transactions,
             bank_key        = req.bank,
@@ -697,6 +716,7 @@ def export_statement(req: ExportStatementRequest):
             opening_balance = req.opening_balance,
             period_start    = req.period_start,
             period_end      = req.period_end,
+            watermark       = wm,
         )
     except Exception as exc:
         raise HTTPException(500, f"PDF generation failed: {exc}")
@@ -743,7 +763,7 @@ class PipelineRequest(BaseModel):
     bureau_key:        str = "equifax"
     credit_score:      int = Field(default=750, ge=0, le=1200)
     account_type:      str = Field(default="debit", pattern="^(debit|credit_card)$")
-    sample_watermark:  bool = True
+    sample_watermark:  Optional[bool] = None
     watermark_text:    str = Field(default="SAMPLE", max_length=24)
     tax_free_threshold: bool = True
     help_debt:         bool = False
@@ -778,7 +798,8 @@ def _spec_from_req(req: PipelineRequest) -> PersonaSpec:
         super_opening=req.super_opening,
         bureau_key=req.bureau_key, credit_score=req.credit_score,
         account_type=req.account_type,
-        sample_watermark=req.sample_watermark,
+        sample_watermark=(_global_watermark() if req.sample_watermark is None
+                          else req.sample_watermark),
         watermark_text=req.watermark_text,
         tax_free_threshold=req.tax_free_threshold,
         help_debt=req.help_debt,

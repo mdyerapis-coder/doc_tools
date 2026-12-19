@@ -555,6 +555,66 @@ def test_bundle_extras_and_combined_pdf():
     assert client.get(f"/api/bundles/{doc_id}", headers=AUTH).status_code == 404
 
 
+def test_global_watermark_setting_controls_default():
+    client = TestClient(main.app)
+    path = main.SETTINGS_FILE
+    original = open(path).read() if os.path.exists(path) else None
+    try:
+        r = client.get("/api/settings", headers=AUTH)
+        assert r.status_code == 200
+        assert r.json()["sample_watermark"] is False
+        # Global default off: omitting the flag produces no watermark.
+        p = _payload(name="No WM"); p.pop("sample_watermark")
+        r = client.post("/api/pipeline", json=p, headers=AUTH)
+        assert r.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            assert json.loads(z.read("manifest.json"))["sample_watermark"] is False
+            pdf = z.read("payslip_01.pdf")
+        with open("/tmp/_wm_off.pdf", "wb") as f:
+            f.write(pdf)
+        import pdfplumber
+        with pdfplumber.open("/tmp/_wm_off.pdf") as doc:
+            chars = "".join(c["text"] for c in doc.pages[0].chars)
+        assert "SAMPLE" not in chars
+        # Turning the global toggle on makes every default request watermarked.
+        r = client.put("/api/settings", json={"sample_watermark": True},
+                       headers=AUTH)
+        assert r.status_code == 200 and r.json()["sample_watermark"] is True
+        assert client.get("/api/settings", headers=AUTH).json()["sample_watermark"] is True
+        p = _payload(name="Global WM"); p.pop("sample_watermark")
+        r = client.post("/api/pipeline", json=p, headers=AUTH)
+        assert r.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            assert json.loads(z.read("manifest.json"))["sample_watermark"] is True
+            pdf = z.read("payslip_01.pdf")
+        with open("/tmp/_wm_on.pdf", "wb") as f:
+            f.write(pdf)
+        with pdfplumber.open("/tmp/_wm_on.pdf") as doc:
+            chars = "".join(c["text"] for c in doc.pages[0].chars)
+        assert "SAMPLE" in chars
+        # Explicit per-request override still wins.
+        r = client.post("/api/pipeline",
+                        json=_payload(name="Override Off", sample_watermark=False),
+                        headers=AUTH)
+        assert r.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            assert json.loads(z.read("manifest.json"))["sample_watermark"] is False
+    finally:
+        if original is None:
+            if os.path.exists(path):
+                os.remove(path)
+        else:
+            with open(path, "w") as f:
+                f.write(original)
+
+
+def test_watermark_toggle_is_global_default_in_ui():
+    page = _dist("pipeline.html")
+    assert 'id="sample_watermark" />' in page
+    assert "sample_watermark: wmBox.checked" in page
+    assert '"/api/settings"' in page
+
+
 def test_custom_watermark_text():
     client = TestClient(main.app)
     r = client.post("/api/pipeline",

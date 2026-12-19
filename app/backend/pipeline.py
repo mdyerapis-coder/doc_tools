@@ -88,7 +88,7 @@ class PersonaSpec:
     credit_score:    int = 750
     # Options
     account_type:    str = "debit"       # debit | credit_card
-    sample_watermark: bool = True        # diagonal watermark on every PDF
+    sample_watermark: bool = False       # diagonal watermark on every PDF
     watermark_text:  str = "SAMPLE"      # watermark wording (SAMPLE, SPECIMEN…)
     tax_free_threshold: bool = True      # claim the tax-free threshold
     help_debt:       bool = False        # HELP/HECS repayment withheld

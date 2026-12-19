@@ -299,7 +299,7 @@
         <div>
           <label for="watermark_text">Watermark text</label>
           <input id="watermark_text" name="watermark_text" maxlength="24" value="SAMPLE" />
-          <label><input type="checkbox" id="sample_watermark" checked /> SAMPLE watermark</label>
+          <label><input type="checkbox" id="sample_watermark" /> SAMPLE watermark (global default)</label>
           <label><input type="checkbox" id="tax_free_threshold" checked /> Claim tax-free threshold</label>
           <label><input type="checkbox" id="help_debt" /> HELP/HECS debt</label>
           <label><input type="checkbox" id="include_apk" checked /> Include myVicRoads APK</label>
@@ -923,6 +923,16 @@
         + "Downloaded batch-bundles.zip (" + Math.round(blob.size / 1024) + " KB)";
       refreshBundles();
     }).catch(function (e) { st.textContent = e.message; });
+  });
+
+  var wmBox = document.getElementById("sample_watermark");
+  fetch(location.origin + "/api/settings").then(function (r) { return r.json(); })
+    .then(function (s) { wmBox.checked = !!s.sample_watermark; }).catch(function () {});
+  wmBox.addEventListener("change", function () {
+    fetch(location.origin + "/api/settings", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sample_watermark: wmBox.checked })
+    }).catch(function () {});
   });
 
   updateIdHint();
