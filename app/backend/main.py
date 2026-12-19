@@ -721,7 +721,9 @@ def _save_bundle(slug: str, payload: bytes, manifest: dict) -> str:
     fname = f"{bundle_id}.zip"
     with open(os.path.join(_BUNDLES_DIR, fname), "wb") as f:
         f.write(payload)
-    entries.append({"id": bundle_id, "file": fname, "name": manifest.get("persona", slug),
+    persona = manifest.get("persona")
+    display = persona.get("name") if isinstance(persona, dict) else (persona or slug)
+    entries.append({"id": bundle_id, "file": fname, "name": display or slug,
                     "created": manifest.get("generated_at", ""),
                     "bytes": len(payload), "files": manifest.get("files", [])})
     for old in entries[:-_BUNDLE_KEEP]:
