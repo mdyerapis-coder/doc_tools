@@ -530,18 +530,33 @@ class PipelineResult:
         return buf.read()
 
 
+# Verified public head-office addresses for ABNs used in persona bundles
+# (company websites / official directories, fetched 2026-12).
+_KNOWN_EMPLOYER_ADDRESSES: dict[str, str] = {
+    "98007678622": "183 Fitzgerald Road, Laverton North VIC 3026",   # Booth Transport
+    "97090535505": "Level 2, 111 Coventry Street, Southbank VIC 3006",  # Cox Automotive
+    "51105823238": "Level 6, 89 York Street, Sydney NSW 2000",       # Quorum Systems
+    "21068864979": "Unit 3, 39 Susan Street, Eltham VIC 3095",       # Pumpworks Victoria
+    "12004044937": "395 Bourke Street, Melbourne VIC 3000",          # NAB
+}
+
 _EMPLOYER_ADDR_CACHE: dict[str, str] = {}
 
 
 def _employer_address(abn: str) -> str:
-    """Employer business locality from ABN Lookup (state + postcode only —
-    the public page carries no street address). Cached per ABN; returns ""
-    on any failure so the payslip header simply omits the line."""
+    """Employer business address: a known ABN uses its verified street address;
+    otherwise ABN Lookup supplies the state + postcode locality only (the
+    public page carries no street address). Cached per ABN; returns "" on any
+    failure so the payslip header simply omits the line."""
     digits = re.sub(r"\D", "", abn or "")
     if len(digits) != 11:
         return ""
     if digits in _EMPLOYER_ADDR_CACHE:
         return _EMPLOYER_ADDR_CACHE[digits]
+    known = _KNOWN_EMPLOYER_ADDRESSES.get(digits)
+    if known:
+        _EMPLOYER_ADDR_CACHE[digits] = known
+        return known
     addr = ""
     try:
         import urllib.request
