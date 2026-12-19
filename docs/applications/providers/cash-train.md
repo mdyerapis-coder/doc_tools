@@ -2,6 +2,10 @@
 
 **Channel:** Cash loans ($200–$2,000) and personal loans ($2,100–$8,000) · **Fit:** Strong
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Proof of income — 90-day bank history, a recent payslip, or a Centrelink Income Statement — plus personal information and bank account details.

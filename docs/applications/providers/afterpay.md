@@ -2,6 +2,10 @@
 
 **Channel:** BNPL · **Fit:** Weak
 
+**Access:** Documents only — ID at sign-up
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 100-point ID at account sign-up; no income upload.

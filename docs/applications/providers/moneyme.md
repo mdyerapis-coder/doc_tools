@@ -2,6 +2,10 @@
 
 **Channel:** Personal loan · **Fit:** Partial
 
+**Access:** Bank feed required — Equifax Verification Exchange
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Equifax Verification Exchange and third-party registry checks, including banking transaction history. Document upload is supplemental rather than the primary source.

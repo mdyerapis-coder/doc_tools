@@ -2,6 +2,10 @@
 
 **Channel:** Personal loans, debt consolidation and credit cards · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Income proof via payslips or bank statements/other documents. The application asks for these in a Verify your income section.

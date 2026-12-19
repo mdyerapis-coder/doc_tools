@@ -2,6 +2,10 @@
 
 **Channel:** Credit card · **Fit:** Mixed
 
+**Access:** Open Banking / bureau primary — PDFs supporting only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Most card applications are assessed from declared income and the credit bureau, with Open Banking or document upload as fallback. Treat PDFs as supporting evidence.

@@ -2,6 +2,10 @@
 
 **Channel:** Personal loan · **Fit:** Strong
 
+**Access:** Documents only
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 PAYG: two most recent payslips (original PDF) and bank statements. Payslips may be waived if bank statements show sufficient information.

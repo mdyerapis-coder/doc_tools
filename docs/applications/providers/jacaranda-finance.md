@@ -2,6 +2,10 @@
 
 **Channel:** Personal loan · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Last 12 months of bank statements to verify income and expenses. Basic personal details, employment status and details are also required.

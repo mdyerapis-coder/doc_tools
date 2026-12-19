@@ -2,6 +2,10 @@
 
 **Channel:** Credit card · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Online Document Upload portal for forms and documents; same payslip/statement pattern as the other issuers.

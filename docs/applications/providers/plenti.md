@@ -2,6 +2,10 @@
 
 **Channel:** Personal loan · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Bank statements to verify the information provided on the loan application (responsible lending obligation).

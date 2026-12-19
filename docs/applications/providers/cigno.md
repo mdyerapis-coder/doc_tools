@@ -2,6 +2,10 @@
 
 **Channel:** Payday loans (up to $1,000) · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Bank statements (with a bank account in your name) covering the last 90 days. Submit a bank statement that includes the last 90 days with the online application.

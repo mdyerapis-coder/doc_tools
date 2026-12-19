@@ -2,6 +2,10 @@
 
 **Channel:** Payday loans (up to $5,000) · **Fit:** Good
 
+**Access:** Bank feed required — statements retrieved securely
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Valid identification. Bank statements are retrieved securely (no paperwork); if you receive benefits, have your benefit statement ready.

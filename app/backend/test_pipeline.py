@@ -460,3 +460,41 @@ def test_guide_pages_have_toc_filter_and_stamp():
         assert 'id="toc"' in page, name
         assert 'id="guide-filter"' in page, name
         assert "source rev" in page, name
+
+
+def test_guides_sort_providers_by_access_and_metadata():
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    pdir = os.path.join(root, "docs", "applications", "providers")
+    dist = os.path.join(root, "app", "frontend", "dist")
+    pages = open(os.path.join(dist, "guides.html"), encoding="utf-8").read()
+    assert 'data-bucket="feed"' in pages and 'data-bucket="docs"' in pages
+    assert 'id="guide-chips"' in pages and 'data-f="zero"' in pages and 'data-f="photo"' in pages
+    assert pages.count('data-access="feed"') >= 5
+    assert pages.count('data-access="docs"') >= 10
+    for name in os.listdir(pdir):
+        if not name.endswith(".md"):
+            continue
+        text = open(os.path.join(pdir, name), encoding="utf-8").read()
+        for field in ("**Access:**", "**ID:**", "**Cost:**"):
+            assert field in text, (name, field)
+    overview = open(os.path.join(dist, "guide-applications.html"), encoding="utf-8").read()
+    assert "Requires Open Banking / bank feed" in overview
+    assert "Documents only — enough" in overview
+    assert "Photo ID (myVicRoads)" in overview
+    assert "Access" in overview and "ID" in overview
+
+
+def test_guide_internal_links_and_related_footer():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "check_links.py")],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    dist = os.path.join(root, "app", "frontend", "dist")
+    for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
+                 "guide-us-fullz.html", "guide-usage.html", "guide-applications.html",
+                 "guides.html"):
+        page = open(os.path.join(dist, name), encoding="utf-8").read()
+        assert 'class="related"' in page, name
+        assert "guide-no-match" in page, name
+        assert "@media print" in page, name

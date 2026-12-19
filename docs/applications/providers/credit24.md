@@ -2,6 +2,10 @@
 
 **Channel:** Payday / personal loans ($500–$10,000) · **Fit:** Good
 
+**Access:** Bank feed required — PDF bank statements not accepted
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Mobile phone number and email address; identification details (driver's licence, Medicare card, or passport); read-only access to the last three months of bank statements via Illion's secure bank data portal.

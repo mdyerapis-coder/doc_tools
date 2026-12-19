@@ -2,6 +2,10 @@
 
 **Channel:** Payday / cash loans · **Fit:** Good
 
+**Access:** Bank feed required — 100% online bank feed
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Online application: details about your income, expenses and financial situation. Bank transaction data is shared through a bank-feed connection; identification and income evidence (payslips or statements) may be requested.

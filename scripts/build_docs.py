@@ -243,7 +243,14 @@ def build():
         md_path = os.path.join(DOCS, md_name)
         with open(md_path, encoding="utf-8") as f:
             text = f.read()
-        out[docx_name] = _parse(text, title, md_name)
+        doc = _parse(text, title, md_name)
+        if md_name.startswith("applications/providers/"):
+            par = doc.add_paragraph()
+            _add_runs(par, "Overview: Per-Provider Application Guide — "
+                          "https://doctools.llmclouds.au/guide-applications.html")
+            for run in par.runs:
+                run.font.size = Pt(9)
+        out[docx_name] = doc
     return out
 
 

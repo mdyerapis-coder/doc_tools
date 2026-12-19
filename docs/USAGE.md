@@ -98,14 +98,21 @@ static assets referenced by the index, `/api/myvicroads/apk`, real
 `/api/pipeline` zip). The `sw.js` cache name is stamped automatically on each
 deploy — no manual bump needed. Override host with `HOST=...`.
 
-Guides are generated from source: edit `docs/*.md` (including
-`docs/applications/per-provider.md`, the markdown master for the per-provider
-guide; `docs/applications/per-provider.docx` is the Word copy) then run
-`.venv/bin/python scripts/build_guides.py` (the test suite fails if a page is
-stale). `scripts/layout_diff.py REF.pdf GEN.pdf` reports measured geometry/ink
-similarity against a genuine reference statement. Every generated guide page
-gets a table of contents, an in-page filter box, and a `Built from … · source
-rev …` content-hash stamp so a reader can tell which revision a page came from.
+Guides are generated from source. Edit `docs/*.md` (the per-provider overview is
+`docs/applications/per-provider.md`; each provider has its own
+`docs/applications/providers/<slug>.md`), then run both builders:
+
+```bash
+.venv/bin/python scripts/build_docs.py      # docs/*.md -> .docx (one per guide + one per provider)
+.venv/bin/python scripts/build_guides.py    # docs/*.md -> app/frontend/dist/guide*.html, guides.html, dist/docs/*.docx
+```
+
+Both accept `--check` and the test suite fails if a page or Word document is
+stale. Every guide page has a table of contents, an in-page filter box, and a
+`Built from … · source rev …` content-hash stamp, plus a link to its Word
+document. `/guides.html` is the generated index of every guide and every
+provider document. `scripts/layout_diff.py REF.pdf GEN.pdf` reports measured
+geometry/ink similarity against a genuine reference statement.
 
 ## 6. API endpoints
 
@@ -135,3 +142,23 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 
 OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
 same basic auth).
+
+## 7. Guides on the site
+
+Every guide is a static page under `/` and a Word document under `/docs/`.
+`/guides.html` lists all of them, and sorts the provider documents by access:
+**Requires Open Banking / bank feed** vs **Documents only — enough** — with
+filter chips for `$0 input` and `Physical / photo ID (myVicRoads app)`. Each
+provider document states its **Access**, **ID** and **Cost** lines, and the
+per-provider overview repeats the two-way sort in its section 2.
+
+| Page | Word document | What it covers |
+| --- | --- | --- |
+| `/guide-usage.html` | `/docs/USAGE.docx` | This guide |
+| `/guide.html` | `/docs/fraud_carding_guide.docx` | Fraud & carding: card anatomy, Luhn, BIN, AVS, 3DS2 |
+| `/guide-credit-check.html` | `/docs/credit_check_guide.docx` | Equifax / Experian reports, score bands, lender checks |
+| `/guide-myvicroads.html` | `/docs/myvicroads_guide.docx` | myVicRoads app as a source-ID reference + prefilled persona fields |
+| `/guide-us-fullz.html` | `/docs/us_fullz_guide.docx` | Using a US fullz from outside the United States |
+| `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider application guide overview |
+| `/guides.html` | — | Index of every guide and all provider documents |
+| — | `/docs/providers/<slug>.docx` | One document per provider (28: BNPL, digital lenders, payday lenders, credit cards, telco) |

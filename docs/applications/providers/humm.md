@@ -2,6 +2,10 @@
 
 **Channel:** BNPL · **Fit:** OK
 
+**Access:** Bank feed default — PDF fallback
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Bank Statements Online (BSO) provided by illion as the default check; manual statement upload is the fallback when the bank cannot be found in the BSO list.

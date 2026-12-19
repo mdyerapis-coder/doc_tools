@@ -2,6 +2,10 @@
 
 **Channel:** Payday / smart loans (credit limit $500–$8,000) · **Fit:** Good
 
+**Access:** Bank feed required — internet banking details
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Standard personal details (name, date of birth, address, etc.) and internet banking details so Wallet Wizard can collect your bank statements via secure technology. Must be 18+, an Australian resident and have a regular source of income.

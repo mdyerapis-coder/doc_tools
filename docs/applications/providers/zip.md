@@ -1,6 +1,9 @@
 # Zip
 
 **Channel:** BNPL · **Fit:** Good
+**Access:** Bank feed default — PDF fallback
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
 
 ## Documents required
 

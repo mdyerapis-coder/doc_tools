@@ -2,6 +2,10 @@
 
 **Channel:** Telco / device plan · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 100 points of ID with a minimum of one primary ID. On some occasions, additional credit documents may be requested to support the application — a bank statement and payslip cover this.

@@ -2,6 +2,10 @@
 
 **Channel:** Credit card · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Post-application income verification describes the documents needed to verify income (payslips/statements) after the card application is assessed.

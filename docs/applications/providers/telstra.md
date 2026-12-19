@@ -2,6 +2,10 @@
 
 **Channel:** Telco / internet · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Digital ID (ConnectID)
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Address, contact details and a payment method (card, or BSB + account for direct debit). No payslip is typically requested.

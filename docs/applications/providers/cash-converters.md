@@ -2,6 +2,10 @@
 
 **Channel:** Payday / personal loans and Cashies Loan line of credit · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 You must be willing to provide your bank statements online. Eligibility: 18+, Australian citizen or permanent resident, employed with income of $500 or more a week on average, and less than half of your income from Centrelink.

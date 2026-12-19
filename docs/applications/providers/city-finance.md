@@ -2,6 +2,10 @@
 
 **Channel:** Payday advance / payday loans · **Fit:** Good
 
+**Access:** Documents only
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 A short online application (address, phone number, ID), proof of income (or Services Australia payments), and a 90-day history of bank statements. Applicants must be aged 21 or over.

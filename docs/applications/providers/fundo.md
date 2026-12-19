@@ -2,6 +2,10 @@
 
 **Channel:** Payday / cash loans ($500–$10,000) · **Fit:** Good
 
+**Access:** Bank feed required — transaction history via secure connection
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Access to your bank statements or recent transaction history (secure bank connection). Fundo also offers a loan with bank statement only when payslips are not available.

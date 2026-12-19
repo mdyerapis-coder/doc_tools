@@ -2,6 +2,10 @@
 
 **Channel:** Credit card · **Fit:** Strong
 
+**Access:** Documents only
+**ID:** Digital ID check
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 For PAYG applicants: a payslip dated within 30 days of the credit card application, OR bank statements showing 3 months of income credits with the most recent credit within 30 days of the application (6 months for some categories).

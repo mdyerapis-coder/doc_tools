@@ -2,6 +2,10 @@
 
 **Channel:** Payday loans ($2,350–$5,000) · **Fit:** Strong
 
+**Access:** Documents only
+**ID:** Photo ID required — myVicRoads app
+**Cost:** $0 input — no upfront payment to apply
+
 ## Documents required
 
 Complete submission checklist: loan reason (detailed), loan amount, 3 emergency contacts (18+), work address and contact number, living expenses with frequency, current car registration document (showing VIN and registered owner), Photo ID 1 (driver's licence or passport), Photo ID 2 (Medicare card, birth certificate or licence), a selfie holding up your ID, and 2 most recent payslips (proof of income).

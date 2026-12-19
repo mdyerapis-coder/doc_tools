@@ -37,12 +37,41 @@
   #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
   .hidden-by-filter { display:none; }
   img { max-width:100%; height:auto; border-radius:6px; }
+  .guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin:16px 0; }
+  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#0d1226; }
+  .guide-card p { margin:6px 0 10px; color:var(--muted); font-size:14px; }
+  .guide-card .docx { font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
+  .chips button { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .hidden-by-filter, .chip-hidden { display:none; }
+  .related { max-width:880px; margin:0 auto 40px; padding:0 24px; }
+  .related ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .related a { font-size:14px; }
+  .top { font-size:12px; margin-left:12px; }
+  h2, h3 { scroll-margin-top:16px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#ffffff; --card:#ffffff; --fg:#111827; --muted:#4b5563; --accent:#1d4ed8; --border:#d1d5db; }
+    code, pre, #toc, #guide-filter, .guide-card, .chips button { background:#f3f4f6; }
+    th { background:#e5e7eb; }
+  }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --fg:#000; --muted:#333; --accent:#000; --border:#999; }
+    body { background:#fff; color:#000; }
+    header nav, #guide-filter, #toc, .chips, .related, .top, .stamp { display:none; }
+    .card { border:0; padding:0; }
+    a { color:#000; text-decoration:underline; }
+    pre, code, th { background:#f2f2f2; }
+  }
 </style>
 </head>
 <body>
 <header>
   <a href="/">&#8592; Back to doc_tools</a>
+  <a class="top" href="#guide">&#8593; Skip to content</a>
   <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/guides.html">All guides</a>
     <a href="/pipeline.html">Pipeline form</a>
     <a href="/guide.html">Fraud &amp; Carding Guide</a>
     <a href="/guide-credit-check.html">Credit check guide</a>
@@ -51,18 +80,24 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/applications/per-provider.md</code> · source rev c57a1cc6c0 · <a href="/docs/per-provider.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/applications/per-provider.md</code> · source rev 64a46ff36f · <a href="/docs/per-provider.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="guide-no-match" class="hidden-by-filter">No matches for that search.</div>
   <div id="toc"><strong>On this page</strong><div class="toc">
 <ul>
 <li><a href="#doc_tools-per-provider-application-guide">doc_tools — Per-Provider Application Guide</a><ul>
 <li><a href="#1-quick-fit-summary">1. Quick-fit summary</a></li>
-<li><a href="#2-generator-settings-per-channel">2. Generator settings per channel</a></li>
-<li><a href="#3-checks-every-provider-system-performs">3. Checks every provider system performs</a></li>
-<li><a href="#4-step-by-step-submission-procedure">4. Step-by-step submission procedure</a></li>
-<li><a href="#5-sources-consulted">5. Sources consulted</a></li>
+<li><a href="#2-sort-by-access-bank-feed-vs-documents-only">2. Sort by access: bank feed vs documents only</a><ul>
+<li><a href="#requires-open-banking-bank-feed">Requires Open Banking / bank feed</a></li>
+<li><a href="#documents-only-enough">Documents only — enough</a></li>
+</ul>
+</li>
+<li><a href="#3-generator-settings-per-channel">3. Generator settings per channel</a></li>
+<li><a href="#4-checks-every-provider-system-performs">4. Checks every provider system performs</a></li>
+<li><a href="#5-step-by-step-submission-procedure">5. Step-by-step submission procedure</a></li>
+<li><a href="#6-sources-consulted">6. Sources consulted</a></li>
 </ul>
 </li>
 </ul>
@@ -71,13 +106,15 @@
   <div class="card" id="guide">
 <h1 id="doc_tools-per-provider-application-guide">doc_tools — Per-Provider Application Guide</h1>
 <p>How to use generated payslips, bank statements, super statements and credit reports with Australian telcos, BNPL providers, digital lenders and credit card issuers. Researched 19 December 2026 from provider help pages and published document checklists.</p>
-<p>Each provider has its own document (Word <code>.docx</code>, linked below). This page is the overview: quick-fit summary, generator settings, common checks and the submission procedure.</p>
+<p>Each provider has its own document (Word <code>.docx</code>, linked below and listed by channel on the <a href="/guides.html">Guides page</a>). This page is the overview: quick-fit summary, generator settings, common checks and the submission procedure.</p>
 <h2 id="1-quick-fit-summary">1. Quick-fit summary</h2>
 <table>
 <thead>
 <tr>
 <th>Provider</th>
 <th>Product</th>
+<th>Access</th>
+<th>ID</th>
 <th>Documents required</th>
 <th>Fit</th>
 <th>Key constraint</th>
@@ -87,6 +124,8 @@
 <tr>
 <td><a href="/docs/providers/zip.docx">Zip</a></td>
 <td>BNPL</td>
+<td>Bank feed default (PDF fallback)</td>
+<td>Digital ID</td>
 <td>Bank statements (PDF upload if bank cannot connect)</td>
 <td>Good</td>
 <td>Last 90 days minimum; must show both income and expenses</td>
@@ -94,6 +133,8 @@
 <tr>
 <td><a href="/docs/providers/humm.docx">humm</a></td>
 <td>BNPL</td>
+<td>Bank feed default (PDF fallback)</td>
+<td>Digital ID</td>
 <td>Bank Statements Online (illion); manual fallback</td>
 <td>OK</td>
 <td>Manual fallback required</td>
@@ -101,6 +142,8 @@
 <tr>
 <td><a href="/docs/providers/afterpay.docx">Afterpay</a></td>
 <td>BNPL</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>100-point ID at sign-up</td>
 <td>Weak</td>
 <td>Identity-driven, no income upload</td>
@@ -108,6 +151,8 @@
 <tr>
 <td><a href="/docs/providers/wisr.docx">Wisr</a></td>
 <td>Personal loan</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>2 most recent payslips (original PDF); bank statements</td>
 <td>Strong</td>
 <td>JPEGs not accepted; electronic statements only</td>
@@ -115,6 +160,8 @@
 <tr>
 <td><a href="/docs/providers/jacaranda-finance.docx">Jacaranda Finance</a></td>
 <td>Personal loan</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Last 12 months bank statements</td>
 <td>Good</td>
 <td>Requires 12 monthly statements</td>
@@ -122,6 +169,8 @@
 <tr>
 <td><a href="/docs/providers/plenti.docx">Plenti</a></td>
 <td>Personal loan</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Bank statements to verify declared info</td>
 <td>Good</td>
 <td>Electronic statements</td>
@@ -129,6 +178,8 @@
 <tr>
 <td><a href="/docs/providers/latitude.docx">Latitude</a></td>
 <td>Cards + loans</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Payslips or bank statements/other docs (Verify your income section)</td>
 <td>Good</td>
 <td>Most recent version of document</td>
@@ -136,6 +187,8 @@
 <tr>
 <td><a href="/docs/providers/moneyme.docx">MoneyMe</a></td>
 <td>Personal loan</td>
+<td>Bank feed</td>
+<td>Digital ID</td>
 <td>Equifax Verification Exchange + banking transaction history</td>
 <td>Partial</td>
 <td>Closer to automated registry than PDF</td>
@@ -143,6 +196,8 @@
 <tr>
 <td><a href="/docs/providers/nimble.docx">Nimble</a></td>
 <td>Payday / cash loan</td>
+<td>Bank feed</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Online income, expenses and bank-feed data; payslips/ID may be requested</td>
 <td>Good</td>
 <td>Bank feed; 100% online</td>
@@ -150,6 +205,8 @@
 <tr>
 <td><a href="/docs/providers/swoosh-finance.docx">Swoosh Finance</a></td>
 <td>Payday loan</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Checklist: car reg, 2 photo IDs, selfie with ID, 2 payslips + bank statements</td>
 <td>Strong</td>
 <td>Application incomplete until every item received</td>
@@ -157,6 +214,8 @@
 <tr>
 <td><a href="/docs/providers/cash-train.docx">Cash Train</a></td>
 <td>Cash / personal loan</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Proof of income (90-day bank history, recent payslip or Centrelink statement)</td>
 <td>Strong</td>
 <td>90-day bank history reviewed</td>
@@ -164,6 +223,8 @@
 <tr>
 <td><a href="/docs/providers/cigno.docx">Cigno</a></td>
 <td>Payday loan</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Bank statements in your name covering last 90 days</td>
 <td>Good</td>
 <td>90-day bank statements</td>
@@ -171,6 +232,8 @@
 <tr>
 <td><a href="/docs/providers/moneyspot.docx">MoneySpot</a></td>
 <td>Payday loan</td>
+<td>Bank feed</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Valid ID; bank statements retrieved securely; benefit statement if on benefits</td>
 <td>Good</td>
 <td>No paperwork — bank retrieved securely</td>
@@ -178,6 +241,8 @@
 <tr>
 <td><a href="/docs/providers/fundo.docx">Fundo</a></td>
 <td>Payday / cash loan</td>
+<td>Bank feed</td>
+<td>Digital ID</td>
 <td>Bank statements or recent transaction history via secure connection</td>
 <td>Good</td>
 <td>Bank transaction history is the assessment</td>
@@ -185,6 +250,8 @@
 <tr>
 <td><a href="/docs/providers/wallet-wizard.docx">Wallet Wizard</a></td>
 <td>Smart loan</td>
+<td>Bank feed</td>
+<td>Digital ID</td>
 <td>Personal details + internet banking details (bank statements collected electronically)</td>
 <td>Good</td>
 <td>Internet banking details required</td>
@@ -192,6 +259,8 @@
 <tr>
 <td><a href="/docs/providers/credit24.docx">Credit24</a></td>
 <td>Personal loan</td>
+<td>Bank feed</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Mobile + email, ID, read-only 3 months bank statements via Illion</td>
 <td>Good</td>
 <td>PDF bank statements not accepted</td>
@@ -199,6 +268,8 @@
 <tr>
 <td><a href="/docs/providers/city-finance.docx">City Finance</a></td>
 <td>Payday loan</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Online form, proof of income, 90-day bank statements</td>
 <td>Good</td>
 <td>Applicant must be 21+</td>
@@ -206,6 +277,8 @@
 <tr>
 <td><a href="/docs/providers/cash-converters.docx">Cash Converters</a></td>
 <td>Payday / personal loan</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>Bank statements provided online; income $500+/wk</td>
 <td>Good</td>
 <td>Less than 50% of income from Centrelink</td>
@@ -213,6 +286,8 @@
 <tr>
 <td><a href="/docs/providers/anz.docx">ANZ</a></td>
 <td>Credit card</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Payslip dated within 30 days OR 3 months bank statements with latest income credit within 30 days</td>
 <td>Strong</td>
 <td>Recency window: 30 days</td>
@@ -220,6 +295,8 @@
 <tr>
 <td><a href="/docs/providers/nab.docx">NAB</a></td>
 <td>Credit card</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Post-application income verification (payslips/statements upload)</td>
 <td>Good</td>
 <td>Upload may be requested after application</td>
@@ -227,6 +304,8 @@
 <tr>
 <td><a href="/docs/providers/virgin-money.docx">Virgin Money</a></td>
 <td>Credit card</td>
+<td>Docs only</td>
+<td>Digital ID</td>
 <td>Online Document Upload portal</td>
 <td>Good</td>
 <td>Same payslip/statement pattern</td>
@@ -234,6 +313,8 @@
 <tr>
 <td><a href="/docs/providers/commbank.docx">CommBank</a></td>
 <td>Credit card</td>
+<td>Open Banking / bureau</td>
+<td>Digital ID</td>
 <td>Declared income + bureau; document upload fallback</td>
 <td>Mixed</td>
 <td>PDFs are supporting evidence</td>
@@ -241,6 +322,8 @@
 <tr>
 <td><a href="/docs/providers/westpac.docx">Westpac</a></td>
 <td>Credit card</td>
+<td>Open Banking / bureau</td>
+<td>Digital ID</td>
 <td>Declared income + bureau; document upload fallback</td>
 <td>Mixed</td>
 <td>PDFs are supporting evidence</td>
@@ -248,6 +331,8 @@
 <tr>
 <td><a href="/docs/providers/optus.docx">Optus</a></td>
 <td>Telco / device plan</td>
+<td>Docs only</td>
+<td>Photo ID (myVicRoads)</td>
 <td>100 points ID + occasionally additional credit documents</td>
 <td>Good</td>
 <td>ID gate is the blocker, not income</td>
@@ -255,6 +340,8 @@
 <tr>
 <td><a href="/docs/providers/telstra.docx">Telstra</a></td>
 <td>Telco / internet</td>
+<td>Docs only</td>
+<td>ConnectID</td>
 <td>Address + payment method; ID via ConnectID</td>
 <td>Good</td>
 <td>Usually no payslip; statement for direct debit</td>
@@ -262,6 +349,8 @@
 <tr>
 <td><a href="/docs/providers/tangerine.docx">Tangerine Telecom</a></td>
 <td>Telco / internet</td>
+<td>Docs only</td>
+<td>ConnectID</td>
 <td>Address + payment method; ID via ConnectID</td>
 <td>Good</td>
 <td>Usually no payslip; statement for direct debit</td>
@@ -269,6 +358,8 @@
 <tr>
 <td><a href="/docs/providers/more-telecom.docx">More Telecom</a></td>
 <td>Telco / internet</td>
+<td>Docs only</td>
+<td>ConnectID</td>
 <td>Address + payment method; ID via ConnectID</td>
 <td>Good</td>
 <td>Usually no payslip; statement for direct debit</td>
@@ -276,13 +367,241 @@
 <tr>
 <td><a href="/docs/providers/nbn-isps.docx">NBN ISPs</a></td>
 <td>Telco / internet</td>
+<td>Docs only</td>
+<td>ConnectID</td>
 <td>Address + payment method; ID via ConnectID</td>
 <td>Good</td>
 <td>Usually no payslip; statement for direct debit</td>
 </tr>
 </tbody>
 </table>
-<h2 id="2-generator-settings-per-channel">2. Generator settings per channel</h2>
+<h2 id="2-sort-by-access-bank-feed-vs-documents-only">2. Sort by access: bank feed vs documents only</h2>
+<p>Providers split into those that need a bank connection (Open Banking / bank feed) and those where PDF documents alone are enough. <code>$0 input</code> means no upfront payment is needed to apply. Where <strong>Photo ID required — myVicRoads app</strong> appears, use the myVicRoads app with the bundle's <code>myvicroads_persona.json</code> to produce the digital licence / photo ID (see the <a href="/guide-myvicroads.html">myVicRoads guide</a>).</p>
+<h3 id="requires-open-banking-bank-feed">Requires Open Banking / bank feed</h3>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Channel</th>
+<th>Access</th>
+<th>ID</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="/docs/providers/commbank.docx">CommBank</a></td>
+<td>Credit card</td>
+<td>Open Banking / bureau primary — PDFs supporting only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/credit24.docx">Credit24</a></td>
+<td>Payday / personal loans ($500–$10,000)</td>
+<td>Bank feed required — PDF bank statements not accepted</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/fundo.docx">Fundo</a></td>
+<td>Payday / cash loans ($500–$10,000)</td>
+<td>Bank feed required — transaction history via secure connection</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/humm.docx">humm</a></td>
+<td>BNPL</td>
+<td>Bank feed default — PDF fallback</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/moneyme.docx">MoneyMe</a></td>
+<td>Personal loan</td>
+<td>Bank feed required — Equifax Verification Exchange</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/moneyspot.docx">MoneySpot</a></td>
+<td>Payday loans (up to $5,000)</td>
+<td>Bank feed required — statements retrieved securely</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/nimble.docx">Nimble</a></td>
+<td>Payday / cash loans</td>
+<td>Bank feed required — 100% online bank feed</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/wallet-wizard.docx">Wallet Wizard</a></td>
+<td>Payday / smart loans (credit limit $500–$8,000)</td>
+<td>Bank feed required — internet banking details</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/westpac.docx">Westpac</a></td>
+<td>Credit card</td>
+<td>Open Banking / bureau primary — PDFs supporting only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/zip.docx">Zip</a></td>
+<td>BNPL</td>
+<td>Bank feed default — PDF fallback</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+</tbody>
+</table>
+<h3 id="documents-only-enough">Documents only — enough</h3>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Channel</th>
+<th>Access</th>
+<th>ID</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="/docs/providers/afterpay.docx">Afterpay</a></td>
+<td>BNPL</td>
+<td>Documents only — ID at sign-up</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/anz.docx">ANZ</a></td>
+<td>Credit card</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/cash-converters.docx">Cash Converters</a></td>
+<td>Payday / personal loans and Cashies Loan line of credit</td>
+<td>Documents only</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/cash-train.docx">Cash Train</a></td>
+<td>Cash loans ($200–$2,000) and personal loans ($2,100–$8,000)</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/cigno.docx">Cigno</a></td>
+<td>Payday loans (up to $1,000)</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/city-finance.docx">City Finance</a></td>
+<td>Payday advance / payday loans</td>
+<td>Documents only</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/jacaranda-finance.docx">Jacaranda Finance</a></td>
+<td>Personal loan</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/latitude.docx">Latitude</a></td>
+<td>Personal loans, debt consolidation and credit cards</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/more-telecom.docx">More Telecom</a></td>
+<td>Telco / internet</td>
+<td>Documents only</td>
+<td>Digital ID (ConnectID)</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/nab.docx">NAB</a></td>
+<td>Credit card</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/nbn-isps.docx">NBN ISPs (generic)</a></td>
+<td>Telco / internet</td>
+<td>Documents only</td>
+<td>Digital ID (ConnectID)</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/optus.docx">Optus</a></td>
+<td>Telco / device plan</td>
+<td>Documents only</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/plenti.docx">Plenti</a></td>
+<td>Personal loan</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/swoosh-finance.docx">Swoosh Finance</a></td>
+<td>Payday loans ($2,350–$5,000)</td>
+<td>Documents only</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/tangerine.docx">Tangerine Telecom</a></td>
+<td>Telco / internet</td>
+<td>Documents only</td>
+<td>Digital ID (ConnectID)</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/telstra.docx">Telstra</a></td>
+<td>Telco / internet</td>
+<td>Documents only</td>
+<td>Digital ID (ConnectID)</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/virgin-money.docx">Virgin Money</a></td>
+<td>Credit card</td>
+<td>Documents only</td>
+<td>Digital ID check</td>
+<td>$0 input</td>
+</tr>
+<tr>
+<td><a href="/docs/providers/wisr.docx">Wisr</a></td>
+<td>Personal loan</td>
+<td>Documents only</td>
+<td>Photo ID required — myVicRoads app</td>
+<td>$0 input</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-generator-settings-per-channel">3. Generator settings per channel</h2>
 <p>Use these values in the pipeline form or POST /api/pipeline body. Turn the SAMPLE watermark off for every real submission ("sample_watermark": false).</p>
 <table>
 <thead>
@@ -339,7 +658,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="3-checks-every-provider-system-performs">3. Checks every provider system performs</h2>
+<h2 id="4-checks-every-provider-system-performs">4. Checks every provider system performs</h2>
 <ul>
 <li>
 <p>File format. PDF, not JPEG. Wisr states explicitly that JPEGs are not accepted. Our PDFs are native output with embedded LiberationSans fonts and Producer doc_tools.</p>
@@ -366,13 +685,13 @@
 <p>Cross-document consistency. Name, DOB, address and ABN must be byte-identical across payslip, statements, super, credit report and the application form. Take values from manifest.json, not by retyping from the PDFs.</p>
 </li>
 </ul>
-<h2 id="4-step-by-step-submission-procedure">4. Step-by-step submission procedure</h2>
+<h2 id="5-step-by-step-submission-procedure">5. Step-by-step submission procedure</h2>
 <ol>
 <li>
 <p>Read manifest.json from the bundle and copy name, DOB, address, employer, ABN, salary, BSB, account number, super member number and credit score into the application form exactly as printed.</p>
 </li>
 <li>
-<p>Confirm the channel's statement requirement from section 2 (default 3 statements; 12 for Jacaranda).</p>
+<p>Confirm the channel's statement requirement from section 3 (default 3 statements; 12 for Jacaranda).</p>
 </li>
 <li>
 <p>Regenerate with "sample_watermark": false if the bundle still carries the SAMPLE watermark; verify manifest.json shows "sample_watermark": false.</p>
@@ -390,7 +709,7 @@
 <p>Keep a copy of the bundle and manifest.json for the life of the application in case follow-up documents are requested.</p>
 </li>
 </ol>
-<h2 id="5-sources-consulted">5. Sources consulted</h2>
+<h2 id="6-sources-consulted">6. Sources consulted</h2>
 <ul>
 <li>
 <p>Zip — Upload bank statements to your application — <a href="https://help.zip.co/hc/en-us/articles/16952621777935">https://help.zip.co/hc/en-us/articles/16952621777935</a></p>
@@ -443,7 +762,25 @@
 <li>
 <p>MoneySmart — How to apply for a credit card — <a href="https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card">https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card</a></p>
 </li>
+<li>Nimble — How to get an instant cash loan online — <a href="https://nimble.com.au/faq/cash-loans/how-to-get-instant-cash-loan-online/">https://nimble.com.au/faq/cash-loans/how-to-get-instant-cash-loan-online/</a></li>
+<li>Nimble — Personal loan application checklist — <a href="https://nimble.com.au/how-borrowing-works/personal-loan-application-checklist">https://nimble.com.au/how-borrowing-works/personal-loan-application-checklist</a></li>
+<li>Swoosh Finance — Checklist for complete submission — <a href="https://www.swoosh.com.au/checklist-for-complete-submission">https://www.swoosh.com.au/checklist-for-complete-submission</a></li>
+<li>Swoosh Finance — How to apply — <a href="https://www.swoosh.com.au/how-it-works/how-to-apply">https://www.swoosh.com.au/how-it-works/how-to-apply</a></li>
+<li>Cash Train — How it works — <a href="https://www.cashtrain.com.au/how-it-works/">https://www.cashtrain.com.au/how-it-works/</a></li>
+<li>Cash Train — FAQs — <a href="https://www.cashtrain.com.au/faqs">https://www.cashtrain.com.au/faqs</a></li>
+<li>Cigno — Payday loan requirements (LoansGuide) — <a href="https://loansguide.net.au/payday/cigno">https://loansguide.net.au/payday/cigno</a></li>
+<li>MoneySpot — Eligibility — <a href="https://moneyspot.com.au/eligibility">https://moneyspot.com.au/eligibility</a></li>
+<li>MoneySpot — How it works — <a href="https://moneyspot.com.au/how-it-works">https://moneyspot.com.au/how-it-works</a></li>
+<li>Fundo — Bank statement loan — <a href="https://fundo.com.au/fo-loan-with-bank-statement-only">https://fundo.com.au/fo-loan-with-bank-statement-only</a></li>
+<li>Fundo — Payslip loans — <a href="https://fundo.com.au/fo-payslip-loans">https://fundo.com.au/fo-payslip-loans</a></li>
+<li>Wallet Wizard — FAQs — <a href="https://www.walletwizard.com.au/faqs">https://www.walletwizard.com.au/faqs</a></li>
+<li>Wallet Wizard — Cash loans — <a href="https://www.walletwizard.com.au/types-of-loans/cash-loans">https://www.walletwizard.com.au/types-of-loans/cash-loans</a></li>
+<li>Credit24 — FAQ — <a href="https://www.credit24.com.au/faq">https://www.credit24.com.au/faq</a></li>
+<li>City Finance — Payday loans — <a href="https://cityfinance.com.au/our-loans/payday-loans">https://cityfinance.com.au/our-loans/payday-loans</a></li>
+<li>Cash Converters — Loans — <a href="https://www.cashconverters.com.au/loans">https://www.cashconverters.com.au/loans</a></li>
+<li>Cash Converters — Personal loans — <a href="https://www.cashconverters.com.au/loans/personal-loans">https://www.cashconverters.com.au/loans/personal-loans</a></li>
 </ul>
+<p>Each provider document also lists its own sources at the end, and the full index of provider documents is on the <a href="/guides.html">Guides page</a>.</p><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li></ul></footer>
   </div>
 </main>
 <script>
@@ -452,12 +789,45 @@
   var root = document.getElementById('guide');
   if (!box || !root) return;
   var blocks = Array.prototype.slice.call(root.children);
+  var noMatch = document.getElementById('guide-no-match');
+  function matchItems(items, q) {
+    var vis = 0;
+    items.forEach(function (it) {
+      var hit = it.textContent.toLowerCase().indexOf(q) !== -1;
+      it.classList.toggle('hidden-by-filter', !hit);
+      if (hit) vis++;
+    });
+    return vis;
+  }
   box.addEventListener('input', function () {
     var q = box.value.trim().toLowerCase();
+    var any = false;
     blocks.forEach(function (el) {
-      var hit = !q || el.textContent.toLowerCase().indexOf(q) !== -1;
-      el.classList.toggle('hidden-by-filter', !hit);
+      if (!q) {
+        el.classList.remove('hidden-by-filter');
+        el.querySelectorAll('.hidden-by-filter').forEach(function (c) {
+          if (!c.classList.contains('chip-hidden')) c.classList.remove('hidden-by-filter');
+        });
+        return;
+      }
+      var tag = el.tagName, vis = 0;
+      if (tag === 'TABLE') {
+        var rows = Array.prototype.slice.call(el.querySelectorAll('tr'));
+        var header = rows.length ? rows[0] : null;
+        vis = matchItems(rows.filter(function (r) { return r !== header; }), q);
+      } else if (tag === 'UL' || tag === 'OL') {
+        vis = matchItems(Array.prototype.slice.call(el.children), q);
+      } else {
+        var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+        el.classList.toggle('hidden-by-filter', !hit);
+        vis = hit ? 1 : 0;
+      }
+      if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
+        el.classList.toggle('hidden-by-filter', vis === 0);
+      }
+      if (vis) any = true;
     });
+    if (noMatch) noMatch.classList.toggle('hidden-by-filter', !q || any);
   });
 })();
 </script>
