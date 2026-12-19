@@ -80,7 +80,7 @@
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/applications/per-provider.md</code> · source rev 64a46ff36f · <a href="/docs/per-provider.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/applications/per-provider.md</code> · source rev ab0b45b9de · <a href="/docs/per-provider.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -98,6 +98,9 @@
 <li><a href="#4-checks-every-provider-system-performs">4. Checks every provider system performs</a></li>
 <li><a href="#5-step-by-step-submission-procedure">5. Step-by-step submission procedure</a></li>
 <li><a href="#6-sources-consulted">6. Sources consulted</a></li>
+<li><a href="#7-choosing-a-provider-decision-guide">7. Choosing a provider (decision guide)</a></li>
+<li><a href="#8-faq">8. FAQ</a></li>
+<li><a href="#9-glossary">9. Glossary</a></li>
 </ul>
 </li>
 </ul>
@@ -780,7 +783,116 @@
 <li>Cash Converters — Loans — <a href="https://www.cashconverters.com.au/loans">https://www.cashconverters.com.au/loans</a></li>
 <li>Cash Converters — Personal loans — <a href="https://www.cashconverters.com.au/loans/personal-loans">https://www.cashconverters.com.au/loans/personal-loans</a></li>
 </ul>
-<p>Each provider document also lists its own sources at the end, and the full index of provider documents is on the <a href="/guides.html">Guides page</a>.</p><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li></ul></footer>
+<p>Each provider document also lists its own sources at the end, and the full index of provider documents is on the <a href="/guides.html">Guides page</a>.</p>
+<h2 id="7-choosing-a-provider-decision-guide">7. Choosing a provider (decision guide)</h2>
+<table>
+<thead>
+<tr>
+<th>If you want…</th>
+<th>Use these providers</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The easiest online application (documents only)</td>
+<td>Telstra, Tangerine, More, NBN ISPs, ANZ, NAB, Virgin Money</td>
+<td>PDFs + address are enough; no bank connection</td>
+</tr>
+<tr>
+<td>A payday/cash loan using statements only</td>
+<td>Swoosh Finance, Cash Train, Cigno, City Finance, Cash Converters</td>
+<td>90-day statements (and payslips) are the check</td>
+</tr>
+<tr>
+<td>A personal loan with payslips + statements</td>
+<td>Wisr, Plenti, Latitude, Jacaranda Finance</td>
+<td>Documents upload, electronic PDFs accepted</td>
+</tr>
+<tr>
+<td>A loan where a bank feed is the mechanism</td>
+<td>Nimble, MoneySpot, Fundo, Wallet Wizard, MoneyMe, Credit24</td>
+<td>Expect to connect online banking (or upload as fallback)</td>
+</tr>
+<tr>
+<td>BNPL</td>
+<td>Zip, humm</td>
+<td>90 days of income + expenses; PDF fallback exists</td>
+</tr>
+<tr>
+<td>A provider that accepts a digital ID via ConnectID</td>
+<td>Telstra, Tangerine, More, NBN ISPs</td>
+<td>No photo-ID upload step</td>
+</tr>
+<tr>
+<td>A provider that needs photo ID (myVicRoads app)</td>
+<td>Optus, Swoosh Finance, Credit24, Wisr, MoneySpot, Nimble, City Finance, Cash Converters, Afterpay</td>
+<td>Photo ID is checked — use the <a href="/guide-myvicroads.html">myVicRoads guide</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-faq">8. FAQ</h2>
+<p><strong>Do I need a credit card statement?</strong>
+Only if you are applying for a card product. For income proof (loans, BNPL, rental) submit a <strong>debit</strong> account statement — a card statement has no salary credit.</p>
+<p><strong>What does "$0 input" mean?</strong>
+No upfront payment is required to apply — every provider listed here is $0 to apply.</p>
+<p><strong>How many statements do I need?</strong>
+Default is 3 consecutive monthly statements (about 90 days). Jacaranda Finance needs 12. Telcos usually need 1–2.</p>
+<p><strong>Can I submit a ZIP archive?</strong>
+Most portals accept individual PDFs only. Unzip and upload the PDFs; the bundle's zip is for delivery, not submission.</p>
+<p><strong>The statement merchant names don't match my suburb.</strong>
+Check <code>manifest.json</code> → <code>tailoring_degraded</code>. If <code>true</code>, OpenStreetMap had too few nearby places and generic merchants were used; regenerate (the lookup is cached).</p>
+<p><strong>A provider rejected "JPEG" uploads.</strong>
+Submit the PDFs straight from the bundle — never print-and-scan or screenshot them.</p>
+<p><strong>The application is assessed by Open Banking and asks for my bank login.</strong>
+That is the bank-feed path. Where the provider also offers a document fallback (Zip, humm, NAB, CommBank, Westpac), upload the PDF statements if the bank connection fails.</p>
+<h2 id="9-glossary">9. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Bank feed / Open Banking</strong></td>
+<td>A read-only connection to your bank so the lender retrieves statements electronically</td>
+</tr>
+<tr>
+<td><strong>BSO (Bank Statements Online)</strong></td>
+<td>illion's bank-feed service used by humm and others</td>
+</tr>
+<tr>
+<td><strong>Documents only</strong></td>
+<td>The lender accepts uploaded PDFs (payslips/statements) with no bank connection</td>
+</tr>
+<tr>
+<td><strong>Access</strong></td>
+<td>Which of the two paths a provider uses, as printed in each provider document</td>
+</tr>
+<tr>
+<td><strong>Photo ID (myVicRoads)</strong></td>
+<td>Provider asks for a driver's licence/photo ID — the myVicRoads app is the reference</td>
+</tr>
+<tr>
+<td><strong>ConnectID</strong></td>
+<td>Digital identity check used by telcos (licence/passport verified digitally)</td>
+</tr>
+<tr>
+<td><strong>90-day rule</strong></td>
+<td>Statements must cover the last 90 days (BNPL, payday lenders, ANZ)</td>
+</tr>
+<tr>
+<td><strong>$0 input</strong></td>
+<td>No upfront payment to apply</td>
+</tr>
+<tr>
+<td><strong>Original PDF</strong></td>
+<td>Electronic PDF from the source, not a scan or screenshot (Wisr rejects JPEGs)</td>
+</tr>
+</tbody>
+</table><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li></ul></footer>
   </div>
 </main>
 <script>

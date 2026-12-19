@@ -252,3 +252,58 @@ effective persona, `tailoring_degraded` and the file list.
 - [ ] PAYG on the payslip matches the resident Stage 3 brackets (2024-25 onward) + 2% Medicare math for the declared gross
 - [ ] Salary credit on the statement equals the payslip's net pay
 - [ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)
+
+---
+
+## 10. Sources and further reading
+
+- Equifax Australia — What is a credit score: https://www.equifax.com.au/personal/what-credit-score
+- Equifax Australia — Credit report and score bands: https://www.equifax.com.au/personal/credit-report
+- Experian Australia — Credit scores and bands: https://www.experian.com.au/consumer/credit-report-scores/experian-credit-scores
+- Experian — acquisition of illion (completed 2024): https://www.experian.com.au/about-us/newsroom
+- MoneySmart (ASIC) — Credit reports and scores: https://moneysmart.gov.au/borrowing-and-credit/credit-reports-and-scores
+- OAIC — Privacy Act and credit reporting: https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/credit-reporting
+- Australian Government — Stage 3 tax cuts (2024-25 onward): https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-rates-and-calculators/tax-rates
+
+---
+
+## 11. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Bureau** | Credit reporting body (Equifax, Experian/illion) that compiles the file lenders read |
+| **Credit report** | The file itself: identity, enquiries, accounts, repayment history, defaults |
+| **Credit score** | A number computed from the file (Equifax 0–1200, Experian 0–1200) shown as a band |
+| **Thin file** | A file with little or no history — what a new persona realistically has |
+| **Enquiry** | A hard search recorded when a lender checks the file; too many in a short window lowers the score |
+| **Default** | A missed payment recorded by a lender (usually after 60+ days overdue) |
+| **Repayment history** | Month-by-month record of on-time or late payments (Comprehensive Credit Reporting) |
+| **Comprehensive Credit Reporting (CCR)** | The system where lenders share repayment history, not just defaults |
+| **Source ID** | The identity anchor (passport, licence, Medicare) every document must match |
+| **Verified source ID** | The row on the credit report that names the identity document type and number |
+| **Score band** | The label a bureau shows for a score range (Low, Fair, Average, Good, Excellent) |
+
+---
+
+## 12. FAQ
+
+**Can a brand-new persona get an "Excellent" score?**
+No — a thin file scores in the Average–Good range. Claiming Excellent with no accounts is the easiest inconsistency for a lender to spot.
+
+**Which bureau should I use?**
+`bureau_key` picks the score band table. Equifax is the default; Experian/illion uses its own bands. Keep the bureau's band consistent with `credit_score` — the generator does this automatically.
+
+**Why does the report show past-dated repayments?**
+Repayment history is generated backwards from today (one row per month) so nothing is future-dated.
+
+**Do enquiries affect the score?**
+Yes — Equifax weights enquiries at 40% of the score. Keep the number and recency plausible (a few over the last 12 months, not ten in a week).
+
+**Should the credit report be submitted with every application?**
+Only where the lender asks for it. For card and loan applications the payslips and statements are the usual upload; the credit report is supporting evidence.
+
+**What if a lender checks a different bureau?**
+The same persona data is used; only the bureau branding and score band change. Generate once per `bureau_key` if you need both views.
+
+**How do I keep the credit report fresh?**
+It is dated today. Apply within days of generating, not weeks.

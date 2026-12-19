@@ -498,3 +498,34 @@ def test_guide_internal_links_and_related_footer():
         assert 'class="related"' in page, name
         assert "guide-no-match" in page, name
         assert "@media print" in page, name
+
+
+def test_guides_have_glossary_sources_and_checklists():
+    from docx import Document
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    docs = os.path.join(root, "docs")
+    for name in ("fraud_carding_guide.md", "credit_check_guide.md",
+                 "myvicroads_guide.md", "us_fullz_guide.md", "USAGE.md",
+                 "applications/per-provider.md"):
+        text = open(os.path.join(docs, name), encoding="utf-8").read()
+        assert "## " in text and "Glossary" in text, name
+    # provider documents get the generated checklist + related links in the docx
+    pdir = os.path.join(docs, "applications", "providers")
+    doc = Document(os.path.join(pdir, "zip.docx"))
+    alltext = "\n".join(p.text for p in doc.paragraphs)
+    assert "Before you submit" in alltext
+    assert "Salary credit on the bank statement equals net pay" in alltext
+    assert "guide-myvicroads.html" in alltext
+    # fraud guide's worked Luhn number must be valid
+    fraud = open(os.path.join(docs, "fraud_carding_guide.md"), encoding="utf-8").read()
+    num = "4539123456781238"
+    assert num in fraud
+    total = 0
+    for i, c in enumerate(reversed(num)):
+        d = int(c)
+        if i % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    assert total % 10 == 0

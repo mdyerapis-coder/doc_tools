@@ -131,3 +131,71 @@ smaller bundles/batches) and is downloadable on its own from
 | Re-sign | `META-INF/MANIFEST.MF` (SHA-256 per entry) + `MYVICTOOLS.SF` + PKCS#7 `MYVICTOOLS.RSA` over a self-signed debug cert (CN=Android Debug, RSA 2048) |
 | Verified | 1194 entries, 0 digest mismatches, signature block verifies, `AndroidManifest.xml` + both DEX files present |
 | Package | `au.gov.vic.myvicroads` (confirmed from binary manifest) |
+
+---
+
+## 5. Step-by-step: creating the licence in the app
+
+1. **Install the APK** (§1) and open the app. Reach the licence screen using the
+   app's sign-in or guest flow (account email/phone are *not* printed on the
+   licence).
+2. **Load the persona file** — unzip the bundle and open
+   `myvicroads_persona.json`. The fields map to the app screens in §2:
+   `fullName`, `birthDate`, `licenceNumber`, `addressLine`, `suburb`, `state`,
+   `postcode`.
+3. **Enter the fields** on the licence screen: name, date of birth, licence
+   number, address. Keep the spelling identical to the bundle's payslip,
+   statement, super statement and credit report.
+4. **Set the optional fields** (`gender`, `height`) only if the persona uses them;
+   leave signature/selfie alone unless the workflow needs a renewal photo.
+5. **Show the licence card** — the app renders the digital licence view; the
+   number shown must match `id_number` in the persona and the `Verified source ID`
+   line on the credit report.
+6. **Screenshot / present the card** where a provider asks for photo ID (see the
+   providers marked *Photo ID required — myVicRoads app* on the
+   [Guides page](/guides.html)).
+
+> The app is a *source-ID reference*: it does not generate documents and does not
+> connect to the doc_tools pipeline. The persona JSON is the only link between them.
+
+---
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `adb: failed to install ... INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The Play Store version (or another signature) is already installed | `adb uninstall au.gov.vic.myvicroads` then install the merged APK |
+| `INSTALL_FAILED_NO_MATCHING_ABIS` on an emulator | Emulator is ARM; the merged APK ships the `x86_64` split | Use an x86_64 image, or install the original splits (`adb install-multiple`) |
+| App opens then closes | Debug-signed build on a device with Play Protect strictness | Allow unknown sources / disable Play Protect verification for the app |
+| `licenceNumber` blank in the persona JSON | `id_type` is not `licence` | Set `"id_type": "licence"` and an 8–10 digit VIC number, then regenerate |
+| `suburb` / `postcode` blank | Address not in `"<street>, <suburb> <STATE> <postcode>"` form | Fix the persona `address` string and regenerate the bundle |
+| App will not auto-update | Merged APK is debug-signed | Reinstall the Play splits if auto-update matters (§1) |
+| `/api/myvicroads/apk` returns 401 | Basic auth required | Send `-u doctools:doctools123.` |
+| Bundle has no APK | `include_apk: false` in the request | Regenerate with `"include_apk": true` (default) |
+
+---
+
+## 7. Verification checklist
+
+- [ ] `fullName`, `birthDate` and `licenceNumber` in the app match `myvicroads_persona.json`
+- [ ] Name spelling matches every PDF in the bundle
+- [ ] `licenceNumber` is 8–10 digits and matches `id_number` when `id_type: "licence"`
+- [ ] Address in the app matches the statement and credit report address string
+- [ ] Credit report prints `Verified source ID` with `Licence` + the same number
+- [ ] `emailAddress` / `phoneNumber` are left off derived documents (account-level only)
+- [ ] App package is `au.gov.vic.myvicroads` and the APK size is ~16.7 MB
+
+---
+
+## 8. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **myVicRoads** | VicRoads Android app (`au.gov.vic.myvicroads`) used as the Victorian driver's licence reference |
+| **Source ID** | The identity anchor (passport, licence, Medicare) every generated document must match |
+| **Merged APK** | Single installable APK built from the four Play Store splits, re-signed with a debug certificate |
+| **`myvicroads_persona.json`** | Persona fields pre-mapped to the app's editable screens, shipped in every bundle |
+| **Digital licence** | The licence card view inside the app (number, name, DOB, address) |
+| **VIC licence number** | 8–10 digit Victorian driver's licence number (newer cards use 10 digits) |
+
+Related: [Credit Check Guide](/guide-credit-check.html) · [Per-Provider Application Guide](/guide-applications.html) · [Usage Guide](/guide-usage.html)

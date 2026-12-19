@@ -162,3 +162,83 @@ per-provider overview repeats the two-way sort in its section 2.
 | `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider application guide overview |
 | `/guides.html` | — | Index of every guide and all provider documents |
 | — | `/docs/providers/<slug>.docx` | One document per provider (28: BNPL, digital lenders, payday lenders, credit cards, telco) |
+
+## 8. Request fields (`POST /api/pipeline`)
+
+Every field the pipeline accepts, its default and its limit. `POST /api/pipeline/batch`
+takes a JSON array of these objects (max 20); `/api/pipeline/document/{kind}` takes the
+same body and renders one document.
+
+| Field | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `name` | string (≤120) | required | Full name — appears on every document |
+| `id_type` | `passport` / `licence` / `medicare` | `passport` | Source-ID anchor (see Credit Check Guide §1) |
+| `id_number` | string (≤32) | `""` | Validated against the `id_type` format |
+| `dob` | `YYYY-MM-DD` | `""` | Required, validated |
+| `address` | string (≤200) | `""` | Street, suburb, STATE postcode — same string on every document |
+| `employer` | string (≤160) | `""` | Required for payslips |
+| `employer_abn` | string (≤20) | `""` | 11 digits, spaces allowed; resolves to a known address when known |
+| `employer_address` | string (≤200) | `""` | Overrides the ABN-lookup address |
+| `position` | string (≤120) | `""` | Payslip job title |
+| `department` | string (≤120) | `""` | Payslip department |
+| `employment_type` | string | `Full-time` | `Full-time` / `Part-time` / `Casual` — controls leave balances |
+| `award` | string (≤160) | `""` | Award/agreement title on the payslip |
+| `salary_per_period` | number (0–1,000,000) | `0` | Gross per pay period; must be > 0 for payslips |
+| `pay_frequency` | `weekly` / `fortnightly` / `monthly` | `fortnightly` | Drives PAYG annualisation, hours and super cycles |
+| `pay_periods` | integer (1–52) | `3` | Number of payslips to generate |
+| `overtime_hours` | number (0–200) | `0` | Adds an overtime earning line when > 0 |
+| `overtime_rate` | number (0–10,000) | `0` | Hourly overtime rate |
+| `allowances` | list of `{name, amount}` (≤10) | `[]` | Itemised allowance lines on the payslip |
+| `statements` | integer (1–24) | `3` | Consecutive monthly statements, ending today |
+| `employee_contribution` | number (0–100,000) | `0` | Salary-sacrifice super per pay period (pre-tax) |
+| `bank_key` | `anz` / `cba` / `westpac` / `nab` / `suncorp` / `bendigo` / `ing` / `macquarie` / `generic` | `generic` | Bank statement layout profile |
+| `bsb` | string (≤10) | `""` | 6 digits (`123-456` accepted) |
+| `account_number` | string (≤32) | `""` | Account number; last 4 become the statement's `Card NNNN` |
+| `opening_balance` | number (±100,000,000) | `1500` | First statement's opening balance; chains forward |
+| `fund_key` | `australiansuper` / `hostplus` / `rest` / `industryfund` / `ausgroup` / `care` / `generic` | `australiansuper` | Super statement fund profile |
+| `member_number` | string (≤32) | `""` | Super member number |
+| `super_opening` | number (0–100,000,000) | `25,000` | Opening super balance |
+| `bureau_key` | `equifax` / `experian` / `illion` | `equifax` | Credit report bureau + score band table |
+| `credit_score` | integer (0–1200) | `750` | Scored against the bureau's published bands |
+| `account_type` | `debit` / `credit_card` | `debit` | `credit_card` adds minimum payment, due date and interest |
+| `sample_watermark` | boolean | `true` | Diagonal SAMPLE watermark on every page |
+| `tax_free_threshold` | boolean | `true` | Claim the tax-free threshold in PAYG withholding |
+| `help_debt` | boolean | `false` | Add compulsory HELP/HECS repayment to PAYG |
+| `include_apk` | boolean | `true` | Ship the 16.7 MB myVicRoads APK in the bundle |
+
+A validation failure returns **422** with a semicolon-joined reason (for example
+`id_number 'N1234567' does not match a valid passport format; dob must be YYYY-MM-DD`).
+
+## 9. Troubleshooting & FAQ
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `401 Unauthorized` on every call | Missing/wrong Basic auth, or the server's `DOC_TOOLS_USER` / `DOC_TOOLS_PASSWORD` differ | Send `-u doctools:doctools123.`; locally set the same env vars before starting uvicorn |
+| `422` with "does not match a valid passport format" | `id_number` not in the format for the chosen `id_type` | Passport: 1–2 letters + 6–8 digits; licence: 5–12 alphanumerics; Medicare: 10 digits |
+| `422` "dob must be YYYY-MM-DD" | Empty or non-ISO `dob` | Send `"1990-01-01"` style dates |
+| `429 Too Many Requests` | Rate limit hit (30/min, burst 10 per IP) | Wait for `Retry-After` seconds; the UI shows "Too many requests — wait a minute and retry" |
+| `502` from `/api/pipeline` | OSM Overpass mirrors unreachable during statement tailoring | Retry; the pipeline falls back to generic merchants and sets `tailoring_degraded: true` in the manifest |
+| Bundle zip is ~17 MB | The myVicRoads APK is included by default | Send `"include_apk": false` (UI: untick **Include myVicRoads APK**) |
+| `/api/ingest` returns `needs_ocr: false` but fields are blank | PDF is a scan or has no extractable text layer | The server runs OCR automatically (`tesseract-ocr-eng` in the image); if OCR finds too little text it reports `needs_ocr: true` |
+| Statement is watermarked | `sample_watermark` defaults to `true` | Send `"sample_watermark": false` and confirm in `manifest.json` |
+| Payslip shows no leave balances | `employment_type` is `Casual` | Use `Full-time` or `Part-time` |
+| Statement shows no salary credit | `account_type` is `credit_card` | Use `account_type: "debit"` for income proof |
+| PDF fonts look substituted | An old bundle was opened on a machine without LiberationSans | Regenerate: current PDFs embed the font subset |
+
+## 10. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Persona** | The single set of identity, employment, banking, super and credit fields the whole bundle derives from |
+| **Bundle** | The zip from one pipeline run: payslips, bank statements, super statement, credit report, manifest, myVicRoads persona JSON and APK |
+| **Manifest** | `manifest.json` inside the bundle: effective persona, `sample_watermark`, `tailoring_degraded`, file list and disclaimer |
+| **Source ID** | The identity anchor (`passport`, `licence`, `medicare`) that every other document must match |
+| **SAMPLE watermark** | Diagonal watermark on every page while `sample_watermark` is true; turn off for realism output |
+| **Tailoring** | Replacing generic statement merchants with real nearby businesses from OpenStreetMap for the persona's postcode |
+| **`tailoring_degraded`** | `true` when the OSM lookup failed or found fewer than 8 places, so the generic transaction set was used |
+| **PAYG** | Pay As You Go withholding: resident Stage 3 brackets (2024-25 onward) + 2% Medicare levy, plus optional HELP |
+| **SG** | Superannuation Guarantee — employer contribution, 12% of gross pay (2025-26 rate) |
+| **YTD** | Year to date — running totals shown on payslips and super statements |
+| **BSB** | Bank–State–Branch: the 6-digit Australian bank identifier printed with the account number |
+| **Osko / BPAY / Pay Anyone** | Australian payment rails used for the transaction description lines on statements |
+| **CR / DR** | Credit / debit balance suffix used by CommBank, NAB and ANZ statements |

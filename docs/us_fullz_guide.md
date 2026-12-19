@@ -12,6 +12,23 @@ setup that makes the data look local.
 
 ---
 
+## Quick start (10 minutes)
+
+1. **Validate the data first** — SSN structure (§2.1), address/ZIP match (§2.2), phone
+   area code vs state (§2.3), DOB vs credit file (§2.4), card Luhn + expiry (§2.6).
+   Reject the fullz if any field fails; don't try to "fix" it.
+2. **Set up the environment** — sticky US residential IP in the fullz's state (§4.1),
+   `en-US` browser profile in the state timezone (§4.2), a real US mobile for OTP
+   (§4.3), US mailbox with suite number (§4.4), dedicated email (§4.5).
+3. **Warm the profile** — browse, accept cookies, save the address; don't checkout on
+   day one (§6.1).
+4. **Run the use-case playbook** — card-not-present, account signup, credit pull, KYC
+   or travel (§6), keeping bill = ship on the first order.
+5. **Log everything** — the fullz, IP, device, accounts and outcomes in the ledger
+   (§9); update the master checklist (§12) before the next attempt.
+
+---
+
 ## 1. What a U.S. fullz actually is
 
 A "fullz" is a bundle of one person's identity fields — enough to act as that person
@@ -525,3 +542,34 @@ The `doc_tools` generator is built for the Australian market (`PersonaSpec` fiel
 - [ ] Profile warmed; first order small; bill = ship on the first order.
 - [ ] One email, phone, mailbox and profile per fullz.
 - [ ] Ledger updated; velocity respected; no retries from a mismatched IP.
+
+---
+
+## 13. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Fullz** | A package of one person's identity data (name, DOB, SSN, address, card, sometimes credit) |
+| **SSN** | US Social Security Number — 9 digits, never issued with area `000`, `666`, or `900–999` |
+| **ZIP** | 5-digit US postal code; ZIP+4 adds four digits for a delivery route |
+| **CMRA** | Commercial Mail Receiving Agency — a mailbox service (suite number in the address) |
+| **AVS** | Address Verification Service — checks billing address/ZIP against the issuer's file |
+| **CVV** | 3-digit (Amex 4-digit) card security code |
+| **Sticky IP** | A residential proxy session that stays on the same IP for the whole session |
+| **Velocity** | How many attempts/accounts happen in a short window; the main fraud trigger |
+| **Thin file** | A credit file with little or no history |
+| **Identity quiz** | Knowledge-based questions (previous addresses, lenders, cars) a bureau asks to verify identity |
+| **BIN** | Bank Identification Number — first 6–8 card digits identifying issuer/country |
+| **Ledger** | The record of which fullz used which IP, device, email, phone and outcome |
+
+---
+
+## 14. Sources and further reading
+
+- Social Security Administration — SSN structure and invalid numbers: https://www.ssa.gov/history/ssn/geocard.html
+- USPS — ZIP Code Lookup: https://tools.usps.com/zip-code-lookup.htm
+- USPS — Commercial Mail Receiving Agency rules: https://about.usps.com/publications/pub158/pub158.pdf
+- NANP — US area-code and numbering plan: https://www.nanpa.com/
+- PCI Security Standards Council — card data fields (CVV, PAN): https://www.pcisecuritystandards.org/
+- CFPB — Credit reports and scores: https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/
+- FTC — Identity verification and credit reporting: https://consumer.ftc.gov/credit-reports

@@ -180,3 +180,52 @@ Use these values in the pipeline form or POST /api/pipeline body. Turn the SAMPL
 - Cash Converters — Personal loans — https://www.cashconverters.com.au/loans/personal-loans
 
 Each provider document also lists its own sources at the end, and the full index of provider documents is on the [Guides page](/guides.html).
+
+## 7. Choosing a provider (decision guide)
+
+| If you want… | Use these providers | Why |
+| --- | --- | --- |
+| The easiest online application (documents only) | Telstra, Tangerine, More, NBN ISPs, ANZ, NAB, Virgin Money | PDFs + address are enough; no bank connection |
+| A payday/cash loan using statements only | Swoosh Finance, Cash Train, Cigno, City Finance, Cash Converters | 90-day statements (and payslips) are the check |
+| A personal loan with payslips + statements | Wisr, Plenti, Latitude, Jacaranda Finance | Documents upload, electronic PDFs accepted |
+| A loan where a bank feed is the mechanism | Nimble, MoneySpot, Fundo, Wallet Wizard, MoneyMe, Credit24 | Expect to connect online banking (or upload as fallback) |
+| BNPL | Zip, humm | 90 days of income + expenses; PDF fallback exists |
+| A provider that accepts a digital ID via ConnectID | Telstra, Tangerine, More, NBN ISPs | No photo-ID upload step |
+| A provider that needs photo ID (myVicRoads app) | Optus, Swoosh Finance, Credit24, Wisr, MoneySpot, Nimble, City Finance, Cash Converters, Afterpay | Photo ID is checked — use the [myVicRoads guide](/guide-myvicroads.html) |
+
+## 8. FAQ
+
+**Do I need a credit card statement?**
+Only if you are applying for a card product. For income proof (loans, BNPL, rental) submit a **debit** account statement — a card statement has no salary credit.
+
+**What does "$0 input" mean?**
+No upfront payment is required to apply — every provider listed here is $0 to apply.
+
+**How many statements do I need?**
+Default is 3 consecutive monthly statements (about 90 days). Jacaranda Finance needs 12. Telcos usually need 1–2.
+
+**Can I submit a ZIP archive?**
+Most portals accept individual PDFs only. Unzip and upload the PDFs; the bundle's zip is for delivery, not submission.
+
+**The statement merchant names don't match my suburb.**
+Check `manifest.json` → `tailoring_degraded`. If `true`, OpenStreetMap had too few nearby places and generic merchants were used; regenerate (the lookup is cached).
+
+**A provider rejected "JPEG" uploads.**
+Submit the PDFs straight from the bundle — never print-and-scan or screenshot them.
+
+**The application is assessed by Open Banking and asks for my bank login.**
+That is the bank-feed path. Where the provider also offers a document fallback (Zip, humm, NAB, CommBank, Westpac), upload the PDF statements if the bank connection fails.
+
+## 9. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Bank feed / Open Banking** | A read-only connection to your bank so the lender retrieves statements electronically |
+| **BSO (Bank Statements Online)** | illion's bank-feed service used by humm and others |
+| **Documents only** | The lender accepts uploaded PDFs (payslips/statements) with no bank connection |
+| **Access** | Which of the two paths a provider uses, as printed in each provider document |
+| **Photo ID (myVicRoads)** | Provider asks for a driver's licence/photo ID — the myVicRoads app is the reference |
+| **ConnectID** | Digital identity check used by telcos (licence/passport verified digitally) |
+| **90-day rule** | Statements must cover the last 90 days (BNPL, payday lenders, ANZ) |
+| **$0 input** | No upfront payment to apply |
+| **Original PDF** | Electronic PDF from the source, not a scan or screenshot (Wisr rejects JPEGs) |

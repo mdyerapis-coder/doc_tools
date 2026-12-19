@@ -245,9 +245,21 @@ def build():
             text = f.read()
         doc = _parse(text, title, md_name)
         if md_name.startswith("applications/providers/"):
+            doc.add_heading("Before you submit", level=2)
+            for item in (
+                "Same name, DOB, address and employer on every document and on the application form",
+                "Salary credit on the bank statement equals net pay on the payslip",
+                "Statement period covers the payslip pay dates (90 days for BNPL/payday, 12 months for Jacaranda)",
+                "sample_watermark is false in manifest.json; submit the original PDFs, never scans or JPEGs",
+                "Apply within 30 days of generation where the provider has a recency rule",
+                "Photo ID (myVicRoads app) ready where this document says Photo ID required",
+            ):
+                doc.add_paragraph(item, style="List Bullet")
             par = doc.add_paragraph()
-            _add_runs(par, "Overview: Per-Provider Application Guide — "
-                          "https://doctools.llmclouds.au/guide-applications.html")
+            _add_runs(par, "Related: Per-Provider Application Guide — "
+                          "https://doctools.llmclouds.au/guide-applications.html · "
+                          "myVicRoads guide — https://doctools.llmclouds.au/guide-myvicroads.html · "
+                          "Credit Check Guide — https://doctools.llmclouds.au/guide-credit-check.html")
             for run in par.runs:
                 run.font.size = Pt(9)
         out[docx_name] = doc
