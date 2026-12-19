@@ -401,15 +401,17 @@ def test_statements_have_no_overlapping_text(tmp_path):
 
 
 def test_all_generated_docs_have_no_overlapping_text(tmp_path):
-    """Every document type must be overlap-free across bank/fund/bureau variants."""
+    """Every document type must be overlap-free across every supported
+    bank, super fund and credit bureau profile."""
     from pipeline import run_pipeline
-    combos = [
-        dict(bank_key="anz", fund_key="australiansuper", bureau_key="equifax"),
-        dict(bank_key="westpac", fund_key="hostplus", bureau_key="illion"),
-        dict(bank_key="cba", fund_key="rest", bureau_key="equifax"),
-    ]
+    from statement_exporter import BANKS
+    from super_generator import FUNDS
+    from credit_report_generator import BUREAUS
+    combos = [dict(bank_key=b) for b in BANKS]
+    combos += [dict(fund_key=f) for f in FUNDS]
+    combos += [dict(bureau_key=b) for b in BUREAUS]
     for i, combo in enumerate(combos):
-        spec = _spec(statements=2, **combo)
+        spec = _spec(statements=1, **combo)
         res = run_pipeline(spec)
         for name, pdf in res.file_map().items():
             if not name.endswith(".pdf"):
