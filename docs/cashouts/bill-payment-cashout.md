@@ -74,7 +74,7 @@ Avoid billers that refund only to the original card (not bank) or charge a refun
 ## 8. Sources
 
 - Sniip — How it works: https://sniip.com/
-- Australia Post — Post Billpay: https://auspost.com.au/billpay
+- Australia Post — Post Billpay: https://auspost.com.au/personal/money-travel/banking-and-bills/post-billpay
 - BPAY — How it works: https://www.bpay.com.au/
 - MoneySmart — Credit cards: https://moneysmart.gov.au/credit-cards
 - ACCC — Consumer guarantees: https://www.accc.gov.au/consumers/consumer-rights-guarantees

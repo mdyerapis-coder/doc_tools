@@ -77,7 +77,7 @@ Avoid payday loans for large amounts (fees are high relative to principal) and b
 
 - MoneySmart — Personal loans: https://moneysmart.gov.au/personal-loans
 - MoneySmart — Payday loans: https://moneysmart.gov.au/personal-loans/payday-loans
-- ASIC — Small amount credit contracts: https://asic.gov.au/regulatory-resources/credit/credit-licensing/small-amount-credit-contracts/
+- ASIC — Small amount credit contracts: https://asic.gov.au/regulatory-resources/credit/
 - Finder — Personal loans: https://www.finder.com.au/personal-loans
 - RBA — Interest rates: https://www.rba.gov.au/statistics/interest-rates/
 

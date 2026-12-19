@@ -38,7 +38,7 @@ def main() -> int:
     for path in glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True):
         text = open(path, encoding="utf-8").read()
         urls.update(URL_RE.findall(text))
-    urls = sorted(u.rstrip(".,;:") for u in urls)
+    urls = sorted(u.rstrip(".,;:") for u in urls if "<" not in u)
     if args.limit:
         urls = urls[:args.limit]
     bad = []

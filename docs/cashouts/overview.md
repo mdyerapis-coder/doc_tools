@@ -97,7 +97,7 @@ No — sole-trader or individual accounts are available in Australia, but you ne
 - Stripe AU — Pricing: https://stripe.com/au/pricing
 - Square AU — Pricing: https://squareup.com/au/en/pricing
 - Wise — Pricing: https://wise.com/au/pricing
-- Australia Post — Billpay: https://auspost.com.au/billpay
+- Australia Post — Billpay: https://auspost.com.au/personal/money-travel/banking-and-bills/post-billpay
 - Sniip — How it works: https://sniip.com/
 - AUSTRAC — Cash transaction threshold: https://www.austrac.gov.au/business/core-guidance/amlctf-program/threshold-transactions
 - ACCC — Consumer guarantees and refunds: https://www.accc.gov.au/consumers/consumer-rights-guarantees
