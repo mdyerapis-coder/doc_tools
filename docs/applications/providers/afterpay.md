@@ -1,0 +1,24 @@
+# Afterpay
+
+**Channel:** BNPL · **Fit:** Weak
+
+## Documents required
+
+100-point ID at account sign-up; no income upload.
+
+## Key constraint
+
+Identity-driven — spending limits grow from repayment history rather than pay slip uploads.
+
+## Requirement details
+
+- Requirement: Identity verification (100-point ID) at account sign-up; spending limits grow from repayment history rather than pay slip uploads.
+
+## How to use the bundle
+
+Low fit for PDF documents — keep for identity-driven sign-up only.
+
+## Sources
+
+- https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account
+- https://www.afterpay.com/en-AU/help/218320383-Who-can-use-Afterpay

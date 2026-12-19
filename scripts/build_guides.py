@@ -130,6 +130,8 @@ def _md_to_html(md_text: str) -> str:
     # In-page links written for docs/ map to the served page name.
     for name in ("guide-applications.html", "guide-usage.html"):
         body = body.replace(f'href="{name}"', f'href="/{name}"')
+    body = re.sub(r'href="providers/([^"]+\.docx)"',
+                  r'href="/docs/providers/\1"', body)
     if toc:
         toc = toc.replace('href="guide-applications.html"',
                           'href="/guide-applications.html"')
@@ -164,12 +166,21 @@ def build():
     return out
 
 
+def _guide_sources() -> list:
+    """(markdown name, docx name) for every guide incl. per-provider docs."""
+    out = [(md, _docx_name(md)) for md, _, _ in GUIDES]
+    pdir = os.path.join(ROOT, "docs", "applications", "providers")
+    for name in sorted(os.listdir(pdir)):
+        if name.endswith(".md"):
+            out.append((f"applications/providers/{name}", f"providers/{name[:-3]}.docx"))
+    return out
+
+
 def _sync_docx(check: bool) -> list:
     """Copy each guide's .docx into dist/docs/; return stale names."""
     dst_dir = os.path.join(DIST, "docs")
     stale = []
-    for md_name, _, _ in GUIDES:
-        docx = _docx_name(md_name)
+    for md_name, docx in _guide_sources():
         src = os.path.join(ROOT, "docs", os.path.splitext(md_name)[0] + ".docx")
         dst = os.path.join(dst_dir, docx)
         if not os.path.exists(src):
@@ -180,7 +191,7 @@ def _sync_docx(check: bool) -> list:
         if want != have:
             stale.append(f"dist/docs/{docx}")
             if not check:
-                os.makedirs(dst_dir, exist_ok=True)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
                 with open(dst, "wb") as f:
                     f.write(want)
     return stale

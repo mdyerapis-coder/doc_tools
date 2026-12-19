@@ -1,0 +1,24 @@
+# Jacaranda Finance
+
+**Channel:** Personal loan · **Fit:** Good
+
+## Documents required
+
+Last 12 months of bank statements to verify income and expenses. Basic personal details, employment status and details are also required.
+
+## Key constraint
+
+Requires 12 monthly statements.
+
+## Requirement details
+
+- Requirement: Assesses the last 12 months of bank statements to verify income and expenses. Basic personal details, employment status and details are also required.
+
+## How to use the bundle
+
+Set statements = 12 (the pipeline allows up to 24 monthly statements) so the bundle spans 12 months. Use a debit account with salary credits.
+
+## Sources
+
+- https://www.jacarandafinance.com.au/personal-loans/online-loans/
+- https://www.jacarandafinance.com.au/bank-statements

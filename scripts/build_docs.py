@@ -31,6 +31,25 @@ GUIDES = [
      "Per-Provider Application Guide"),
 ]
 
+
+def _provider_guides() -> list:
+    """One document per provider under docs/applications/providers/."""
+    d = os.path.join(DOCS, "applications", "providers")
+    out = []
+    for name in sorted(os.listdir(d)):
+        if not name.endswith(".md"):
+            continue
+        with open(os.path.join(d, name), encoding="utf-8") as f:
+            first = f.readline().strip()
+        title = first.lstrip("# ").strip() or name[:-3]
+        rel = f"applications/providers/{name[:-3]}.docx"
+        out.append((f"applications/providers/{name}", rel, title))
+    return out
+
+
+def all_guides() -> list:
+    return GUIDES + _provider_guides()
+
 _INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
 
 
@@ -219,7 +238,7 @@ def _text_of(doc) -> str:
 def build():
     """Return {docx_rel_path: Document} for every guide."""
     out = {}
-    for md_name, docx_name, title in GUIDES:
+    for md_name, docx_name, title in all_guides():
         md_path = os.path.join(DOCS, md_name)
         with open(md_path, encoding="utf-8") as f:
             text = f.read()

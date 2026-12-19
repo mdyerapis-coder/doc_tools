@@ -67,7 +67,7 @@ code=\$(curl -s -o /dev/null -w '%{http_code}' "\$BASE/")
 code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/myvicroads/apk")
 [ "\$code" = "200" ] || { echo "expected 200 on /api/myvicroads/apk, got \$code"; exit 1; }
 # authenticated pages + api respond
-for path in / /pipeline.html /api/settings /api/health /guide-applications.html /docs/USAGE.docx; do
+for path in / /pipeline.html /api/settings /api/health /guide-applications.html /docs/USAGE.docx /docs/providers/zip.docx; do
   code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")
   [ "\$code" = "200" ] || { echo "expected 200 on \$path, got \$code"; exit 1; }
 done

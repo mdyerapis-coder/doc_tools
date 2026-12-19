@@ -1,0 +1,23 @@
+# humm
+
+**Channel:** BNPL · **Fit:** OK
+
+## Documents required
+
+Bank Statements Online (BSO) provided by illion as the default check; manual statement upload is the fallback when the bank cannot be found in the BSO list.
+
+## Key constraint
+
+Manual fallback required if the bank is not listed in BSO.
+
+## Requirement details
+
+- Requirement: Uses Bank Statements Online (BSO) provided by illion as the default check; manual statement upload is the fallback when the bank cannot be found in the BSO list.
+
+## How to use the bundle
+
+If using manual upload, the same 90-day debit-account statements as Zip apply: 3 monthly statements showing income and expenses.
+
+## Sources
+
+- https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do

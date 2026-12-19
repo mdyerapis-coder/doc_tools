@@ -1,0 +1,24 @@
+# Tangerine Telecom
+
+**Channel:** Telco / internet · **Fit:** Good
+
+## Documents required
+
+Address, contact details and a payment method (card, or BSB + account for direct debit). No payslip is typically requested.
+
+## Key constraint
+
+ID verification via ConnectID (licence/passport); usually no payslip.
+
+## Requirement details
+
+- Requirement: Sign-up normally asks for address, contact details and a payment method (card or BSB + account for direct debit). No payslip is typically requested.
+- Identity: ID verification via ConnectID (licence/passport).
+
+## How to use the bundle
+
+Use a bank statement for proof of address, and the statement header's BSB/account number for direct debit setup.
+
+## Sources
+
+- https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up

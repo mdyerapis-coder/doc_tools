@@ -1,0 +1,24 @@
+# More Telecom
+
+**Channel:** Telco / internet · **Fit:** Good
+
+## Documents required
+
+Address, contact details and a payment method (card, or BSB + account for direct debit). No payslip is typically requested.
+
+## Key constraint
+
+ID verification via ConnectID (licence/passport); usually no payslip.
+
+## Requirement details
+
+- Requirement: Sign-up normally asks for address, contact details and a payment method (card or BSB + account for direct debit). No payslip is typically requested.
+- Identity: ID verification via ConnectID (licence/passport).
+
+## How to use the bundle
+
+Use a bank statement for proof of address, and the statement header's BSB/account number for direct debit setup.
+
+## Sources
+
+- https://more.com.au/help/can-i-use-my-bank-account-for-upfront-or-on-going-payments

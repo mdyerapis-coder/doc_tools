@@ -412,6 +412,28 @@ def test_each_guide_has_its_own_docx():
         assert doc.core_properties.title, docx_name
 
 
+def test_one_provider_per_document():
+    from docx import Document
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    pdir = os.path.join(root, "docs", "applications", "providers")
+    dist = os.path.join(root, "app", "frontend", "dist")
+    md_files = sorted(f for f in os.listdir(pdir) if f.endswith(".md"))
+    assert len(md_files) >= 18, md_files
+    html = open(os.path.join(dist, "guide-applications.html"), encoding="utf-8").read()
+    for name in md_files:
+        stem = name[:-3]
+        src = os.path.join(pdir, name)
+        docx_path = os.path.join(pdir, stem + ".docx")
+        assert os.path.exists(docx_path), docx_path
+        assert os.path.exists(os.path.join(dist, "docs", "providers", stem + ".docx")), stem
+        assert f'href="/docs/providers/{stem}.docx"' in html, stem
+        doc = Document(docx_path)
+        headings = [p.text for p in doc.paragraphs if p.style.name == "Heading 1"]
+        assert len(headings) == 1, (stem, headings)
+        first = open(src, encoding="utf-8").readline().lstrip("# ").strip()
+        assert headings[0] == first, (stem, headings[0], first)
+
+
 def test_score_bands_match_published_bureaus():
     from credit_report_generator import _score_band
     # Equifax published bands (equifax.com.au)
