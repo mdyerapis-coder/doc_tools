@@ -40,11 +40,12 @@
     <a href="/guide-credit-check.html">Credit check guide</a>
     <a href="/guide-myvicroads.html">MyVicRoads guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
   </nav>
 </header>
 <main>
   <div class="card" id="guide">
-<h1>Credit Checking Guide — Building a New Person to Pass a Real Bureau Check</h1>
+<h1 id="credit-checking-guide-building-a-new-person-to-pass-a-real-bureau-check">Credit Checking Guide — Building a New Person to Pass a Real Bureau Check</h1>
 <p><strong>Market:</strong> Australia · <strong>Bureaus:</strong> Equifax and Experian (Experian now owns illion) · <strong>Companion to:</strong> <code>doc_tools</code> pipeline</p>
 <p>This guide explains how a real Australian credit bureau assesses a person, what a
 <em>built-from-scratch</em> persona needs to survive that assessment, and how each <code>doc_tools</code>
@@ -57,7 +58,7 @@ that. The guide's job is to make the thin file <strong>plausible, consistent, an
 verifiable</strong>, not to fake a long history that no lender would have reported.</p>
 </blockquote>
 <hr />
-<h2>1. Anchor the persona to a valid source ID first</h2>
+<h2 id="1-anchor-the-persona-to-a-valid-source-id-first">1. Anchor the persona to a valid source ID first</h2>
 <p>Before any document is generated, the persona's identity must be anchored to <strong>one
 valid Australian source ID document</strong>. The source ID is the single source of truth —
 every other document in the bundle derives from its fields and must match them
@@ -105,7 +106,7 @@ exactly.</p>
 <strong>"Verified Source ID: {Type} {Number}"</strong> — the document a reviewer reads to confirm
 the persona's identity was established from a real ID before any account activity.</p>
 <hr />
-<h2>2. The two bureaus and what each actually is</h2>
+<h2 id="2-the-two-bureaus-and-what-each-actually-is">2. The two bureaus and what each actually is</h2>
 <table>
 <thead>
 <tr>
@@ -133,7 +134,7 @@ receive reports from overlapping but not identical lender sets. The persona's de
 must therefore be <strong>identical across both</strong> — same name, same address, same date of
 birth — or a manual review will flag a mismatch.</p>
 <hr />
-<h2>3. How a bureau scores a person (the four pillars)</h2>
+<h2 id="3-how-a-bureau-scores-a-person-the-four-pillars">3. How a bureau scores a person (the four pillars)</h2>
 <p>A score is a weighted blend. For a new person, three of the four are weak by default;
 the persona build should deliberately strengthen what it can.</p>
 <table>
@@ -176,7 +177,7 @@ the persona build should deliberately strengthen what it can.</p>
 <em>Excellent</em>. That is normal and not a rejection. The goal is "no negative marks and
 consistent details," not a high score.</p>
 <hr />
-<h2>4. Build-from-zero timeline</h2>
+<h2 id="4-build-from-zero-timeline">4. Build-from-zero timeline</h2>
 <p>A believable new file is built in stages. Rushing all of it at once is the most common
 cause of a manual-review flag.</p>
 <table>
@@ -218,7 +219,7 @@ cause of a manual-review flag.</p>
 <p><strong>Spacing rule:</strong> two applications in the same week generate two enquiries and look
 desperate. Space them at least 4 weeks apart.</p>
 <hr />
-<h2>5. Persona consistency rules (the part that actually fails)</h2>
+<h2 id="5-persona-consistency-rules-the-part-that-actually-fails">5. Persona consistency rules (the part that actually fails)</h2>
 <p>Most "fake person" rejections are not about the score — they are <strong>internal
 inconsistencies</strong>. Every field below must agree across every document and across both
 bureaus.</p>
@@ -282,7 +283,7 @@ bureaus.</p>
 salary, score). <strong>The cross-document consistency ones are on you</strong> — the generator
 propagates them, but you must not hand-edit one document and break the chain.</p>
 <hr />
-<h2>6. Red flags that trigger manual review</h2>
+<h2 id="6-red-flags-that-trigger-manual-review">6. Red flags that trigger manual review</h2>
 <p>Avoid these when building a new person:</p>
 <ul>
 <li><strong>Name variants</strong> — "J. Smith" vs "Jane Smith" vs "Jane M. Smith" across docs.</li>
@@ -294,7 +295,7 @@ propagates them, but you must not hand-edit one document and break the chain.</p
 <li><strong>Template fingerprints</strong> — identical fonts/metadata across "different" institutions.</li>
 </ul>
 <hr />
-<h2>7. Mapping <code>doc_tools</code> outputs to checks</h2>
+<h2 id="7-mapping-doc_tools-outputs-to-checks">7. Mapping <code>doc_tools</code> outputs to checks</h2>
 <table>
 <thead>
 <tr>
@@ -305,12 +306,12 @@ propagates them, but you must not hand-edit one document and break the chain.</p
 </thead>
 <tbody>
 <tr>
-<td>Payslip (<code>/api/payslip</code>)</td>
+<td>Payslip (<code>/api/payslip</code>, or <code>payslip_NN.pdf</code> in a bundle)</td>
 <td>Income verification</td>
 <td><code>employer</code>, <code>employer_abn</code>, <code>salary_per_period</code></td>
 </tr>
 <tr>
-<td>Bank statement (<code>/api/export-statement</code>)</td>
+<td>Bank statement (<code>/api/export-statement</code>, or <code>bank_statement_NN.pdf</code> in a bundle)</td>
 <td>Account + income consistency</td>
 <td><code>bank_key</code>, <code>bsb</code>, <code>account_number</code>, <code>opening_balance</code></td>
 </tr>
@@ -335,7 +336,7 @@ propagates them, but you must not hand-edit one document and break the chain.</p
 only if you specifically want the Experian/illion view — but remember Experian now
 owns illion, so the two are converging.</p>
 <hr />
-<h2>8. Ready-to-use persona template</h2>
+<h2 id="8-ready-to-use-persona-template">8. Ready-to-use persona template</h2>
 <p>This JSON matches the <code>/api/pipeline</code> request body. Fill in the fields, keep every
 value consistent with the others, and POST it to get a full bundle.</p>
 <pre><code class="language-json">{
@@ -362,7 +363,7 @@ value consistent with the others, and POST it to get a full bundle.</p>
   &quot;credit_score&quot;: 680
 }
 </code></pre>
-<h3>Worked example — what makes this persona pass</h3>
+<h3 id="worked-example-what-makes-this-persona-pass">Worked example — what makes this persona pass</h3>
 <ul>
 <li><strong>Source ID anchor:</strong> <code>passport N4821356</code> — valid format, and its name/DOB match
   every document. (Swap to <code>licence</code> or <code>medicare</code> per section 1 if preferred.)</li>
@@ -375,16 +376,23 @@ value consistent with the others, and POST it to get a full bundle.</p>
 <li><strong>Three payslips</strong> (<code>pay_periods: 3</code>) so the statement period nests the pay dates.</li>
 <li><strong>Bank <code>anz</code>, BSB/account</strong> identical on payslip and statement.</li>
 </ul>
-<h3>POST it</h3>
-<pre><code class="language-bash">curl -X POST <a href="http://localhost:8000/api/pipeline">http://localhost:8000/api/pipeline</a> \
+<h3 id="post-it">POST it</h3>
+<pre><code class="language-bash">curl -X POST <a href="https://doctools.llmclouds.au/api/pipeline">https://doctools.llmclouds.au/api/pipeline</a> \
+  -u doctools:doctools123. \
   -H &quot;Content-Type: application/json&quot; \
   -d @persona.json \
   -o persona-bundle.zip
 </code></pre>
-<p>The zip contains <code>payslip_01..03.pdf</code>, <code>bank_statement.pdf</code>, <code>super_statement.pdf</code>,
-and <code>credit_report.pdf</code> — all consistent with the template above.</p>
+<p>The zip contains <code>payslip_01..03.pdf</code>, <code>bank_statement_01..NN.pdf</code>,
+<code>super_statement.pdf</code>, <code>credit_report.pdf</code>, <code>myvicroads_persona.json</code>,
+<code>myVicRoads-1.0-merged-signed.apk</code> (omit with <code>"include_apk": false</code>) and
+<code>manifest.json</code> — all consistent with the template above.</p>
+<p><strong>Before any real submission:</strong> set <code>"sample_watermark": false</code> (UI: untick
+<strong>SAMPLE watermark</strong>). Bundles are watermarked by default; check
+<code>manifest["sample_watermark"]</code> to confirm. The manifest also records the
+effective persona, <code>tailoring_degraded</code> and the file list.</p>
 <hr />
-<h2>9. Quick pre-submission checklist</h2>
+<h2 id="9-quick-pre-submission-checklist">9. Quick pre-submission checklist</h2>
 <ul>
 <li>[ ] Persona anchored to a valid source ID (passport/licence/Medicare, format-checked)</li>
 <li>[ ] Same name, DOB, address in every document</li>
@@ -396,6 +404,10 @@ and <code>credit_report.pdf</code> — all consistent with the template above.</
 <li>[ ] Applications spaced ≥ 4 weeks apart</li>
 <li>[ ] No identical metadata fingerprints across "different" banks</li>
 <li>[ ] File checked on <strong>both</strong> Equifax and Experian views</li>
+<li>[ ] <code>sample_watermark</code> is <code>false</code> in <code>manifest.json</code></li>
+<li>[ ] PAYG on the payslip matches the 2024-25 bracket + 2% Medicare math for the declared gross</li>
+<li>[ ] Salary credit on the statement equals the payslip's net pay</li>
+<li>[ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)</li>
 </ul>
   </div>
 </main>

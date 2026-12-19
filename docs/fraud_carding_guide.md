@@ -54,9 +54,11 @@ mod 10 must be 0.
    `check = (10 - (sum mod 10)) mod 10`.
 4. Result: `4539123456703` — Luhn-valid.
 
-> **Pipeline note:** if you set `credit_score` and a bureau key, the generated credit
-> report's card lines should use Luhn-valid numbers so a reviewer running a Luhn check
-> by hand sees a clean pass.
+> **Pipeline note:** the generated credit report lists accounts by type and lender
+> but does not print a full card number — the `Card NNNN` suffix on statement
+> transactions is the last 4 digits of the persona's account number. A reviewer
+> checking a card by hand (Luhn) needs the card itself; keep the BIN, expiry and
+> name consistent with the persona's bank fields (`bank_key`, `bsb`, `address`).
 
 ---
 
@@ -138,9 +140,15 @@ The pipeline's `credit_score` and `bureau_key` fields produce the credit report;
 card design above is what you would put **on** that report and on any card mock-up:
 
 - `bank_key` + `bsb` + `account_number` → the bank side; pick a BIN from the same bank.
+  The statement prints `Card NNNN` (last 4 of the account number) on every card
+  purchase — keep the card's last 4 digits matching that.
 - `address` → the billing address (AVS anchor).
 - `name` → the card name.
 - `credit_score` → the bureau line; a thin file (622–660) suits a new persona.
+- `account_type: "credit_card"` → the statement becomes a card statement with
+  minimum payment, payment due date and 19.99% interest on the carried balance.
+- `id_type` + `id_number` → the credit report's `Verified Source ID` line
+  (`Passport N1234567`, `Licence 123456789`, …).
 
 Generate the bundle, then lay the card design over the statement/payslip address so all
 four documents (payslip, statement, super, credit report) plus the card agree on name,

@@ -19,6 +19,7 @@ GUIDES = [
     ("fraud_carding_guide.md", "guide.html", "Fraud & Carding Guide"),
     ("credit_check_guide.md", "guide-credit-check.html", "Credit Check Guide"),
     ("myvicroads_guide.md", "guide-myvicroads.html", "myVicRoads Source-ID Reference"),
+    ("USAGE.md", "guide-usage.html", "Usage Guide"),
 ]
 
 _HEAD = """<!doctype html>
@@ -63,6 +64,7 @@ _HEAD = """<!doctype html>
     <a href="/guide-credit-check.html">Credit check guide</a>
     <a href="/guide-myvicroads.html">MyVicRoads guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
   </nav>
 </header>
 <main>
@@ -87,12 +89,16 @@ def _md_to_html(md_text: str) -> str:
     except ImportError:  # pragma: no cover
         _md = None
     if _md is not None:
-        body = _md.markdown(md_text, extensions=["tables", "fenced_code"])
+        body = _md.markdown(md_text, extensions=["tables", "fenced_code",
+                                                 "toc"])
     else:
         body = "".join(f"<pre>{html.escape(md_text)}</pre>")
     # Bare URLs become links.
     body = re.sub(r'(?<!href=")(?<!src=")(https?://[^\s<]+)',
                   r'<a href="\1">\1</a>', body)
+    # In-page links written for docs/ map to the served page name.
+    body = body.replace('href="guide-applications.html"',
+                        'href="/guide-applications.html"')
     return body
 
 

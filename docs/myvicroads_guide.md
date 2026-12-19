@@ -7,7 +7,10 @@ Victorian driver's licences** — the `licence` anchor in the persona pipeline.
 
 **Bundle location:** `assets/myVicRoads-1.0-merged-signed.apk` (16.7 MB, merged
 from `myvicroads-base.apk` + `split_config.en` + `split_config.tvdpi` +
-`split_config.x86_64`, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus `myvicroads_persona.json` with the persona fields pre-filled for the app's editable screens. [Download the merged APK](/api/myvicroads/apk).
+`split_config.x86_64`, re-signed with a debug certificate). Every generated
+bundle includes a copy of the APK plus `myvicroads_persona.json` with the
+persona fields pre-filled for the app's editable screens (see §3).
+[Download the merged APK](/api/myvicroads/apk).
 
 ---
 
@@ -15,7 +18,9 @@ from `myvicroads-base.apk` + `split_config.en` + `split_config.tvdpi` +
 
 The merged APK replaces the four Play splits with a single installable file.
 It is signed with a **debug certificate** (CN=Android Debug), so it installs
-via sideload but will not auto-update from Google Play.
+via sideload but will not auto-update from Google Play. Install it from a
+bundle (`myVicRoads-1.0-merged-signed.apk`), from a checkout (`assets/`), or
+download it from [`/api/myvicroads/apk`](/api/myvicroads/apk).
 
 ```bash
 # via adb (device or emulator)
@@ -90,6 +95,30 @@ for the **driver's licence** anchor in Victoria:
   its Personal Details block.
 - The VIC licence number on a real card is 8–10 digits; the app's licence view
   (`ShowHideLicenceCardNumber`) is where a reviewer would confirm it.
+
+### Pre-filled persona file in every bundle
+
+Each bundle carries `myvicroads_persona.json` (also embedded in
+`manifest.json` under `myvicroads_persona`), mapped from the persona for the
+app's editable screens:
+
+| JSON field | Source |
+|---|---|
+| `fullName`, `givenName`, `familyName` | `name` (split on the last space) |
+| `birthDate` | `dob` (`YYYY-MM-DD`) |
+| `licenceNumber` | `id_number` — only when `id_type` is `licence`, else `""` |
+| `addressLine` | `address` (street part) |
+| `suburb`, `state`, `postcode`, `postalCode` | parsed from `address` |
+| `emailAddress`, `phoneNumber` | account-level in the app; left blank |
+
+For a saved profile, fetch the same object from
+`GET /api/profiles/{name}/myvicroads` — or click **myVicRoads JSON** next to the
+profile in the pipeline form.
+
+The merged APK ships inside every bundle as
+`myVicRoads-1.0-merged-signed.apk` (omit with `"include_apk": false` for
+smaller bundles/batches) and is downloadable on its own from
+[`/api/myvicroads/apk`](/api/myvicroads/apk).
 
 ---
 

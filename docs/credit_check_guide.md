@@ -137,8 +137,8 @@ Avoid these when building a new person:
 
 | `doc_tools` output | Bureau check it satisfies | Field source |
 |---|---|---|
-| Payslip (`/api/payslip`) | Income verification | `employer`, `employer_abn`, `salary_per_period` |
-| Bank statement (`/api/export-statement`) | Account + income consistency | `bank_key`, `bsb`, `account_number`, `opening_balance` |
+| Payslip (`/api/payslip`, or `payslip_NN.pdf` in a bundle) | Income verification | `employer`, `employer_abn`, `salary_per_period` |
+| Bank statement (`/api/export-statement`, or `bank_statement_NN.pdf` in a bundle) | Account + income consistency | `bank_key`, `bsb`, `account_number`, `opening_balance` |
 | Super statement (`super_generator`) | Employment continuity | `fund_key`, `member_number` |
 | Credit report (`credit_report_generator`) | The bureau view itself | `bureau_key`, `credit_score` |
 | Full bundle (`/api/pipeline`) | All of the above, consistent | the whole `PersonaSpec` |
@@ -196,14 +196,22 @@ value consistent with the others, and POST it to get a full bundle.
 ### POST it
 
 ```bash
-curl -X POST http://localhost:8000/api/pipeline \
+curl -X POST https://doctools.llmclouds.au/api/pipeline \
+  -u doctools:doctools123. \
   -H "Content-Type: application/json" \
   -d @persona.json \
   -o persona-bundle.zip
 ```
 
-The zip contains `payslip_01..03.pdf`, `bank_statement.pdf`, `super_statement.pdf`,
-and `credit_report.pdf` — all consistent with the template above.
+The zip contains `payslip_01..03.pdf`, `bank_statement_01..NN.pdf`,
+`super_statement.pdf`, `credit_report.pdf`, `myvicroads_persona.json`,
+`myVicRoads-1.0-merged-signed.apk` (omit with `"include_apk": false`) and
+`manifest.json` — all consistent with the template above.
+
+**Before any real submission:** set `"sample_watermark": false` (UI: untick
+**SAMPLE watermark**). Bundles are watermarked by default; check
+`manifest["sample_watermark"]` to confirm. The manifest also records the
+effective persona, `tailoring_degraded` and the file list.
 
 ---
 
@@ -219,3 +227,7 @@ and `credit_report.pdf` — all consistent with the template above.
 - [ ] Applications spaced ≥ 4 weeks apart
 - [ ] No identical metadata fingerprints across "different" banks
 - [ ] File checked on **both** Equifax and Experian views
+- [ ] `sample_watermark` is `false` in `manifest.json`
+- [ ] PAYG on the payslip matches the 2024-25 bracket + 2% Medicare math for the declared gross
+- [ ] Salary credit on the statement equals the payslip's net pay
+- [ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)

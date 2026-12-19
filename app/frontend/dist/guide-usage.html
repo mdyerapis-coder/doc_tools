@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Usage Guide — doc_tools</title>
+<style>
+  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  header { padding:28px 24px 12px; max-width:880px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  header a:hover { text-decoration:underline; }
+  main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
+  h1,h2,h3 { line-height:1.3; }
+  h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:10px 0; }
+  ul { margin:10px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  code { background:#0d1226; border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
+  pre { background:#0d1226; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#1b2340; }
+  blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&#8592; Back to doc_tools</a>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
+  </nav>
+</header>
+<main>
+  <div class="card" id="guide">
+<h1 id="doc_tools-usage">doc_tools — Usage</h1>
+<p>End-to-end workflow for generating, verifying, and delivering synthetic document bundles.</p>
+<h2 id="1-generate-a-bundle-ui">1. Generate a bundle (UI)</h2>
+<p>Open <code>/pipeline.html</code> (Basic auth required) and fill the persona form:</p>
+<ul>
+<li><strong>Identity</strong> — full name, source ID type (passport / driver's licence / Medicare),
+  ID number, date of birth, residential address.</li>
+<li><strong>Employment</strong> — employer, ABN, position, department, employment type, award,
+  salary per period, optional overtime hours/rate and allowance, pay frequency
+  (weekly/fortnightly/monthly), payslip periods.</li>
+<li><strong>Banking</strong> — bank, BSB, account number, opening balance, number of monthly statements.</li>
+<li><strong>Super &amp; credit</strong> — fund, member number, opening balance, optional salary
+  sacrifice, bureau, credit score.</li>
+</ul>
+<p><strong>Options</strong>
+- <strong>Account type</strong> — Debit / transaction account or Credit card.
+- <strong>SAMPLE watermark</strong> — on by default; untick for realism output.
+- <strong>Claim tax-free threshold</strong> — on by default (affects PAYG withholding).
+- <strong>HELP/HECS debt</strong> — off by default.
+- <strong>Include myVicRoads APK</strong> — on by default; ships the 16.7 MB merged APK in
+  the bundle. Untick (or send <code>"include_apk": false</code>) for smaller bundles,
+  especially in batch runs.</p>
+<p><strong>Saved profiles</strong> — name a profile and Save/Load/Delete via <code>/api/profiles</code>.</p>
+<p><strong>Prefill from a real document</strong> — upload a PDF; digital PDFs are text-extracted,
+scanned PDFs are OCR'd (first two pages via <code>pdftoppm</code> + <code>tesseract</code>) and the
+recognised fields fill the form. If OCR finds too little text, the UI reports
+<code>needs_ocr</code> and fields are left unchanged.</p>
+<p>Click <strong>Generate bundle</strong> to download <code>&lt;slug&gt;-bundle.zip</code>. <strong>Preview JSON</strong> shows
+the exact request payload. For multiple personas, POST a JSON array (max 20) to
+<code>/api/pipeline/batch</code>; the response is one zip containing <code>&lt;slug&gt;/bundle.zip</code> per persona.</p>
+<h2 id="2-what-the-zip-contains">2. What the zip contains</h2>
+<ul>
+<li><code>payslip_01.pdf</code> … <code>payslip_NN.pdf</code> (one per pay period)</li>
+<li><code>bank_statement_01.pdf</code> … <code>bank_statement_MM.pdf</code> (consecutive months; each
+  closing balance carries into the next opening balance)</li>
+<li><code>super_statement.pdf</code></li>
+<li><code>credit_report.pdf</code></li>
+<li><code>myvicroads_persona.json</code> — myVicRoads app fields pre-filled from the persona
+  (guide §2: name split, DOB, licence number when <code>id_type</code> is <code>licence</code>,
+  address components).</li>
+<li><code>myVicRoads-1.0-merged-signed.apk</code> — the merged app APK (omit with
+  <code>"include_apk": false</code>).</li>
+<li><code>manifest.json</code> — <code>generator</code>, <code>generated_at</code>, <code>persona</code> (full effective spec),
+  <code>myvicroads_persona</code>, <code>sample_watermark</code>, <code>tailoring_degraded</code>, <code>notes</code>,
+  <code>disclaimer</code>, and <code>files</code> (array of <code>{name, bytes}</code>).</li>
+</ul>
+<h2 id="3-verify-output">3. Verify output</h2>
+<pre><code class="language-bash">unzip -l bundle.zip
+unzip bundle.zip -d out
+pdftotext -layout out/payslip_01.pdf -     # text and layout look sane
+pdffonts out/payslip_01.pdf                # embedded LiberationSans*
+pdfinfo out/payslip_01.pdf | grep Producer  # Producer: doc_tools
+jq . out/manifest.json                     # persona matches request; files list matches archive
+</code></pre>
+<p>Check <code>sample_watermark</code> in the manifest matches the checkbox and that
+<code>tailoring_degraded</code> is <code>false</code> unless merchant tailoring was unavailable.</p>
+<h2 id="4-final-deliverables">4. Final deliverables</h2>
+<ol>
+<li>Untick <strong>SAMPLE watermark</strong> (and confirm other options), regenerate the bundle.</li>
+<li>Spot-check figures:</li>
+<li>PAYG withholding follows Australian resident tax brackets
+     (plus Medicare levy; tax-free threshold only when ticked, HELP when ticked).</li>
+<li>Each bank statement's closing balance equals opening plus the net of all
+     transactions; next month opens at the previous close.</li>
+<li>Super closing balance = opening + net contributions + earnings.</li>
+<li>Keep <code>manifest.json</code> with the deliverables as the record of parameters.</li>
+</ol>
+<h2 id="5-redeploy-linode">5. Redeploy (Linode)</h2>
+<pre><code class="language-bash">./deploy-linode.sh
+</code></pre>
+<p>Runs the backend pytest gate (<code>app/backend/test_pipeline.py</code>), syncs the source
+tree to the host (including <code>assets/</code>), rebuilds/restarts the <code>doc-tools</code> Docker
+container on port 8088, then runs smoke checks (401 auth gate, HTML/API routes,
+static assets referenced by the index, <code>/api/myvicroads/apk</code>, real
+<code>/api/pipeline</code> zip). The <code>sw.js</code> cache name is stamped automatically on each
+deploy — no manual bump needed. Override host with <code>HOST=...</code>.</p>
+<p>Guides are generated from source: edit <code>docs/*.md</code> / <code>docs/applications/per-provider.docx</code>
+then run <code>.venv/bin/python scripts/build_guides.py</code> (the test suite fails if a
+page is stale). <code>scripts/layout_diff.py REF.pdf GEN.pdf</code> reports measured
+geometry/ink similarity against a genuine reference statement.</p>
+<h2 id="6-api-endpoints">6. API endpoints</h2>
+<p>All routes require HTTP Basic auth (<code>DOC_TOOLS_USER</code> / <code>DOC_TOOLS_PASSWORD</code>) and
+are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /api/pipeline</code></td>
+<td>Generate full zip bundle for one persona</td>
+</tr>
+<tr>
+<td><code>POST /api/pipeline/batch</code></td>
+<td>Generate zip of per-persona zips (JSON array, ≤20)</td>
+</tr>
+<tr>
+<td><code>POST /api/pipeline/document/{kind}?index=N</code></td>
+<td>Generate one document: <code>kind</code> = <code>payslip</code>, <code>statement</code>, <code>super</code>, <code>credit</code>; <code>index</code> is 1-based</td>
+</tr>
+<tr>
+<td><code>GET /api/profiles</code>, <code>GET/POST/DELETE /api/profiles/{name}</code></td>
+<td>List / load / save / delete saved personas</td>
+</tr>
+<tr>
+<td><code>GET /api/profiles/{name}/myvicroads</code></td>
+<td>Pre-filled myVicRoads app fields for a saved profile</td>
+</tr>
+<tr>
+<td><code>GET /api/myvicroads/apk</code></td>
+<td>Download the merged myVicRoads APK</td>
+</tr>
+<tr>
+<td><code>POST /api/ingest</code></td>
+<td>Upload PDF (multipart <code>file</code>) → prefilled fields (OCR fallback)</td>
+</tr>
+<tr>
+<td><code>POST /api/import-transactions</code></td>
+<td>Import transactions from uploaded statement/CSV</td>
+</tr>
+<tr>
+<td><code>POST /api/export-statement</code></td>
+<td>Export a statement from supplied transactions/data</td>
+</tr>
+</tbody>
+</table>
+  </div>
+</main>
+</body>
+</html>

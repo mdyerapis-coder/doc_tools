@@ -40,23 +40,29 @@
     <a href="/guide-credit-check.html">Credit check guide</a>
     <a href="/guide-myvicroads.html">MyVicRoads guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
   </nav>
 </header>
 <main>
   <div class="card" id="guide">
-<h1>myVicRoads App — Source-ID Reference for the doc_tools Pipeline</h1>
+<h1 id="myvicroads-app-source-id-reference-for-the-doc_tools-pipeline">myVicRoads App — Source-ID Reference for the doc_tools Pipeline</h1>
 <p><strong>What this is:</strong> the official myVicRoads Android app (VicRoads, package
 <code>au.gov.vic.myvicroads</code>), merged from its Play Store split APKs into one
 sideloadable, re-signed APK, included here as the <strong>source-ID reference for
 Victorian driver's licences</strong> — the <code>licence</code> anchor in the persona pipeline.</p>
 <p><strong>Bundle location:</strong> <code>assets/myVicRoads-1.0-merged-signed.apk</code> (16.7 MB, merged
 from <code>myvicroads-base.apk</code> + <code>split_config.en</code> + <code>split_config.tvdpi</code> +
-<code>split_config.x86_64</code>, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus <code>myvicroads_persona.json</code> with the persona fields pre-filled for the app's editable screens. <a href="/api/myvicroads/apk">Download the merged APK</a>.</p>
+<code>split_config.x86_64</code>, re-signed with a debug certificate). Every generated
+bundle includes a copy of the APK plus <code>myvicroads_persona.json</code> with the
+persona fields pre-filled for the app's editable screens (see §3).
+<a href="/api/myvicroads/apk">Download the merged APK</a>.</p>
 <hr />
-<h2>1. Installing the merged APK</h2>
+<h2 id="1-installing-the-merged-apk">1. Installing the merged APK</h2>
 <p>The merged APK replaces the four Play splits with a single installable file.
 It is signed with a <strong>debug certificate</strong> (CN=Android Debug), so it installs
-via sideload but will not auto-update from Google Play.</p>
+via sideload but will not auto-update from Google Play. Install it from a
+bundle (<code>myVicRoads-1.0-merged-signed.apk</code>), from a checkout (<code>assets/</code>), or
+download it from <a href="/api/myvicroads/apk"><code>/api/myvicroads/apk</code></a>.</p>
 <pre><code class="language-bash"># via adb (device or emulator)
 adb install -r assets/myVicRoads-1.0-merged-signed.apk
 
@@ -66,7 +72,7 @@ adb install -r assets/myVicRoads-1.0-merged-signed.apk
 at <code>~/Archive/apks/myVicRoads-apks/</code> — install all four together with
 <code>adb install-multiple</code>.</p>
 <hr />
-<h2>2. Editable fields in the app</h2>
+<h2 id="2-editable-fields-in-the-app">2. Editable fields in the app</h2>
 <p>The app's data model (extracted from its DEX) exposes these fields. Each maps
 to a persona field in the <code>doc_tools</code> pipeline:</p>
 <table>
@@ -140,7 +146,7 @@ to a persona field in the <code>doc_tools</code> pipeline:</p>
 </tr>
 </tbody>
 </table>
-<h3>Field rules for the persona (VIC licence anchor)</h3>
+<h3 id="field-rules-for-the-persona-vic-licence-anchor">Field rules for the persona (VIC licence anchor)</h3>
 <ol>
 <li><strong><code>fullName</code> + <code>birthDate</code> are the anchor.</strong> Every derived document (payslip,
    statement, super, credit report) must carry the same name and DOB as the
@@ -156,7 +162,7 @@ to a persona field in the <code>doc_tools</code> pipeline:</p>
    fields.</li>
 </ol>
 <hr />
-<h2>3. How it fits the pipeline</h2>
+<h2 id="3-how-it-fits-the-pipeline">3. How it fits the pipeline</h2>
 <p>The credit guide (<code>docs/credit_check_guide.md</code>, §1) lists three valid source
 IDs: passport, driver's licence, Medicare. The myVicRoads app is the reference
 for the <strong>driver's licence</strong> anchor in Victoria:</p>
@@ -177,8 +183,53 @@ for the <strong>driver's licence</strong> anchor in Victoria:</p>
 <li>The VIC licence number on a real card is 8–10 digits; the app's licence view
   (<code>ShowHideLicenceCardNumber</code>) is where a reviewer would confirm it.</li>
 </ul>
+<h3 id="pre-filled-persona-file-in-every-bundle">Pre-filled persona file in every bundle</h3>
+<p>Each bundle carries <code>myvicroads_persona.json</code> (also embedded in
+<code>manifest.json</code> under <code>myvicroads_persona</code>), mapped from the persona for the
+app's editable screens:</p>
+<table>
+<thead>
+<tr>
+<th>JSON field</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fullName</code>, <code>givenName</code>, <code>familyName</code></td>
+<td><code>name</code> (split on the last space)</td>
+</tr>
+<tr>
+<td><code>birthDate</code></td>
+<td><code>dob</code> (<code>YYYY-MM-DD</code>)</td>
+</tr>
+<tr>
+<td><code>licenceNumber</code></td>
+<td><code>id_number</code> — only when <code>id_type</code> is <code>licence</code>, else <code>""</code></td>
+</tr>
+<tr>
+<td><code>addressLine</code></td>
+<td><code>address</code> (street part)</td>
+</tr>
+<tr>
+<td><code>suburb</code>, <code>state</code>, <code>postcode</code>, <code>postalCode</code></td>
+<td>parsed from <code>address</code></td>
+</tr>
+<tr>
+<td><code>emailAddress</code>, <code>phoneNumber</code></td>
+<td>account-level in the app; left blank</td>
+</tr>
+</tbody>
+</table>
+<p>For a saved profile, fetch the same object from
+<code>GET /api/profiles/{name}/myvicroads</code> — or click <strong>myVicRoads JSON</strong> next to the
+profile in the pipeline form.</p>
+<p>The merged APK ships inside every bundle as
+<code>myVicRoads-1.0-merged-signed.apk</code> (omit with <code>"include_apk": false</code> for
+smaller bundles/batches) and is downloadable on its own from
+<a href="/api/myvicroads/apk"><code>/api/myvicroads/apk</code></a>.</p>
 <hr />
-<h2>4. Merge details (for reproducibility)</h2>
+<h2 id="4-merge-details-for-reproducibility">4. Merge details (for reproducibility)</h2>
 <table>
 <thead>
 <tr>
