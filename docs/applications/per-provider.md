@@ -16,6 +16,16 @@ Each provider has its own document (Word `.docx`, linked below). This page is th
 | [Plenti](providers/plenti.docx) | Personal loan | Bank statements to verify declared info | Good | Electronic statements |
 | [Latitude](providers/latitude.docx) | Cards + loans | Payslips or bank statements/other docs (Verify your income section) | Good | Most recent version of document |
 | [MoneyMe](providers/moneyme.docx) | Personal loan | Equifax Verification Exchange + banking transaction history | Partial | Closer to automated registry than PDF |
+| [Nimble](providers/nimble.docx) | Payday / cash loan | Online income, expenses and bank-feed data; payslips/ID may be requested | Good | Bank feed; 100% online |
+| [Swoosh Finance](providers/swoosh-finance.docx) | Payday loan | Checklist: car reg, 2 photo IDs, selfie with ID, 2 payslips + bank statements | Strong | Application incomplete until every item received |
+| [Cash Train](providers/cash-train.docx) | Cash / personal loan | Proof of income (90-day bank history, recent payslip or Centrelink statement) | Strong | 90-day bank history reviewed |
+| [Cigno](providers/cigno.docx) | Payday loan | Bank statements in your name covering last 90 days | Good | 90-day bank statements |
+| [MoneySpot](providers/moneyspot.docx) | Payday loan | Valid ID; bank statements retrieved securely; benefit statement if on benefits | Good | No paperwork — bank retrieved securely |
+| [Fundo](providers/fundo.docx) | Payday / cash loan | Bank statements or recent transaction history via secure connection | Good | Bank transaction history is the assessment |
+| [Wallet Wizard](providers/wallet-wizard.docx) | Smart loan | Personal details + internet banking details (bank statements collected electronically) | Good | Internet banking details required |
+| [Credit24](providers/credit24.docx) | Personal loan | Mobile + email, ID, read-only 3 months bank statements via Illion | Good | PDF bank statements not accepted |
+| [City Finance](providers/city-finance.docx) | Payday loan | Online form, proof of income, 90-day bank statements | Good | Applicant must be 21+ |
+| [Cash Converters](providers/cash-converters.docx) | Payday / personal loan | Bank statements provided online; income $500+/wk | Good | Less than 50% of income from Centrelink |
 | [ANZ](providers/anz.docx) | Credit card | Payslip dated within 30 days OR 3 months bank statements with latest income credit within 30 days | Strong | Recency window: 30 days |
 | [NAB](providers/nab.docx) | Credit card | Post-application income verification (payslips/statements upload) | Good | Upload may be requested after application |
 | [Virgin Money](providers/virgin-money.docx) | Credit card | Online Document Upload portal | Good | Same payslip/statement pattern |
@@ -38,6 +48,7 @@ Use these values in the pipeline form or POST /api/pipeline body. Turn the SAMPL
 | Jacaranda Finance | 12 | 2 or more | debit | statements field accepts up to 24 |
 | ANZ / NAB / Virgin card | 3 | 2 or more | debit | Apply within 30 days of generation — latest income credit must be recent |
 | Telco / NBN | 1 or 2 | not needed | debit | Statement supplies proof of address and BSB/account for direct debit |
+| Payday lenders (90-day history) | 3 | 2 or more | debit | 90 days of income and expenses; some lenders retrieve bank data electronically and may not accept PDF statements (Credit24) |
 
 ## 3. Checks every provider system performs
 

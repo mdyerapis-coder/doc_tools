@@ -1,0 +1,25 @@
+# Credit24
+
+**Channel:** Payday / personal loans ($500–$10,000) · **Fit:** Good
+
+## Documents required
+
+Mobile phone number and email address; identification details (driver's licence, Medicare card, or passport); read-only access to the last three months of bank statements via Illion's secure bank data portal.
+
+## Key constraint
+
+"We do not accept PDF bank statements" — Credit24 retrieves your last 90 days of bank statements electronically through Illion Open Data Solutions. A PDF upload is not an option here.
+
+## Requirement details
+
+- To complete the application process, you'll need to provide: a valid mobile phone number and email address; identification details such as your driver's licence, Medicare card, or passport; read-only access to your last three months of bank statements via Illion's secure bank data portal.
+- Australian law requires reviewing the last 90 days of bank statements before approving a loan; Credit24 uses Illion Open Data Solutions to retrieve this electronically.
+- Eligibility: Australian citizen, permanent resident, NZ citizen or eligible temporary visa holder (student visa holders not eligible); employed with income paid into your bank account; earn more than $500 per month; reasonable credit history. Centrelink payments may count if not the majority of income (unless of pension age).
+
+## How to use the bundle
+
+PDF statements are not accepted for the bank step — have payslips ready for income evidence and connect your bank for the 90-day statement retrieval.
+
+## Sources
+
+- https://www.credit24.com.au/faq
