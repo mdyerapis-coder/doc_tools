@@ -385,9 +385,31 @@ def test_big4_profile_wording():
 def test_guides_in_sync():
     import subprocess
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "build_guides.py"),
-                        "--check"], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout + r.stderr
+    for script in ("build_docs.py", "build_guides.py"):
+        r = subprocess.run([sys.executable, os.path.join(root, "scripts", script),
+                            "--check"], capture_output=True, text=True)
+        assert r.returncode == 0, script + ": " + r.stdout + r.stderr
+
+
+def test_each_guide_has_its_own_docx():
+    from docx import Document
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    dist = os.path.join(root, "app", "frontend", "dist")
+    pairs = {
+        "guide.html": "fraud_carding_guide.docx",
+        "guide-credit-check.html": "credit_check_guide.docx",
+        "guide-myvicroads.html": "myvicroads_guide.docx",
+        "guide-usage.html": "USAGE.docx",
+        "guide-applications.html": "per-provider.docx",
+    }
+    for page, docx_name in pairs.items():
+        html = open(os.path.join(dist, page), encoding="utf-8").read()
+        assert f'href="/docs/{docx_name}"' in html, page
+        path = os.path.join(dist, "docs", docx_name)
+        assert os.path.exists(path), path
+        doc = Document(path)
+        assert len(doc.paragraphs) > 5, docx_name
+        assert doc.core_properties.title, docx_name
 
 
 def test_score_bands_match_published_bureaus():

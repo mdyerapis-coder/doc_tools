@@ -144,18 +144,46 @@ def _source_rev(md_path: str) -> str:
         return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
+def _docx_name(md_name: str) -> str:
+    return os.path.basename(md_name).rsplit(".", 1)[0] + ".docx"
+
+
 def build():
     out = {}
     for md_name, html_name, title in GUIDES:
         md_path = os.path.join(ROOT, "docs", md_name)
+        docx = _docx_name(md_name)
         with open(md_path, encoding="utf-8") as f:
             body, toc = _md_to_html(f.read())
         stamp = (f"Built from <code>docs/{md_name}</code> · "
-                 f"source rev {_source_rev(md_path)}")
+                 f"source rev {_source_rev(md_path)} · "
+                 f'<a href="/docs/{docx}">Download Word document (.docx)</a>')
         page = (_HEAD.format(title=html.escape(title), stamp=stamp, toc=toc)
                 + body + _TAIL)
         out[html_name] = page
     return out
+
+
+def _sync_docx(check: bool) -> list:
+    """Copy each guide's .docx into dist/docs/; return stale names."""
+    dst_dir = os.path.join(DIST, "docs")
+    stale = []
+    for md_name, _, _ in GUIDES:
+        docx = _docx_name(md_name)
+        src = os.path.join(ROOT, "docs", os.path.splitext(md_name)[0] + ".docx")
+        dst = os.path.join(dst_dir, docx)
+        if not os.path.exists(src):
+            stale.append(f"docs/{docx} (missing — run build_docs.py)")
+            continue
+        want = open(src, "rb").read()
+        have = open(dst, "rb").read() if os.path.exists(dst) else b""
+        if want != have:
+            stale.append(f"dist/docs/{docx}")
+            if not check:
+                os.makedirs(dst_dir, exist_ok=True)
+                with open(dst, "wb") as f:
+                    f.write(want)
+    return stale
 
 
 def main():
@@ -170,6 +198,7 @@ def main():
             if not check:
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(content)
+    stale += _sync_docx(check)
     if check:
         if stale:
             print("STALE:", ", ".join(stale))
