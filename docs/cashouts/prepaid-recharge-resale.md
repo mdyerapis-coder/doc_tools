@@ -96,6 +96,11 @@ Avoid recharge products tied to a specific phone number you don't control (some 
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Prepaid recharge | Loading credit onto a prepaid mobile number, then reselling the number/credit. |
 | App credit | Store credit in an app (e.g. Uber Eats, Steam) bought with a card and resold. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

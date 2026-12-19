@@ -26,3 +26,13 @@ Use a bank statement for proof of address, and the statement header's BSB/accoun
 ## Sources
 
 - https://www.telstra.com.au/support/account-payment/connect-id
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

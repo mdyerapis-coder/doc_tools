@@ -94,6 +94,11 @@ Alex, ABN 3 years, taxable income $75,000 (profit $95,000 + add-backs $20,000), 
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
+| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
+| NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
+
 
 ## Related guides
 

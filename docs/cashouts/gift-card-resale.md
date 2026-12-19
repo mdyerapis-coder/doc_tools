@@ -100,6 +100,11 @@ Avoid gift cards that exclude resale (some retailer T&Cs), cards with short expi
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Gift card exchange | Marketplace (e.g. Cardlimbo, Gift Card Exchange) that buys unused gift cards at a discount. |
 | Balance check | Verifying the card's remaining value before selling — buyers require proof. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

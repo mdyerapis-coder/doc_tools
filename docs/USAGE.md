@@ -117,7 +117,22 @@ restarts the `doc-tools` Docker container on port 8088, then runs smoke checks
 stamped on the server copy on each deploy (the local tree stays clean), `/data`
 is a persistent volume for profiles, the rate-limit file and bundle history,
 `/opt/doc_tools.env` is passed to the container when present, and a
-`deploy-<stamp>` git tag is created. Override host with `HOST=...`.
+`deploy-<stamp>` git tag is created. Override host with `HOST=...`. The
+container runs as non-root uid 10001 with a Docker `HEALTHCHECK`; the deploy
+chowns `/opt/doc_tools_data`, installs the daily backup, weekly backup
+verification, weekly R2 prune and 5-minute health-check crons plus logrotate,
+and accepts `STAGING=1` to deploy a second container (`doc-tools-staging`, port
+8089, `/opt/doc_tools_data_staging`). GitHub Actions can run the same deploy
+via **Deploy → workflow_dispatch** (secret `LINODE_SSH_KEY`).
+
+**Runbook** — backups go to R2 `doc_tools/backups/` with a `.sha256` sidecar and
+include `/opt/doc_tools.env`; verify with `scripts/verify_backup.py`, prune with
+`scripts/prune_r2.py`, list/download/restore from the UI or `/api/backups*`.
+Alerts post to `DOC_TOOLS_ALERT_WEBHOOK` (backup/verify failures) and
+`DOC_TOOLS_WEBHOOK_URL` (new bundles). Auth supports `DOC_TOOLS_USERS`
+(`user:pass:role,...`), `DOC_TOOLS_API_TOKENS` (`token:role,...`, Bearer),
+viewer read-only role, and 10-failure/5-minute per-IP lockout. Profiles are
+owner-scoped per user.
 
 Guides are generated from source. Edit `docs/*.md` (the per-provider overview is
 `docs/applications/per-provider.md`; each provider has its own
@@ -137,8 +152,12 @@ geometry/ink similarity against a genuine reference statement.
 
 ## 6. API endpoints
 
-All routes require HTTP Basic auth (`DOC_TOOLS_USER` / `DOC_TOOLS_PASSWORD`) and
-are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
+All routes require auth: HTTP Basic (users from `DOC_TOOLS_USERS` or the legacy
+`DOC_TOOLS_USER`/`DOC_TOOLS_PASSWORD`) or Bearer API token
+(`DOC_TOOLS_API_TOKENS`). Roles: `admin` (all) and `viewer` (GET only). Failed
+logins lock an IP for 5 minutes after 10 attempts. Rate-limited per IP
+(30 req/min, burst 10; HTTP 429 with `Retry-After`). `/share/{id}?exp=&sig=`
+is exempt (expiring share links).
 
 | Method & path | Purpose |
 | --- | --- |
@@ -167,6 +186,15 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | `DELETE /api/documents/{filename}` | Delete a document from the library |
 | `POST /api/run` | Spend-pattern helper: real nearby merchants for a postcode (OSM Overpass, Google Places fallback) |
 | `GET /api/health` | Liveness plus `has_api_key`, `ocr` (tesseract + eng tessdata), `r2_archival` |
+| `GET /api/version`, `GET /api/auth/whoami` | App version; authenticated user and role |
+| `GET /api/bundles/{id}/meta` | Full history entry incl. manifest |
+| `GET /api/bundles/{id}/archive`, `.../archive-url` | Proxy-download or presigned 15-min R2 URL for the archived copy |
+| `POST /api/bundles/{id}/share?days=7` | Create expiring unauthenticated `/share/{id}?exp=&sig=` link |
+| `DELETE /api/bundles?older_than_days=7` | Prune local history entries older than N days |
+| `GET /api/backups`, `GET /api/backups/download?key=`, `POST /api/backups/restore` | List R2 backups, download, extract over `/data` |
+| `POST /api/persona/random` | Return a random realistic AU persona payload for the form |
+| `GET /api/pipeline/batch/template.csv` | Download a CSV template for batch generation |
+| `GET /api/usage` | Counts: bundles, bytes, kinds, profiles, R2 configured, rate buckets |
 
 OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
 same basic auth).

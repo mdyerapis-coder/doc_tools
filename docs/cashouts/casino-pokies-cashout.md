@@ -92,6 +92,11 @@ Avoid online betting/casino deposits on a credit card — most AU bookmakers cod
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Cash-out ticket | Printed voucher from a gaming machine that can be redeemed at the cage. |
 | Card surcharge | Extra fee for paying with a card at a venue — reduces net cash. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

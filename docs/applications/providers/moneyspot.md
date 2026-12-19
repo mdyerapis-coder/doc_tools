@@ -29,3 +29,13 @@ Have 2+ payslips and 3 monthly debit statements ready if a manual upload is requ
 - https://moneyspot.com.au/eligibility
 - https://moneyspot.com.au/how-it-works
 - https://moneyspot.com.au/faq
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

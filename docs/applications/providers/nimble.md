@@ -29,3 +29,13 @@ Have 2+ payslips and 3 monthly statements ready (debit account with salary credi
 - https://nimble.com.au/faq/cash-loans/how-to-get-instant-cash-loan-online/
 - https://nimble.com.au/how-borrowing-works/personal-loan-application-checklist
 - https://nimble.com.au/about-us/bankfeedterms/
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

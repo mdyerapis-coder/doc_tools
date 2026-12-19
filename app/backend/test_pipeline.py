@@ -26,7 +26,7 @@ def _no_osm(monkeypatch, tmp_path):
     """Never hit OpenStreetMap in tests — use the generic transaction set."""
     monkeypatch.setattr(pipeline, "_tailored_statement_transactions",
                         lambda spec, a, b: pipeline._make_transactions(spec, a, b))
-    monkeypatch.setattr(pipeline, "_employer_address", lambda abn: "")
+    monkeypatch.setattr(pipeline, "_employer_address", lambda abn, employer="": "")
     main._RATE_BUCKETS.clear()
     monkeypatch.setattr(main, "_RATE_BURST", 100_000.0)
     monkeypatch.setattr(main, "_BUNDLES_DIR", str(tmp_path / "bundles"))
@@ -863,10 +863,9 @@ def test_layout_similarity_baseline():
         "layout_diff", os.path.join(root, "scripts", "layout_diff.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    refs = {"anz": "anz.pdf", "cba": "commbank.pdf", "nab": "nab.pdf",
-            "westpac": "westpac.pdf"}
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
-    for bank, ref in refs.items():
+    baseline = json.load(open(os.path.join(refdir, "layout_baseline.json")))
+    for bank, base in baseline.items():
         s = _spec()
         s.bank_key = bank
         s.statements = 1
@@ -874,7 +873,7 @@ def test_layout_similarity_baseline():
         gen = f"/tmp/_layout_{bank}.pdf"
         with open(gen, "wb") as f:
             f.write(res.file_map()["bank_statement_01.pdf"])
-        d = mod.compare(os.path.join(refdir, ref), gen)
+        d = mod.compare_baseline(gen, base)
         assert d["profile_corr"] >= -0.05, (bank, d)
         assert d["band_match"] >= 0.18, (bank, d)
         ratio = d["gen_ink"] / max(d["ref_ink"], 1e-6)
@@ -903,3 +902,120 @@ def test_pipeline_ui_browser_behavior():
     r = subprocess.run([node, os.path.join(root, "scripts", "test_ui_browser.mjs")],
                        capture_output=True, text=True, timeout=90)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_auth_roles_tokens_and_lockout(monkeypatch):
+    monkeypatch.setenv("DOC_TOOLS_USERS", "alice:pa:admin,bob:pb:viewer")
+    monkeypatch.setenv("DOC_TOOLS_API_TOKENS", "tok-admin:admin,tok-view:viewer")
+    main._AUTH_FAILS.clear()
+    client = TestClient(main.app)
+    assert client.get("/api/version", auth=("alice", "pa")).status_code == 200
+    assert client.get("/api/version", auth=("alice", "wrong")).status_code == 401
+    # Bearer token
+    assert client.get("/api/version", headers={"Authorization": "Bearer tok-view"}).status_code == 200
+    # Viewer cannot write
+    r = client.post("/api/persona/random", headers={"Authorization": "Bearer tok-view"})
+    assert r.status_code == 403
+    assert client.post("/api/persona/random", headers={"Authorization": "Bearer tok-admin"}).status_code == 200
+    # Lockout after 10 failures
+    for _ in range(10):
+        client.get("/api/version", auth=("alice", "bad"))
+    assert client.get("/api/version", auth=("alice", "pa")).status_code == 429
+    main._AUTH_FAILS.clear()
+
+
+def test_owner_scoped_profiles_and_meta(monkeypatch):
+    monkeypatch.setenv("DOC_TOOLS_USERS", "alice:pa:admin,bob:pb:viewer")
+    client = TestClient(main.app)
+    r = client.post("/api/profiles/owned-test", json=_payload(), auth=("alice", "pa"))
+    assert r.status_code == 200
+    # bob (viewer) cannot see alice's profile
+    assert "owned-test" not in client.get("/api/profiles", auth=("bob", "pb")).json()["profiles"]
+    assert client.get("/api/profiles/owned-test", auth=("bob", "pb")).status_code == 404
+    assert client.get("/api/profiles/owned-test", auth=("alice", "pa")).status_code == 200
+    client.delete("/api/profiles/owned-test", auth=("alice", "pa"))
+
+
+def test_share_link_and_bundle_extras(monkeypatch, tmp_path):
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(), headers=AUTH)
+    assert r.status_code == 200
+    bid = r.headers["X-Bundle-Id"]
+    meta = client.get(f"/api/bundles/{bid}/meta", headers=AUTH).json()
+    assert meta["id"] == bid
+    sh = client.post(f"/api/bundles/{bid}/share", headers=AUTH).json()
+    assert sh["url"].startswith(f"/share/{bid}")
+    # share URL works without auth
+    r2 = client.get(sh["url"])
+    assert r2.status_code == 200 and r2.content[:2] == b"PK"
+    assert client.get(f"/share/{bid}?exp=1&sig=bad").status_code == 403
+    # bad sig rejected
+    assert client.get(f"/api/bundles/{bid}/archive-url", headers=AUTH).status_code == 404
+
+
+def test_random_persona_template_and_usage():
+    client = TestClient(main.app)
+    p = client.post("/api/persona/random", headers=AUTH).json()
+    for k in ("name", "address", "employer", "employer_abn", "salary_per_period",
+              "bsb", "account_number", "credit_score"):
+        assert k in p
+    csv = client.get("/api/pipeline/batch/template.csv", headers=AUTH)
+    assert csv.status_code == 200 and csv.text.startswith("name,id_type,id_number")
+    u = client.get("/api/usage", headers=AUTH).json()
+    assert "bundles" in u and "r2_configured" in u
+
+
+def test_batch_items_are_slimmed(monkeypatch):
+    client = TestClient(main.app)
+    body = [_payload(), _payload()]
+    body[0]["name"] = "Slim One"
+    body[1]["name"] = "Slim Two"
+    r = client.post("/api/pipeline/batch", json=body, headers=AUTH)
+    assert r.status_code == 200
+    entries = client.get("/api/bundles?limit=50", headers=AUTH).json()["bundles"]
+    items = [e for e in entries if e.get("kind") == "batch-item"]
+    assert items, entries
+    path = os.path.join(main._BUNDLES_DIR, items[0]["file"])
+    with zipfile.ZipFile(path) as z:
+        assert not any(n.endswith(".apk") for n in z.namelist())
+
+
+def test_backup_list_download_restore(monkeypatch, tmp_path):
+    import io
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        info = tarfile.TarInfo("restored-marker.txt")
+        data = b"hello"
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+    blob = buf.getvalue()
+    monkeypatch.setattr(main.archive, "configured", lambda: True)
+    monkeypatch.setattr(main.archive, "list_objects",
+                        lambda prefix: [{"key": "doc_tools/backups/data-x.tar.gz",
+                                         "size": len(blob), "last_modified": "2026-12-20T00:00:00Z"}])
+    monkeypatch.setattr(main.archive, "get_object", lambda key: blob)
+    monkeypatch.setattr(main, "_BUNDLES_DIR", str(tmp_path / "bundles"))
+    client = TestClient(main.app)
+    lst = client.get("/api/backups", headers=AUTH).json()
+    assert lst["configured"] and lst["backups"][0]["key"].endswith(".tar.gz")
+    dl = client.get("/api/backups/download?key=doc_tools/backups/data-x.tar.gz", headers=AUTH)
+    assert dl.status_code == 200 and dl.content == blob
+    rs = client.post("/api/backups/restore", json={"key": "doc_tools/backups/data-x.tar.gz"},
+                     headers=AUTH).json()
+    assert rs["restored"] == 1 and (tmp_path / "restored-marker.txt").read_text() == "hello"
+
+
+def test_guide_pages_have_review_date_and_glossaries():
+    guides = _dist("guide-usage.html")
+    assert "Last reviewed " in guides
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for sub in ("cashouts", "loans"):
+        for name in os.listdir(os.path.join(root, "docs", sub)):
+            if name.endswith(".md") and name != "overview.md":
+                text = open(os.path.join(root, "docs", sub, name)).read()
+                assert "PCI-DSS" in text or "NCCP" in text, name
+    for name in os.listdir(os.path.join(root, "docs", "applications", "providers")):
+        if name.endswith(".md"):
+            text = open(os.path.join(root, "docs", "applications", "providers", name)).read()
+            assert "## Glossary" in text, name

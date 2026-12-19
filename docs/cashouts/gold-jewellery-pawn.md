@@ -92,6 +92,11 @@ Avoid buying retail jewellery to cash out (big loss) and avoid pawnbroker "loans
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Pawning | Leaving an item as security for a short-term loan; redeem by the due date. |
 | Scrap value | Metal weight × spot price minus refining fee — usually far below retail. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

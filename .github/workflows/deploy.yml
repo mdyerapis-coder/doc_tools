@@ -1,0 +1,28 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging:
+        description: "Deploy to staging (port 8089, separate data dir)"
+        type: boolean
+        default: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.LINODE_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H 45.79.118.24 >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          HOST: root@45.79.118.24
+          STAGING: ${{ inputs.staging && '1' || '0' }}
+        run: ./deploy-linode.sh

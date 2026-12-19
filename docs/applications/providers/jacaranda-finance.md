@@ -26,3 +26,13 @@ Set statements = 12 (the pipeline allows up to 24 monthly statements) so the bun
 
 - https://www.jacarandafinance.com.au/personal-loans/online-loans/
 - https://www.jacarandafinance.com.au/bank-statements
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

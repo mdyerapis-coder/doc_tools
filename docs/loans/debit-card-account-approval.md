@@ -79,6 +79,11 @@ Alex opens a transaction account + debit card with NAB (BSB 123-456, account 123
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
+| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
+| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
+| NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
+
 
 ## Related guides
 

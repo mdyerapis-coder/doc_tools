@@ -58,3 +58,30 @@ link to every provider Word document.
 | `scripts/build_guides.py` | Markdown → HTML pages, `/guides.html` index, publishes `.docx` to `dist/docs/` |
 | `scripts/layout_diff.py` | Numeric geometry/ink similarity between a reference PDF and a generated one |
 | `scripts/check_links.py` | Checks every internal link and anchor in `app/frontend/dist/*.html` |
+| `scripts/check_external_links.py` | Network check of external URLs cited in guides (run manually/weekly) |
+| `scripts/backup_data.py` | Daily R2 backup of `/data` + `/opt/doc_tools.env` with `.sha256` sidecar and retention |
+| `scripts/verify_backup.py` | Weekly download + checksum + tar verification of the newest backup |
+| `scripts/prune_r2.py` | Weekly R2 retention: bundles 30 days/200 objects, backups 30 pairs |
+| `scripts/rotate_profiles_key.py` | Re-encrypt profiles.json with a new key/passphrase |
+
+## Operations runbook
+
+- **Deploy**: `./deploy-linode.sh` (or GitHub **Deploy → workflow_dispatch**);
+  `STAGING=1 ./deploy-linode.sh` deploys port 8089 on a separate data dir.
+- **CI**: `.github/workflows/ci.yml` runs the test suite on push/PR;
+  `.github/workflows/deploy.yml` deploys on manual dispatch (secret `LINODE_SSH_KEY`).
+- **Backups**: R2 `doc_tools/backups/data-<stamp>.tar.gz` + `.sha256`, daily
+  03:15; verify weekly 04:00; prune weekly 04:30; restore via `/api/backups/restore`
+  or the pipeline UI. Logs: `/var/log/doc_tools_backup.log` (logrotate).
+- **Monitoring**: cron every 5 min hits `/api/health` and logs failures to
+  `/var/log/doc_tools_health.log`; optional `DOC_TOOLS_ALERT_WEBHOOK` for
+  backup/verify failures and `DOC_TOOLS_WEBHOOK_URL` for new bundles.
+- **Auth**: `DOC_TOOLS_USERS=user:pass:admin,...`, `DOC_TOOLS_API_TOKENS=token:role,...`
+  (Bearer), roles `admin`/`viewer`, 10-failure/5-min lockout. Profiles are
+  owner-scoped. `DOC_TOOLS_SHARE_SECRET` overrides the share-link HMAC secret.
+- **Secrets**: `/opt/doc_tools.env` (R2 keys, profiles key, webhooks, share
+  secret) is included in each backup tarball under `_meta/`.
+- **Docker**: runs as uid 10001 with a `HEALTHCHECK`; deploy chowns `/opt/doc_tools_data`.
+- **Layout baseline**: `app/backend/test_refs/layout_baseline.json` holds the
+  measured profiles of the big-4 genuine statements (the PDFs are no longer in
+  the public repo); the test compares generated statements against it.

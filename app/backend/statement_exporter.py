@@ -179,24 +179,28 @@ _BANK_PROFILES = {
         "summary_labels": ("Opening balance", "Total money in",
                            "Total money out", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": (0.115, 0.495, 0.125, 0.13, 0.135),
     },
     "suncorp": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total deposits",
                            "Total withdrawals", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": (0.11, 0.48, 0.13, 0.13, 0.15),
     },
     "bendigo": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": (0.12, 0.475, 0.13, 0.125, 0.15),
     },
     "macquarie": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
+        "col_fracs": (0.105, 0.50, 0.125, 0.13, 0.14),
     },
 }
 

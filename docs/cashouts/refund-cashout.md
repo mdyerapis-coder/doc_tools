@@ -91,6 +91,11 @@ Avoid relying on refund-to-card as a cashout — it reverses the card charge, no
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Refund to original form | Card refunds normally go back to the card; store credit can be sold. |
 | Return policy | The retailer's window and conditions for a refund or credit. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

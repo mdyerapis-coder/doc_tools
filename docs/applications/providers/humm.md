@@ -25,3 +25,13 @@ If using manual upload, the same 90-day debit-account statements as Zip apply: 3
 ## Sources
 
 - https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

@@ -26,3 +26,13 @@ Low fit for PDF documents — keep for identity-driven sign-up only.
 
 - https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account
 - https://www.afterpay.com/en-AU/help/218320383-Who-can-use-Afterpay
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

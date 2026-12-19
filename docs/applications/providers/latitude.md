@@ -28,3 +28,13 @@ For loans: payslips >= 2 periods plus 3 statements covers it. For cards: 2+ pays
 - https://www.latitudefinancial.com.au/loans/debt-consolidation-loans
 - https://latitudefs.zendesk.com/hc/en-au/articles/360013469397-Uploading-Documents-You-were-Asked-to-Provide
 - https://www.latitudefinancial.com.au/credit-cards/low-rate/how-to-apply
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

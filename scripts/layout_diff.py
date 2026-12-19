@@ -84,6 +84,27 @@ def _text_lines(pdf: str) -> list[tuple[float, float]]:
     return lines
 
 
+def _metrics(r_prof, g_img, g_pdf: str, ref_ink: float,
+             ref_bands: list, ref_lines: int, ref_pages: int) -> dict:
+    g_prof = _ink_profile(g_img)
+    n = min(len(r_prof), len(g_prof))
+    corr = _profile_corr(np.asarray(r_prof[:n], dtype=np.float32),
+                         g_prof[:n])
+    g_bands = _band_positions(g_prof)
+    return {
+        "ref_pages": ref_pages, "gen_pages": 1,
+        "ref_ink": round(ref_ink, 4),
+        "gen_ink": round(_ink_coverage(g_img), 4),
+        "profile_corr": round(corr, 3),
+        "ref_bands": len(ref_bands), "gen_bands": len(g_bands),
+        "band_match": round(
+            sum(1 for b in g_bands if any(abs(b - r) <= 12 for r in ref_bands))
+            / max(1, len(g_bands)), 3),
+        "ref_text_lines": ref_lines,
+        "gen_text_lines": len(_text_lines(g_pdf)),
+    }
+
+
 def compare(ref_pdf: str, gen_pdf: str, dpi: int = 100) -> dict:
     with tempfile.TemporaryDirectory() as td:
         r_imgs = _render(ref_pdf, dpi, td)
@@ -91,26 +112,20 @@ def compare(ref_pdf: str, gen_pdf: str, dpi: int = 100) -> dict:
     if not r_imgs or not g_imgs:
         raise SystemExit("could not render PDFs")
     r_prof = _ink_profile(r_imgs[0])
-    g_prof = _ink_profile(g_imgs[0])
-    # Normalise length so pages of different heights compare.
-    n = min(len(r_prof), len(g_prof))
-    r_prof, g_prof = r_prof[:n], g_prof[:n]
-    corr = _profile_corr(r_prof, g_prof)
-    r_bands = _band_positions(r_prof)
-    g_bands = _band_positions(g_prof)
-    r_lines = _text_lines(ref_pdf)
-    g_lines = _text_lines(gen_pdf)
-    return {
-        "ref_pages": len(r_imgs), "gen_pages": len(g_imgs),
-        "ref_ink": round(_ink_coverage(r_imgs[0]), 4),
-        "gen_ink": round(_ink_coverage(g_imgs[0]), 4),
-        "profile_corr": round(corr, 3),
-        "ref_bands": len(r_bands), "gen_bands": len(g_bands),
-        "band_match": round(
-            sum(1 for b in g_bands if any(abs(b - r) <= 12 for r in r_bands))
-            / max(1, len(g_bands)), 3),
-        "ref_text_lines": len(r_lines), "gen_text_lines": len(g_lines),
-    }
+    return _metrics(r_prof, g_imgs[0], gen_pdf, _ink_coverage(r_imgs[0]),
+                    _band_positions(r_prof), len(_text_lines(ref_pdf)),
+                    len(r_imgs))
+
+
+def compare_baseline(gen_pdf: str, ref_base: dict, dpi: int = 100) -> dict:
+    """Compare a generated PDF against a stored reference profile (JSON baseline)."""
+    with tempfile.TemporaryDirectory() as td:
+        g_imgs = _render(gen_pdf, dpi, td)
+    if not g_imgs:
+        raise SystemExit("could not render PDF")
+    return _metrics(ref_base["profile"], g_imgs[0], gen_pdf,
+                    ref_base["ref_ink"], ref_base["bands"],
+                    ref_base.get("text_lines", 0), 1)
 
 
 def main():

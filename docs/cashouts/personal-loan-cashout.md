@@ -96,6 +96,11 @@ Avoid payday loans for large amounts (fees are high relative to principal) and b
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Early payout | Repaying the loan early; check whether a break fee applies. |
 | Balance transfer | Moving a card balance to a new card, often at 0% for a promo period. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

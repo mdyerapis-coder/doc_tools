@@ -75,6 +75,7 @@ class PersonaSpec:
     employee_contribution: float = 0.0   # M-12: salary sacrifice per period
     # Banking
     bank_key:        str = "generic"
+    layout_bank:     str = ""            # optional statement style override
     bsb:             str = ""
     account_number:  str = ""
     opening_balance: float = 1_500.0
@@ -231,7 +232,7 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
             company_name=spec.employer,
             company_abn=spec.employer_abn,
             company_addr=(spec.employer_address
-                          or _employer_address(spec.employer_abn)),
+                          or _employer_address(spec.employer_abn, spec.employer)),
             employee_name=spec.name,
             employee_id=f"{spec.name.split()[0][:3].upper()}{1000 + i}",
             position=spec.position,
@@ -544,11 +545,31 @@ _KNOWN_EMPLOYER_ADDRESSES: dict[str, str] = {
 _EMPLOYER_ADDR_CACHE: dict[str, str] = {}
 
 
-def _employer_address(abn: str) -> str:
+def _geocode_employer(employer: str) -> str:
+    """Optional OpenStreetMap Nominatim lookup (DOC_TOOLS_GEOCODE=1)."""
+    if os.environ.get("DOC_TOOLS_GEOCODE") != "1" or not employer:
+        return ""
+    try:
+        import urllib.parse
+        import urllib.request
+        q = urllib.parse.urlencode({"q": f"{employer}, Australia",
+                                    "format": "json", "limit": 1})
+        req = urllib.request.Request(
+            f"https://nominatim.openstreetmap.org/search?{q}",
+            headers={"User-Agent": "doc_tools/1.0 (statement generator)"})
+        data = json.loads(urllib.request.urlopen(req, timeout=4).read())
+        if data and data[0].get("display_name"):
+            parts = [p.strip() for p in data[0]["display_name"].split(",")]
+            return ", ".join(parts[:3])
+    except Exception:
+        pass
+    return ""
+
+
+def _employer_address(abn: str, employer: str = "") -> str:
     """Employer business address: a known ABN uses its verified street address;
-    otherwise ABN Lookup supplies the state + postcode locality only (the
-    public page carries no street address). Cached per ABN; returns "" on any
-    failure so the payslip header simply omits the line."""
+    optional Nominatim geocode when enabled; otherwise ABN Lookup supplies the
+    state + postcode locality only. Cached per ABN; returns "" on failure."""
     digits = re.sub(r"\D", "", abn or "")
     if len(digits) != 11:
         return ""
@@ -558,6 +579,10 @@ def _employer_address(abn: str) -> str:
     if known:
         _EMPLOYER_ADDR_CACHE[digits] = known
         return known
+    geo = _geocode_employer(employer)
+    if geo:
+        _EMPLOYER_ADDR_CACHE[digits] = geo
+        return geo
     addr = ""
     try:
         import urllib.request
@@ -662,7 +687,7 @@ def _render_statements(spec: PersonaSpec, end: str, wm: bool) -> list[bytes]:
                         - sum(float(t["amount"]) for t in txns
                               if t.get("type") != "income"), 2)
         kwargs = dict(
-            transactions=txns, bank_key=spec.bank_key,
+            transactions=txns, bank_key=spec.layout_bank or spec.bank_key,
             account_name=spec.name, bsb=spec.bsb,
             account_number=spec.account_number, opening_balance=balance,
             period_start=m_start.strftime("%Y-%m-%d"),

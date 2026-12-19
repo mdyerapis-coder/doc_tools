@@ -94,6 +94,11 @@ Avoid wallets that charge a cash-advance-like fee for credit card top-ups, or th
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Digital wallet | Wise, Revolut, Up, Beem etc. — top up with a card, then withdraw/transfer to your bank. |
 | Top-up limit | Maximum amount a wallet accepts from a card per day/month. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

@@ -25,3 +25,13 @@ Keep 2+ payslips and 3 statements ready; upload if requested. Apply within 30 da
 ## Sources
 
 - https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |

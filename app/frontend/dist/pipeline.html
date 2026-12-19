@@ -11,7 +11,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://doctools.llmclouds.au/pipeline.html" />
 <link rel="icon" href="/icons/icon-192.png" />
-<style>
+  <style>
+  @media (prefers-color-scheme: dark) {
+    body { background:#0f172a !important; color:#e2e8f0 !important; }
+    .card, .banner { background:#1e293b !important; border-color:#334155 !important; color:#e2e8f0 !important; }
+    input, select, textarea, button, pre { background:#0f172a !important; color:#e2e8f0 !important; border-color:#475569 !important; }
+    .hint { color:#94a3b8 !important; }
+  }
   :root {
     --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
     --line: #e2e8f0; --accent: #0f766e; --accent-ink: #ffffff;
@@ -81,7 +87,9 @@
   <div id="banner" class="banner"></div>
   <form id="persona-form" novalidate>
     <div class="card">
-      <h2>Identity — anchored to a valid source ID</h2>
+      <h2>Identity — anchored to a valid source ID
+        <button type="button" class="ghost" id="randomise-btn" style="float:right">Randomise persona</button>
+      </h2>
       <div class="grid">
         <div class="full">
           <label for="name">Full name</label>
@@ -202,6 +210,20 @@
           </select>
         </div>
         <div>
+          <label for="layout_bank">Statement style override <span class="hint">(optional)</span></label>
+          <select id="layout_bank" name="layout_bank">
+            <option value="">Same as bank</option>
+            <option value="anz">ANZ</option>
+            <option value="cba">Commonwealth Bank</option>
+            <option value="westpac">Westpac</option>
+            <option value="nab">NAB</option>
+            <option value="suncorp">Suncorp</option>
+            <option value="bendigo">Bendigo Bank</option>
+            <option value="ing">ING</option>
+            <option value="macquarie">Macquarie</option>
+          </select>
+        </div>
+        <div>
           <label for="bsb">BSB <span class="hint">(3 digits)</span></label>
           <input id="bsb" name="bsb" value="062-000" pattern="\d{3}[-\s]?\d{3}" />
           <div class="field-err" data-for="bsb"></div>
@@ -287,8 +309,13 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
         <input id="bundle-filter" placeholder="Filter history…" style="max-width:240px" />
         <button type="button" class="ghost" id="bundle-refresh">Refresh</button>
+        <button type="button" class="ghost" id="bundle-prev">Prev</button>
+        <button type="button" class="ghost" id="bundle-next">Next</button>
+        <button type="button" class="ghost" id="bundle-clear" title="Delete local history older than 7 days">Clear old</button>
         <span id="bundle-total" class="hint"></span>
+        <span id="usage-stat" class="hint"></span>
       </div>
+      <pre id="share-out" class="hint" hidden></pre>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
         <select id="compare-a" style="max-width:220px"></select>
         <select id="compare-b" style="max-width:220px"></select>
@@ -320,6 +347,12 @@
         <button type="button" class="ghost" id="layout-btn">Compare layouts</button>
       </div>
       <pre id="layout-out" class="hint" hidden></pre>
+      <h2>R2 backups</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+        <button type="button" class="ghost" id="backups-refresh">List backups</button>
+        <span id="backups-status" class="hint"></span>
+      </div>
+      <div id="backups-list" class="hint"></div>
     </div>
 
     <div class="card actions">
@@ -342,6 +375,7 @@
         <p class="hint">First row = field names (e.g. name,id_type,id_number,dob,address,employer,employer_abn,salary_per_period,pay_frequency,pay_periods,statements,bank_key,bsb,account_number,credit_score). One persona per row, max 20.</p>
         <textarea id="batch-csv" rows="4" style="width:100%" placeholder="name,id_type,id_number,dob,address,employer,employer_abn,salary_per_period,pay_frequency,pay_periods,statements,bank_key,bsb,account_number,credit_score"></textarea>
         <button type="button" class="ghost" id="batch-btn">Generate batch zip</button>
+        <a class="ghost" href="/api/pipeline/batch/template.csv" style="margin-left:8px">CSV template</a>
         <span id="batch-status" class="hint"></span>
       </details>
       <details style="width:100%" id="json-wrap" hidden>
@@ -350,6 +384,13 @@
       </details>
     </div>
   </form>
+  <dialog id="preview-dialog" style="width:90vw;height:85vh">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+      <strong id="preview-title">Preview</strong>
+      <button type="button" class="ghost" id="preview-close">Close</button>
+    </div>
+    <iframe id="preview-frame" style="width:100%;height:calc(100% - 34px);border:0"></iframe>
+  </dialog>
 </main>
 
 <script>
@@ -426,7 +467,8 @@
              amount: parseFloat(val("allowance_amount")) }] : [],
       statements: parseInt(val("statements"), 10) || 3,
       employee_contribution: parseFloat(val("employee_contribution")) || 0,
-      bank_key: val("bank_key"), bsb: val("bsb"), account_number: val("account_number"),
+      bank_key: val("bank_key"), layout_bank: val("layout_bank"),
+      bsb: val("bsb"), account_number: val("account_number"),
       opening_balance: parseFloat(val("opening_balance")) || 0,
       fund_key: val("fund_key"), member_number: val("member_number"),
       super_opening: parseFloat(val("super_opening")) || 0,
@@ -591,17 +633,29 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
+  var bundleOffset = 0;
+  var BUNDLE_PAGE = 10;
   function refreshBundles() {
     var box = document.getElementById("bundle-list");
     var q = (document.getElementById("bundle-filter") || { value: "" }).value.trim();
-    var url = location.origin + "/api/bundles?limit=20" + (q ? "&q=" + encodeURIComponent(q) : "");
+    var url = location.origin + "/api/bundles?limit=" + BUNDLE_PAGE + "&offset=" + bundleOffset
+      + (q ? "&q=" + encodeURIComponent(q) : "");
     fetch(url).then(function (r) { return r.json(); })
       .then(function (j) {
         var list = j.bundles || [];
         var totalEl = document.getElementById("bundle-total");
         if (totalEl) {
           totalEl.textContent = (j.total || list.length) + " entries · "
-            + Math.round((j.bytes_total || 0) / 1024) + " KB total";
+            + Math.round((j.bytes_total || 0) / 1024) + " KB total"
+            + " · page " + (Math.floor(bundleOffset / BUNDLE_PAGE) + 1);
+        }
+        var usageEl = document.getElementById("usage-stat");
+        if (usageEl && !usageEl.textContent) {
+          fetch(location.origin + "/api/usage").then(function (r) { return r.json(); })
+            .then(function (u) {
+              usageEl.textContent = " · " + (u.bundles || 0) + " saved · "
+                + (u.profiles || 0) + " profiles · R2 " + (u.r2_configured ? "on" : "off");
+            }).catch(function () {});
         }
         ["compare-a", "compare-b"].forEach(function (id) {
           var sel = document.getElementById(id);
@@ -639,6 +693,47 @@
                   { method: "DELETE" }).then(refreshBundles);
           });
           row.appendChild(label); row.appendChild(dl); row.appendChild(load); row.appendChild(del);
+          if (b.archive_key) {
+            var ar = document.createElement("a");
+            ar.href = location.origin + "/api/bundles/" + encodeURIComponent(b.id) + "/archive";
+            ar.textContent = "R2 copy"; ar.className = "ghost";
+            row.appendChild(ar);
+          }
+          if (/\.pdf$/.test(b.file || "")) {
+            var pv = document.createElement("button");
+            pv.type = "button"; pv.textContent = "Preview"; pv.className = "ghost";
+            pv.addEventListener("click", function () {
+              document.getElementById("preview-title").textContent = b.name || b.id;
+              document.getElementById("preview-frame").src = location.origin
+                + "/api/bundles/" + encodeURIComponent(b.id) + "?inline=1";
+              document.getElementById("preview-dialog").showModal();
+            });
+            row.appendChild(pv);
+          }
+          var meta = document.createElement("button");
+          meta.type = "button"; meta.textContent = "Manifest"; meta.className = "ghost";
+          meta.addEventListener("click", function () {
+            var out = document.getElementById("share-out");
+            out.hidden = false; out.textContent = "Loading…";
+            fetch(location.origin + "/api/bundles/" + encodeURIComponent(b.id) + "/meta")
+              .then(function (r) { return r.json(); })
+              .then(function (m) { out.textContent = JSON.stringify(m, null, 2); })
+              .catch(function (e) { out.textContent = e.message; });
+          });
+          row.appendChild(meta);
+          var sh = document.createElement("button");
+          sh.type = "button"; sh.textContent = "Share link"; sh.className = "ghost";
+          sh.addEventListener("click", function () {
+            var out = document.getElementById("share-out");
+            fetch(location.origin + "/api/bundles/" + encodeURIComponent(b.id) + "/share",
+                  { method: "POST" }).then(function (r) { return r.json(); })
+              .then(function (j) {
+                out.hidden = false;
+                out.textContent = location.origin + j.url + "  (expires "
+                  + new Date(j.expires * 1000).toISOString().slice(0, 10) + ")";
+              }).catch(function (e) { out.hidden = false; out.textContent = e.message; });
+          });
+          row.appendChild(sh);
           box.appendChild(row);
         });
       }).catch(function () { box.textContent = "Could not load history."; });
@@ -648,6 +743,64 @@
   if (filterEl) { filterEl.addEventListener("input", refreshBundles); }
   var refreshEl = document.getElementById("bundle-refresh");
   if (refreshEl) { refreshEl.addEventListener("click", refreshBundles); }
+  var prevEl = document.getElementById("bundle-prev");
+  if (prevEl) { prevEl.addEventListener("click", function () {
+    bundleOffset = Math.max(0, bundleOffset - BUNDLE_PAGE); refreshBundles(); }); }
+  var nextEl = document.getElementById("bundle-next");
+  if (nextEl) { nextEl.addEventListener("click", function () {
+    bundleOffset += BUNDLE_PAGE; refreshBundles(); }); }
+  var clearEl = document.getElementById("bundle-clear");
+  if (clearEl) { clearEl.addEventListener("click", function () {
+    fetch(location.origin + "/api/bundles?older_than_days=7", { method: "DELETE" })
+      .then(function () { bundleOffset = 0; refreshBundles(); }); }); }
+  var randBtn = document.getElementById("randomise-btn");
+  if (randBtn) { randBtn.addEventListener("click", function () {
+    fetch(location.origin + "/api/persona/random", { method: "POST" })
+      .then(function (r) { return r.json(); })
+      .then(function (p) { fillForm(p); statusEl.className = "ok"; statusEl.textContent = "Randomised persona"; })
+      .catch(function (e) { statusEl.textContent = e.message; });
+  }); }
+  var closePreview = document.getElementById("preview-close");
+  if (closePreview) { closePreview.addEventListener("click", function () {
+    document.getElementById("preview-frame").src = "about:blank";
+    document.getElementById("preview-dialog").close();
+  }); }
+  function refreshBackups() {
+    var box = document.getElementById("backups-list");
+    var st = document.getElementById("backups-status");
+    st.textContent = "Loading…";
+    fetch(location.origin + "/api/backups").then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.configured) { st.textContent = "R2 not configured"; box.textContent = ""; return; }
+        var list = j.backups || [];
+        st.textContent = list.length + " backup(s)";
+        box.innerHTML = "";
+        list.slice(0, 15).forEach(function (b) {
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0";
+          var s = document.createElement("span");
+          s.textContent = b.key + " · " + Math.round((b.size || 0) / 1024) + " KB · " + b.last_modified;
+          var dl = document.createElement("a");
+          dl.href = location.origin + "/api/backups/download?key=" + encodeURIComponent(b.key);
+          dl.textContent = "Download"; dl.className = "ghost";
+          var rs = document.createElement("button");
+          rs.type = "button"; rs.textContent = "Restore"; rs.className = "ghost";
+          rs.addEventListener("click", function () {
+            if (!confirm("Restore " + b.key + " over /data?")) { return; }
+            fetch(location.origin + "/api/backups/restore", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ key: b.key })
+            }).then(function (r) { return r.json(); })
+              .then(function (x) { st.textContent = "Restored " + (x.restored || 0) + " file(s)"; })
+              .catch(function (e) { st.textContent = e.message; });
+          });
+          row.appendChild(s); row.appendChild(dl); row.appendChild(rs);
+          box.appendChild(row);
+        });
+      }).catch(function () { st.textContent = "Could not list backups"; });
+  }
+  var backupsBtn = document.getElementById("backups-refresh");
+  if (backupsBtn) { backupsBtn.addEventListener("click", refreshBackups); }
   var compareBtn = document.getElementById("compare-btn");
   if (compareBtn) {
     compareBtn.addEventListener("click", function () {

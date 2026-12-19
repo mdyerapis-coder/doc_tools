@@ -10,8 +10,12 @@ set -euo pipefail
 
 HOST="${HOST:-root@45.79.118.24}"
 SRC="$(cd "$(dirname "$0")" && pwd)"
-CONTAINER="doc-tools"
-PORT=8088
+CONTAINER="${CONTAINER:-doc-tools}"
+PORT="${PORT:-8088}"
+DATA_DIR="${DATA_DIR:-/opt/doc_tools_data}"
+if [ "${STAGING:-0}" = "1" ]; then
+  CONTAINER="doc-tools-staging"; PORT="${STAGING_PORT:-8089}"; DATA_DIR="/opt/doc_tools_data_staging"
+fi
 DOC_TOOLS_USER="${DOC_TOOLS_USER:-doctools}"
 DOC_TOOLS_PASSWORD="${DOC_TOOLS_PASSWORD:-doctools123.}"
 
@@ -39,17 +43,38 @@ sed -i -E "s/const CACHE  = 'doc-tools-[^']*'/const CACHE  = 'doc-tools-\$STAMP'
 echo "service worker cache -> doc-tools-\$STAMP"
 docker build --no-cache -t doc-tools:latest .
 docker rm -f $CONTAINER 2>/dev/null || true
-mkdir -p /opt/doc_tools_data
-[ -f /opt/doc_tools/profiles.json ] && [ ! -f /opt/doc_tools_data/profiles.json ] && cp /opt/doc_tools/profiles.json /opt/doc_tools_data/profiles.json || true
-if ! crontab -l 2>/dev/null | grep -q 'doc_tools_backup'; then
-  (crontab -l 2>/dev/null || true; echo "15 3 * * * set -a; . /opt/doc_tools.env; set +a; python3 /opt/doc_tools/scripts/backup_data.py >> /var/log/doc_tools_backup.log 2>&1") | crontab -
-  echo "installed daily /data backup cron"
+mkdir -p $DATA_DIR
+[ -f /opt/doc_tools/profiles.json ] && [ ! -f $DATA_DIR/profiles.json ] && cp /opt/doc_tools/profiles.json $DATA_DIR/profiles.json || true
+chown -R 10001:10001 $DATA_DIR
+if [ "$CONTAINER" = "doc-tools" ]; then
+  if ! crontab -l 2>/dev/null | grep -q 'doc_tools_backup'; then
+    (crontab -l 2>/dev/null || true; echo "15 3 * * * set -a; . /opt/doc_tools.env; set +a; python3 /opt/doc_tools/scripts/backup_data.py >> /var/log/doc_tools_backup.log 2>&1") | crontab -
+  fi
+  if ! crontab -l 2>/dev/null | grep -q 'doc_tools_verify'; then
+    (crontab -l 2>/dev/null || true; echo "0 4 * * 0 set -a; . /opt/doc_tools.env; set +a; python3 /opt/doc_tools/scripts/verify_backup.py >> /var/log/doc_tools_backup.log 2>&1") | crontab -
+  fi
+  if ! crontab -l 2>/dev/null | grep -q 'doc_tools_prune'; then
+    (crontab -l 2>/dev/null || true; echo "30 4 * * 0 set -a; . /opt/doc_tools.env; set +a; python3 /opt/doc_tools/scripts/prune_r2.py >> /var/log/doc_tools_backup.log 2>&1") | crontab -
+  fi
+  if ! crontab -l 2>/dev/null | grep -q 'doc_tools_monitor'; then
+    (crontab -l 2>/dev/null || true; echo "*/5 * * * * curl -fsS -u $DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD http://127.0.0.1:$PORT/api/health >/dev/null || echo \"\$(date -u) health check failed\" >> /var/log/doc_tools_health.log") | crontab -
+  fi
+  cat > /etc/logrotate.d/doc_tools <<'LR'
+/var/log/doc_tools_backup.log /var/log/doc_tools_health.log {
+  weekly
+  rotate 8
+  compress
+  missingok
+  notifempty
+}
+LR
+  echo "installed backup/verify/prune/monitor crons + logrotate"
 fi
 ENVARG=""
 [ -f /opt/doc_tools.env ] && ENVARG="--env-file /opt/doc_tools.env"
 docker run -d --name $CONTAINER --restart unless-stopped \
   -p 0.0.0.0:$PORT:8000 \
-  -v /opt/doc_tools_data:/data \
+  -v $DATA_DIR:/data \
   -e DOC_TOOLS_DATA_DIR=/data \
   -e DOC_TOOLS_BUNDLES=/data/bundles \
   -e DOC_TOOLS_PROFILES=/data/profiles.json \

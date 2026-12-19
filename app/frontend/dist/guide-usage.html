@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev c191fcde2b · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev aedab8a9f8 · Last reviewed 2026-12-20 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -231,7 +231,21 @@ restarts the <code>doc-tools</code> Docker container on port 8088, then runs smo
 stamped on the server copy on each deploy (the local tree stays clean), <code>/data</code>
 is a persistent volume for profiles, the rate-limit file and bundle history,
 <code>/opt/doc_tools.env</code> is passed to the container when present, and a
-<code>deploy-&lt;stamp&gt;</code> git tag is created. Override host with <code>HOST=...</code>.</p>
+<code>deploy-&lt;stamp&gt;</code> git tag is created. Override host with <code>HOST=...</code>. The
+container runs as non-root uid 10001 with a Docker <code>HEALTHCHECK</code>; the deploy
+chowns <code>/opt/doc_tools_data</code>, installs the daily backup, weekly backup
+verification, weekly R2 prune and 5-minute health-check crons plus logrotate,
+and accepts <code>STAGING=1</code> to deploy a second container (<code>doc-tools-staging</code>, port
+8089, <code>/opt/doc_tools_data_staging</code>). GitHub Actions can run the same deploy
+via <strong>Deploy → workflow_dispatch</strong> (secret <code>LINODE_SSH_KEY</code>).</p>
+<p><strong>Runbook</strong> — backups go to R2 <code>doc_tools/backups/</code> with a <code>.sha256</code> sidecar and
+include <code>/opt/doc_tools.env</code>; verify with <code>scripts/verify_backup.py</code>, prune with
+<code>scripts/prune_r2.py</code>, list/download/restore from the UI or <code>/api/backups*</code>.
+Alerts post to <code>DOC_TOOLS_ALERT_WEBHOOK</code> (backup/verify failures) and
+<code>DOC_TOOLS_WEBHOOK_URL</code> (new bundles). Auth supports <code>DOC_TOOLS_USERS</code>
+(<code>user:pass:role,...</code>), <code>DOC_TOOLS_API_TOKENS</code> (<code>token:role,...</code>, Bearer),
+viewer read-only role, and 10-failure/5-minute per-IP lockout. Profiles are
+owner-scoped per user.</p>
 <p>Guides are generated from source. Edit <code>docs/*.md</code> (the per-provider overview is
 <code>docs/applications/per-provider.md</code>; each provider has its own
 <code>docs/applications/providers/&lt;slug&gt;.md</code>), then run both builders:</p>
@@ -245,8 +259,12 @@ document. <code>/guides.html</code> is the generated index of every guide and ev
 provider document. <code>scripts/layout_diff.py REF.pdf GEN.pdf</code> reports measured
 geometry/ink similarity against a genuine reference statement.</p>
 <h2 id="6-api-endpoints">6. API endpoints</h2>
-<p>All routes require HTTP Basic auth (<code>DOC_TOOLS_USER</code> / <code>DOC_TOOLS_PASSWORD</code>) and
-are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</code>).</p>
+<p>All routes require auth: HTTP Basic (users from <code>DOC_TOOLS_USERS</code> or the legacy
+<code>DOC_TOOLS_USER</code>/<code>DOC_TOOLS_PASSWORD</code>) or Bearer API token
+(<code>DOC_TOOLS_API_TOKENS</code>). Roles: <code>admin</code> (all) and <code>viewer</code> (GET only). Failed
+logins lock an IP for 5 minutes after 10 attempts. Rate-limited per IP
+(30 req/min, burst 10; HTTP 429 with <code>Retry-After</code>). <code>/share/{id}?exp=&amp;sig=</code>
+is exempt (expiring share links).</p>
 <table>
 <thead>
 <tr>
@@ -354,6 +372,42 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with <code>Retry-After</
 <tr>
 <td><code>GET /api/health</code></td>
 <td>Liveness plus <code>has_api_key</code>, <code>ocr</code> (tesseract + eng tessdata), <code>r2_archival</code></td>
+</tr>
+<tr>
+<td><code>GET /api/version</code>, <code>GET /api/auth/whoami</code></td>
+<td>App version; authenticated user and role</td>
+</tr>
+<tr>
+<td><code>GET /api/bundles/{id}/meta</code></td>
+<td>Full history entry incl. manifest</td>
+</tr>
+<tr>
+<td><code>GET /api/bundles/{id}/archive</code>, <code>.../archive-url</code></td>
+<td>Proxy-download or presigned 15-min R2 URL for the archived copy</td>
+</tr>
+<tr>
+<td><code>POST /api/bundles/{id}/share?days=7</code></td>
+<td>Create expiring unauthenticated <code>/share/{id}?exp=&amp;sig=</code> link</td>
+</tr>
+<tr>
+<td><code>DELETE /api/bundles?older_than_days=7</code></td>
+<td>Prune local history entries older than N days</td>
+</tr>
+<tr>
+<td><code>GET /api/backups</code>, <code>GET /api/backups/download?key=</code>, <code>POST /api/backups/restore</code></td>
+<td>List R2 backups, download, extract over <code>/data</code></td>
+</tr>
+<tr>
+<td><code>POST /api/persona/random</code></td>
+<td>Return a random realistic AU persona payload for the form</td>
+</tr>
+<tr>
+<td><code>GET /api/pipeline/batch/template.csv</code></td>
+<td>Download a CSV template for batch generation</td>
+</tr>
+<tr>
+<td><code>GET /api/usage</code></td>
+<td>Counts: bundles, bytes, kinds, profiles, R2 configured, rate buckets</td>
 </tr>
 </tbody>
 </table>

@@ -98,6 +98,11 @@ Avoid BNPL cashout on gift cards where the merchant excludes them (Afterpay's "n
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Instalment plan | A BNPL purchase split into scheduled repayments (e.g. 4 fortnightly). |
 | Merchant agreement | BNPL provider's terms with a store — some exclude gift cards or cash equivalents. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

@@ -86,6 +86,11 @@ Avoid if your PayPal account is brand new (holds), if the card issuer codes PayP
 | Haircut | The percentage discount taken when converting a card/credit balance to cash. |
 | Goods & Services | PayPal payment type with buyer protection; fees ~2.6% + fixed. |
 | Friends & Family | PayPal payment without buyer protection; lower or no fee. |
+| Chargeback window | Time allowed to dispute a card transaction (typically 90–120 days from statement). |
+| MCC | Merchant category code — the classification card networks use to identify a merchant type. |
+| 3-D Secure (3DS) | Extra cardholder authentication step some online merchants require (OTP/biometric). |
+| PCI-DSS | Card-data security standard merchants/acquirers must meet when handling card details. |
+
 
 ## Related guides
 

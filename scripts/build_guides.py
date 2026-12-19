@@ -379,6 +379,22 @@ def _source_rev(md_path: str) -> str:
         return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
+REVIEW_DATE = "2026-12-20"   # bump when guides are reviewed
+
+
+def _reviewed(md_path: str) -> str:
+    """Guide review date: optional `<!-- reviewed: YYYY-MM-DD -->` else constant."""
+    import re as _re
+    try:
+        head = open(md_path, encoding="utf-8").read(2048)
+        m = _re.search(r"<!--\s*reviewed:\s*(\d{4}-\d{2}-\d{2})\s*-->", head)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    return REVIEW_DATE
+
+
 def _docx_name(md_name: str) -> str:
     base = os.path.basename(md_name).rsplit(".", 1)[0] + ".docx"
     for sub in ("cashouts/", "loans/"):
@@ -675,6 +691,7 @@ def build():
             body, toc = _md_to_html(f.read())
         stamp = (f"Built from <code>docs/{md_name}</code> · "
                  f"source rev {_source_rev(md_path)} · "
+                 f"Last reviewed {_reviewed(md_path)} · "
                  f'<a href="/docs/{docx}">Download Word document (.docx)</a>')
         desc = _GUIDE_DESCRIPTIONS.get(html_name, (title, ""))[1]
         body = body + _calc_for(html_name)

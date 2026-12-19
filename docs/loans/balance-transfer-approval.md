@@ -90,6 +90,11 @@ Alex carries a $3,200 balance at 20% on another card, score 720. Applies for a $
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 | Balance transfer fee | Usually 1–3% of the transferred balance, charged once. |
 | Promotional period | The 0%-interest window on the transferred balance. |
+| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
+| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
+| NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
+
 
 ## Related guides
 

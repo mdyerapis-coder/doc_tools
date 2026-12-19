@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import hmac
 import json
 import os
@@ -16,9 +17,9 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 import io
 import pandas as pd
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, FileResponse, StreamingResponse
+from fastapi.responses import Response, FileResponse, StreamingResponse, JSONResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -33,7 +34,7 @@ from pipeline import PersonaSpec, run_pipeline, _vicroads_apk_path
 import pipeline as pipeline_module
 import archive
 
-app = FastAPI(title="Payslip Generator API")
+app = FastAPI(title="Payslip Generator API", version="1.1.0")
 
 import re
 
@@ -44,9 +45,44 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Basic auth gate (env-driven; constant-time compare) ---
+# --- Auth (env-driven): Basic users, Bearer API tokens, roles, lockout ---
 _DOC_TOOLS_USER = os.environ.get("DOC_TOOLS_USER", "admin")
 _DOC_TOOLS_PASSWORD = os.environ.get("DOC_TOOLS_PASSWORD", "change-me")
+_AUTH_FAILS: dict[str, list[float]] = {}
+_AUTH_MAX_FAILS = 10
+_AUTH_LOCK_SECONDS = 300
+
+
+def _auth_users() -> dict[str, tuple[str, str]]:
+    """Map username -> (password, role). DOC_TOOLS_USERS='u:p:admin,v:p:viewer'."""
+    raw = os.environ.get("DOC_TOOLS_USERS", "").strip()
+    users: dict[str, tuple[str, str]] = {}
+    if raw:
+        for part in raw.split(","):
+            bits = part.split(":")
+            if len(bits) >= 2 and bits[0]:
+                users[bits[0].strip()] = (bits[1], (bits[2] if len(bits) > 2 else "admin").strip())
+    if not users:
+        users[_DOC_TOOLS_USER] = (_DOC_TOOLS_PASSWORD, "admin")
+    return users
+
+
+def _auth_tokens() -> dict[str, str]:
+    """Map API token -> role. DOC_TOOLS_API_TOKENS='tok:admin,tok2:viewer'."""
+    raw = os.environ.get("DOC_TOOLS_API_TOKENS", "").strip()
+    out: dict[str, str] = {}
+    if raw:
+        for part in raw.split(","):
+            bits = part.split(":")
+            if bits and bits[0].strip():
+                out[bits[0].strip()] = (bits[1] if len(bits) > 1 else "viewer").strip()
+    return out
+
+
+def _client_ip(request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd
+            else (request.client.host if request.client else "unknown"))
 
 
 # --- Per-IP rate limiting (token bucket; persisted so a deploy doesn't reset) ---
@@ -129,24 +165,69 @@ async def rate_limit_gate(request, call_next):
 
 @app.middleware("http")
 async def basic_auth_gate(request, call_next):
+    import time
+    path = request.url.path
+    if path.startswith("/share/"):
+        return await call_next(request)
+    ip = _client_ip(request)
+    now = time.monotonic()
+    fails = [t for t in _AUTH_FAILS.get(ip, []) if now - t < _AUTH_LOCK_SECONDS]
+    if len(fails) >= _AUTH_MAX_FAILS:
+        wait = max(1, int(_AUTH_LOCK_SECONDS - (now - fails[0])) + 1)
+        return Response(status_code=429, content="Too many failed logins",
+                        media_type="text/plain", headers={"Retry-After": str(wait)})
     auth = request.headers.get("authorization", "")
+    user = role = None
     if auth.startswith("Basic "):
         try:
-            user, _, password = base64.b64decode(auth[6:]).decode("utf-8").partition(":")
+            u, _, password = base64.b64decode(auth[6:]).decode("utf-8").partition(":")
         except Exception:
-            user = password = ""
-        if hmac.compare_digest(user, _DOC_TOOLS_USER) and hmac.compare_digest(
-            password, _DOC_TOOLS_PASSWORD
-        ):
-            return await call_next(request)
-    return Response(
-        status_code=401,
-        content="Authentication required",
-        media_type="text/plain",
-        headers={"WWW-Authenticate": 'Basic realm="doc_tools"'},
-    )
+            u = password = ""
+        rec = _auth_users().get(u)
+        if rec and hmac.compare_digest(password, rec[0]):
+            user, role = u, rec[1]
+    elif auth.startswith("Bearer "):
+        token = auth[7:].strip()
+        tokens = _auth_tokens()
+        if token in tokens:
+            user, role = "token", tokens[token]
+    if user is None:
+        fails.append(now)
+        _AUTH_FAILS[ip] = fails
+        return Response(
+            status_code=401,
+            content="Authentication required",
+            media_type="text/plain",
+            headers={"WWW-Authenticate": 'Basic realm="doc_tools"'},
+        )
+    _AUTH_FAILS.pop(ip, None)
+    if role == "viewer" and request.method not in ("GET", "HEAD", "OPTIONS"):
+        return JSONResponse({"detail": "Viewer role cannot modify"}, status_code=403)
+    request.state.user = user
+    request.state.role = role
+    return await call_next(request)
+
+
+def _req_user(request: Request) -> tuple[str, str]:
+    return getattr(request.state, "user", "admin"), getattr(request.state, "role", "admin")
 
 app.include_router(spend_router)
+
+
+@app.get("/api/version")
+def api_version():
+    return {"version": app.version, "name": "doc_tools"}
+
+
+@app.get("/api/auth/whoami")
+def auth_whoami(request: Request):
+    user, role = _req_user(request)
+    return {"user": user, "role": role}
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception(request: Request, exc: Exception):
+    return JSONResponse({"detail": f"Internal error: {type(exc).__name__}"}, status_code=500)
 
 _SCRIPT_DIR    = os.path.dirname(os.path.abspath(__file__))
 _DATA_DIR      = os.environ.get("BOOTH_DATA_DIR")  # set by production launcher
@@ -651,6 +732,7 @@ class PipelineRequest(BaseModel):
     statements:        int = Field(default=3, ge=1, le=24)
     employee_contribution: float = Field(default=0.0, ge=0, le=100_000)
     bank_key:          str = "generic"
+    layout_bank:       str = Field(default="", max_length=40)
     bsb:               str = Field(default="", max_length=10)
     account_number:    str = Field(default="", max_length=32)
     opening_balance:   float = Field(default=1_500.0, le=100_000_000,
@@ -689,7 +771,8 @@ def _spec_from_req(req: PipelineRequest) -> PersonaSpec:
         overtime_hours=req.overtime_hours, overtime_rate=req.overtime_rate,
         allowances=req.allowances, statements=req.statements,
         employee_contribution=req.employee_contribution,
-        bank_key=req.bank_key, bsb=req.bsb, account_number=req.account_number,
+        bank_key=req.bank_key, layout_bank=req.layout_bank,
+        bsb=req.bsb, account_number=req.account_number,
         opening_balance=req.opening_balance,
         fund_key=req.fund_key, member_number=req.member_number,
         super_opening=req.super_opening,
@@ -712,6 +795,23 @@ def _run(spec: PersonaSpec):
 
 
 # ── Bundle history + optional R2 archival (R-11 / W-07) ──────────────────────
+def _notify_bundle(name: str, bundle_id: str, kind: str) -> None:
+    """Optional webhook notification after a bundle is saved."""
+    url = os.environ.get("DOC_TOOLS_WEBHOOK_URL", "").strip()
+    if not url:
+        return
+    try:
+        import urllib.request
+        body = json.dumps({"event": "bundle", "name": name,
+                           "id": bundle_id, "kind": kind}).encode()
+        req = urllib.request.Request(url, data=body,
+                                     headers={"Content-Type": "application/json"},
+                                     method="POST")
+        urllib.request.urlopen(req, timeout=4).read()
+    except Exception:
+        pass
+
+
 _BUNDLES_DIR = (os.environ.get("DOC_TOOLS_BUNDLES")
                 or os.path.join(_SCRIPT_DIR, "..", "..", "bundles"))
 _BUNDLE_INDEX = os.path.join(_BUNDLES_DIR, "index.json")
@@ -776,9 +876,11 @@ def _bundle_response(req: PipelineRequest) -> Response:
                    str(result.manifest.get("tailoring_degraded", False)).lower()}
     key = archive.archive_bundle(slug, payload)
     try:
-        headers["X-Bundle-Id"] = _save_entry(
+        bid = _save_entry(
             slug, payload, result.manifest, params=req.model_dump(),
             archive_key=key or "")
+        headers["X-Bundle-Id"] = bid
+        _notify_bundle(req.name, bid, "bundle")
     except Exception:
         pass
     if key:
@@ -817,10 +919,66 @@ def compare_bundles(a: str, b: str):
     return {"a": a, "b": b, "diffs": diffs}
 
 
-@app.get("/api/bundles/{bundle_id}")
-def get_bundle(bundle_id: str):
-    if not re.fullmatch(r"[a-z0-9_-]+", bundle_id):
+@app.get("/api/bundles/{bundle_id}/meta")
+def bundle_meta(bundle_id: str):
+    entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
+    if entry is None:
         raise HTTPException(404, "Bundle not found")
+    return entry
+
+
+@app.get("/api/bundles/{bundle_id}/archive-url")
+def bundle_archive_url(bundle_id: str):
+    """Presigned R2 URL (15 min) for a history entry's archived copy."""
+    entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
+    if entry is None:
+        raise HTTPException(404, "Bundle not found")
+    key = entry.get("archive_key") or ""
+    if not key or not archive.configured():
+        raise HTTPException(404, "No archive copy")
+    try:
+        return {"url": archive.presign_get(key, 900), "key": key, "expires": 900}
+    except Exception as exc:
+        raise HTTPException(502, f"Presign failed: {exc}")
+
+
+@app.get("/api/bundles/{bundle_id}/archive")
+def bundle_archive_download(bundle_id: str):
+    """Proxy-download the archived R2 copy."""
+    entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
+    if entry is None or not entry.get("archive_key"):
+        raise HTTPException(404, "No archive copy")
+    if not archive.configured():
+        raise HTTPException(503, "R2 not configured")
+    try:
+        data = archive.get_object(entry["archive_key"])
+    except Exception as exc:
+        raise HTTPException(502, f"R2 fetch failed: {exc}")
+    ext = entry["archive_key"].rsplit(".", 1)[-1]
+    return Response(content=data, media_type="application/octet-stream",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{bundle_id}.{ext}"'})
+
+
+def _share_sig(bundle_id: str, exp: int) -> str:
+    secret = os.environ.get("DOC_TOOLS_SHARE_SECRET") or _DOC_TOOLS_PASSWORD
+    return hmac.new(secret.encode(), f"{bundle_id}:{exp}".encode(),
+                    hashlib.sha256).hexdigest()[:32]
+
+
+@app.post("/api/bundles/{bundle_id}/share")
+def bundle_share(bundle_id: str, days: int = 7):
+    """Create an expiring unauthenticated share link for a bundle."""
+    import time as _time
+    entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
+    if entry is None:
+        raise HTTPException(404, "Bundle not found")
+    exp = int(_time.time()) + max(1, min(days, 90)) * 86400
+    sig = _share_sig(bundle_id, exp)
+    return {"url": f"/share/{bundle_id}?exp={exp}&sig={sig}", "expires": exp}
+
+
+def _serve_bundle(bundle_id: str, inline: bool = False) -> FileResponse:
     entry = next((e for e in _bundle_index() if e["id"] == bundle_id), None)
     if entry is None:
         raise HTTPException(404, "Bundle not found")
@@ -828,7 +986,45 @@ def get_bundle(bundle_id: str):
     if not os.path.exists(path):
         raise HTTPException(404, "Bundle file missing")
     media = "application/pdf" if entry["file"].endswith(".pdf") else "application/zip"
-    return FileResponse(path, media_type=media, filename=entry["file"])
+    headers = {"Content-Disposition":
+               f'{"inline" if inline else "attachment"}; filename="{entry["file"]}"'}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
+@app.get("/share/{bundle_id}")
+def shared_bundle(bundle_id: str, exp: int, sig: str):
+    import time as _time
+    if exp < int(_time.time()) or not hmac.compare_digest(sig, _share_sig(bundle_id, exp)):
+        raise HTTPException(403, "Share link expired or invalid")
+    return _serve_bundle(bundle_id)
+
+
+@app.delete("/api/bundles")
+def prune_bundles(older_than_days: int = 7):
+    """Delete local history entries older than N days."""
+    from datetime import datetime as _dt, timedelta
+    cutoff = (_dt.now() - timedelta(days=max(0, older_than_days))).isoformat()
+    entries = _bundle_index()
+    keep, removed = [], []
+    for e in entries:
+        if e.get("created", "") and e["created"] < cutoff:
+            try:
+                os.remove(os.path.join(_BUNDLES_DIR, e["file"]))
+            except OSError:
+                pass
+            removed.append(e["id"])
+        else:
+            keep.append(e)
+    with open(_BUNDLE_INDEX, "w") as f:
+        json.dump(keep, f, indent=2)
+    return {"deleted": len(removed), "ids": removed}
+
+
+@app.get("/api/bundles/{bundle_id}")
+def get_bundle(bundle_id: str, inline: bool = False):
+    if not re.fullmatch(r"[a-z0-9_-]+", bundle_id):
+        raise HTTPException(404, "Bundle not found")
+    return _serve_bundle(bundle_id, inline)
 
 
 @app.delete("/api/bundles/{bundle_id}")
@@ -874,9 +1070,11 @@ def pipeline_combined(req: PipelineRequest):
     manifest = dict(result.manifest, files=pdfs, combined=True)
     key = archive.archive_bundle(f"{slug}-combined", data)
     try:
-        headers["X-Bundle-Id"] = _save_entry(
+        bid = _save_entry(
             slug, data, manifest, ext="pdf", kind="combined",
             params=req.model_dump(), archive_key=key or "")
+        headers["X-Bundle-Id"] = bid
+        _notify_bundle(req.name, bid, "combined")
     except Exception:
         pass
     if key:
@@ -944,15 +1142,46 @@ def pipeline_batch(reqs: List[PipelineRequest]):
     key = archive.archive_bundle("batch", payload)
     headers = {"X-Archive-Key": key} if key else {}
     try:
-        headers["X-Bundle-Id"] = _save_entry(
+        bid = _save_entry(
             "batch", payload, manifest, kind="batch",
             params={"personas": [r.name for r in reqs]},
             archive_key=key or "")
+        headers["X-Bundle-Id"] = bid
+        _notify_bundle(f"{len(reqs)} personas", bid, "batch")
     except Exception:
         pass
     return FileResponse(path, media_type="application/zip",
                         filename="batch-bundles.zip", headers=headers,
                         background=BackgroundTask(os.remove, path))
+
+
+def _slim_zip(data: bytes) -> bytes:
+    """Strip the 16 MB APK from a per-persona zip kept in batch history."""
+    import zipfile
+    try:
+        src = zipfile.ZipFile(io.BytesIO(data))
+        if not any(n.endswith(".apk") for n in src.namelist()):
+            return data
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as dst:
+            for name in src.namelist():
+                if name.endswith(".apk"):
+                    continue
+                blob = src.read(name)
+                if name == "manifest.json":
+                    try:
+                        man = json.loads(blob)
+                        if isinstance(man.get("files"), list):
+                            man["files"] = [f for f in man["files"]
+                                            if not (isinstance(f, dict)
+                                                    and str(f.get("name", "")).endswith(".apk"))]
+                        blob = json.dumps(man, indent=2, default=str).encode()
+                    except Exception:
+                        pass
+                dst.writestr(name, blob)
+        return buf.getvalue()
+    except Exception:
+        return data
 
 
 def _build_batch_zip(reqs: List[PipelineRequest]):
@@ -969,8 +1198,9 @@ def _build_batch_zip(reqs: List[PipelineRequest]):
                 data = result.as_zip(include_apk=req.include_apk)
                 key = archive.archive_bundle(slug, data)
                 try:
-                    _save_entry(slug, data, result.manifest,
-                                params=req.model_dump(), archive_key=key or "")
+                    _save_entry(slug, _slim_zip(data), result.manifest,
+                                kind="batch-item", params=req.model_dump(),
+                                archive_key=key or "")
                 except Exception:
                     pass
                 z.writestr(f"{slug}/bundle.zip", data)
@@ -1093,31 +1323,45 @@ def _save_profiles(profiles: dict):
         pass
 
 
+def _profile_visible(profile: dict, user: str, role: str) -> bool:
+    if role == "admin":
+        return True
+    owner = profile.get("_owner")
+    return not owner or owner == user
+
+
 @app.get("/api/profiles")
-def list_profiles():
-    return {"profiles": sorted(_load_profiles().keys())}
+def list_profiles(request: Request):
+    user, role = _req_user(request)
+    return {"profiles": sorted(
+        n for n, p in _load_profiles().items() if _profile_visible(p, user, role))}
 
 
 @app.get("/api/profiles/{name}")
-def get_profile(name: str):
+def get_profile(name: str, request: Request):
+    user, role = _req_user(request)
     profile = _load_profiles().get(name)
-    if profile is None:
+    if profile is None or not _profile_visible(profile, user, role):
         raise HTTPException(404, "Profile not found")
     return profile
 
 
 @app.post("/api/profiles/{name}")
-def save_profile(name: str, req: PipelineRequest):
+def save_profile(name: str, req: PipelineRequest, request: Request):
+    user, _role = _req_user(request)
     profiles = _load_profiles()
-    profiles[name] = req.model_dump()
+    payload = req.model_dump()
+    payload["_owner"] = user
+    profiles[name] = payload
     _save_profiles(profiles)
     return {"saved": name}
 
 
 @app.delete("/api/profiles/{name}")
-def delete_profile(name: str):
+def delete_profile(name: str, request: Request):
+    user, role = _req_user(request)
     profiles = _load_profiles()
-    if name not in profiles:
+    if name not in profiles or not _profile_visible(profiles[name], user, role):
         raise HTTPException(404, "Profile not found")
     del profiles[name]
     _save_profiles(profiles)
@@ -1125,10 +1369,11 @@ def delete_profile(name: str):
 
 
 @app.get("/api/profiles/{name}/myvicroads")
-def profile_myvicroads_persona(name: str):
+def profile_myvicroads_persona(name: str, request: Request):
     """Pre-filled myVicRoads app fields for a saved profile (guide §2)."""
+    user, role = _req_user(request)
     profile = _load_profiles().get(name)
-    if profile is None:
+    if profile is None or not _profile_visible(profile, user, role):
         raise HTTPException(404, "Profile not found")
     spec = _to_spec(PipelineRequest(**profile))
     return pipeline_module._vicroads_persona(spec)
@@ -1223,6 +1468,149 @@ def myvicroads_apk():
         raise HTTPException(404, "myVicRoads APK not available")
     return FileResponse(path, filename="myVicRoads-1.0-merged-signed.apk",
                         media_type="application/vnd.android.package-archive")
+
+
+# ── Backups (R2 list / download / restore) ───────────────────────────────────
+def _data_root() -> str:
+    return (os.environ.get("DOC_TOOLS_DATA_DIR")
+            or os.path.dirname(os.path.abspath(_BUNDLES_DIR)))
+
+
+@app.get("/api/backups")
+def list_backups():
+    if not archive.configured():
+        return {"configured": False, "backups": []}
+    objs = [o for o in archive.list_objects("doc_tools/backups/")
+            if o["key"].endswith(".tar.gz")]
+    return {"configured": True, "backups": objs}
+
+
+@app.get("/api/backups/download")
+def download_backup(key: str):
+    if not key.startswith("doc_tools/backups/") or ".." in key:
+        raise HTTPException(400, "Invalid backup key")
+    if not archive.configured():
+        raise HTTPException(503, "R2 not configured")
+    try:
+        data = archive.get_object(key)
+    except Exception as exc:
+        raise HTTPException(502, f"R2 fetch failed: {exc}")
+    return Response(content=data, media_type="application/gzip",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{os.path.basename(key)}"'})
+
+
+@app.post("/api/backups/restore")
+def restore_backup(body: dict):
+    """Extract a backup tarball over the data directory."""
+    import tarfile
+    key = str(body.get("key", ""))
+    if not key.startswith("doc_tools/backups/") or ".." in key:
+        raise HTTPException(400, "Invalid backup key")
+    if not archive.configured():
+        raise HTTPException(503, "R2 not configured")
+    try:
+        data = archive.get_object(key)
+    except Exception as exc:
+        raise HTTPException(502, f"R2 fetch failed: {exc}")
+    root = _data_root()
+    os.makedirs(root, exist_ok=True)
+    restored = []
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+            for m in tar.getmembers():
+                if m.name.startswith("/") or ".." in m.name.split("/"):
+                    continue
+                if m.name.startswith("_meta/"):
+                    continue
+                tar.extract(m, root)
+                restored.append(m.name)
+    except Exception as exc:
+        raise HTTPException(422, f"Restore failed: {exc}")
+    return {"restored": len(restored), "files": restored[:50], "root": root}
+
+
+# ── Random persona helper, CSV template, usage stats ─────────────────────────
+_RAND_NAMES = ["Alex Morgan", "Sam Taylor", "Jordan Lee", "Casey Reid",
+               "Taylor Brooks", "Morgan Blake", "Riley Quinn", "Jamie Hayes"]
+_RAND_ADDRESSES = ["42 River Road, Parramatta NSW 2150",
+                   "18 Beach Street, Manly NSW 2095",
+                   "7 Collins Lane, Melbourne VIC 3000",
+                   "25 Queen Street, Brisbane QLD 4000",
+                   "63 King William Street, Adelaide SA 5000",
+                   "91 Hay Street, Perth WA 6000"]
+_RAND_POSITIONS = ["Administration Officer", "Dispatch Officer", "Store Manager",
+                   "Accounts Assistant", "Customer Service Officer", "Warehouse Coordinator"]
+
+
+@app.post("/api/persona/random")
+def random_persona():
+    """Return a ready-to-edit realistic Australian persona payload."""
+    import random
+    rng = random.SystemRandom()
+    emps = [(abn, addr) for abn, addr in pipeline_module._KNOWN_EMPLOYER_ADDRESSES.items()]
+    abn, emp_addr = rng.choice(emps)
+    emp_names = {"98007678622": "Booth Transport Pty Ltd",
+                 "97090535505": "Cox Automotive Australia Pty Ltd",
+                 "51105823238": "Quorum Systems Pty Ltd",
+                 "21068864979": "Pumpworks Victoria Pty Ltd",
+                 "12004044937": "National Australia Bank Limited"}
+    salary = round(rng.uniform(1800, 4200), 2)
+    bsb = f"{rng.randint(10, 99):02d}{rng.randint(0, 99):02d}-{rng.randint(100, 999)}"
+    acct = f"{rng.randint(10000000, 99999999)}"
+    return {
+        "name": rng.choice(_RAND_NAMES),
+        "id_type": "passport",
+        "id_number": "N" + str(rng.randint(1000000, 9999999)),
+        "dob": f"{rng.randint(1975, 2000)}-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
+        "address": rng.choice(_RAND_ADDRESSES),
+        "employer": emp_names.get(abn, "Australian Employer Pty Ltd"),
+        "employer_abn": abn,
+        "employer_address": emp_addr,
+        "position": rng.choice(_RAND_POSITIONS),
+        "department": "Operations",
+        "employment_type": "Full-time",
+        "salary_per_period": salary,
+        "pay_frequency": "fortnightly",
+        "pay_periods": 3,
+        "statements": 3,
+        "bank_key": rng.choice(["anz", "cba", "nab", "westpac", "ing"]),
+        "bsb": bsb,
+        "account_number": acct,
+        "opening_balance": round(rng.uniform(1200, 9000), 2),
+        "fund_key": rng.choice(["australiansuper", "hostplus", "rest", "industryfund"]),
+        "member_number": "M-" + str(rng.randint(10000, 99999)),
+        "super_opening": round(rng.uniform(8000, 60000), 2),
+        "credit_score": rng.randint(600, 820),
+    }
+
+
+@app.get("/api/pipeline/batch/template.csv")
+def batch_template():
+    header = ("name,id_type,id_number,dob,address,employer,employer_abn,"
+              "salary_per_period,pay_frequency,pay_periods,statements,bank_key,"
+              "bsb,account_number,credit_score")
+    row = ("Alex Morgan,passport,N4821356,1992-07-14,\"42 River Road, Parramatta NSW 2150\","
+           "Coastal Logistics Pty Ltd,45 612 446 249,2280,fortnightly,3,3,anz,"
+           "062-000,4521 8890,720")
+    csv = header + "\n" + row + "\n"
+    return Response(content=csv, media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="batch-template.csv"'})
+
+
+@app.get("/api/usage")
+def usage_stats():
+    entries = _bundle_index()
+    return {
+        "bundles": len(entries),
+        "bundle_bytes": sum(int(e.get("bytes", 0)) for e in entries),
+        "by_kind": {k: sum(1 for e in entries if e.get("kind", "bundle") == k)
+                    for k in sorted({e.get("kind", "bundle") for e in entries})},
+        "profiles": len(_load_profiles()),
+        "r2_configured": archive.configured(),
+        "rate_buckets": len(_RATE_BUCKETS),
+        "version": app.version,
+    }
 
 
 # ── Static frontend (production only) ─────────────────────────────────────────

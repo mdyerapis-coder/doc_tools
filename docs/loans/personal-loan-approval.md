@@ -91,6 +91,11 @@ Alex wants $15,000 over 3 years. Net income $1,430/wk, rent $520/wk, no other de
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 | Debt-to-income | Total debt repayments relative to income — lenders look for ≤ 30–40%. |
 | Fixed-term | Loan repaid over a set term with a fixed or variable rate. |
+| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
+| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
+| NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
+
 
 ## Related guides
 

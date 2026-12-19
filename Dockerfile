@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 
@@ -19,8 +19,14 @@ COPY app/frontend/dist/ ./app/frontend/dist/
 COPY scripts/ ./scripts/
 COPY assets/ ./assets/
 
+RUN useradd --create-home --uid 10001 app && chown -R app:app /app
+USER app
+
 WORKDIR /app/app/backend
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=6s --start-period=15s --retries=3 \
+  CMD python3 -c "import os,base64,urllib.request; u=os.environ.get('DOC_TOOLS_USER','admin'); p=os.environ.get('DOC_TOOLS_PASSWORD','change-me'); h={'Authorization':'Basic '+base64.b64encode((u+':'+p).encode()).decode()}; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/health',headers=h),timeout=5)"
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

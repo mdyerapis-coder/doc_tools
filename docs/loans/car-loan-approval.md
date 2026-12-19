@@ -91,6 +91,11 @@ Alex buys a $28,000 used car (2022, 40,000 km) with a $4,000 deposit → loan $2
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
 | Balloon payment | Lump sum due at the end of the loan, lowering monthly repayments. |
 | PPSR check | Search confirming no existing finance is registered on the vehicle. |
+| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
+| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
+| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
+| NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
+
 
 ## Related guides
 

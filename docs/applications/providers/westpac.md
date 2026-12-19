@@ -25,3 +25,13 @@ Have 2+ payslips and 3 statements ready if a document upload is requested.
 ## Sources
 
 - MoneySmart — https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Access | How a provider verifies income/expenses: documents only, bank feed, or Open Banking. |
+| 100-point ID | Australian identity verification standard combining primary and secondary documents. |
+| Bank feed | Direct read-only connection to online banking used to verify transactions. |
+| Open Banking | Consumer Data Right consent allowing a provider to receive bank data directly. |
+| ABN | Australian Business Number — 11-digit identifier used to verify businesses and employers. |
