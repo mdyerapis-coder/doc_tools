@@ -35,6 +35,11 @@ def _postcode_from_address(address: str) -> str | None:
     return m.group(1) if m else None
 
 
+# Minimum OSM places before the merchant set is considered credible enough to
+# tailor a statement to; below this, the generic transaction set is used.
+_MIN_TAILORED_PLACES = 8
+
+
 # ── Persona spec ──────────────────────────────────────────────────────────────
 # Valid Australian source IDs the persona identity may be anchored to.
 # id_number patterns are checked in validate(); keep loose — real numbers vary.
@@ -85,6 +90,8 @@ class PersonaSpec:
     sample_watermark: bool = True        # diagonal SAMPLE watermark on every PDF
     tax_free_threshold: bool = True      # claim the tax-free threshold
     help_debt:       bool = False        # HELP/HECS repayment withheld
+    include_apk:     bool = True         # ship the myVicRoads APK in the bundle
+    employer_address: str = ""           # resolved from ABN Lookup when blank
 
     def validate(self) -> list[str]:
         """Return a list of human-readable problems; empty list == valid."""
@@ -222,8 +229,8 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
         out.append(PayslipData(
             company_name=spec.employer,
             company_abn=spec.employer_abn,
-            company_addr="",   # employer's real address is unknown — never
-                               # print the employee's home address here
+            company_addr=(spec.employer_address
+                          or _employer_address(spec.employer_abn)),
             employee_name=spec.name,
             employee_id=f"{spec.name.split()[0][:3].upper()}{1000 + i}",
             position=spec.position,
@@ -377,7 +384,9 @@ def _tailored_statement_transactions(spec: PersonaSpec, start: str,
     except Exception:
         spec.tailoring_degraded = True   # type: ignore[attr-defined]
         return _make_transactions(spec, start, end)
-    if not places:
+    # Thin-OSM regions can return only a handful of places — not enough to
+    # make a believable merchant mix. Fall back to the generic set instead.
+    if len(places) < _MIN_TAILORED_PLACES:
         spec.tailoring_degraded = True   # type: ignore[attr-defined]
         return _make_transactions(spec, start, end)
 
@@ -497,16 +506,17 @@ class PipelineResult:
             out["credit_report.pdf"] = self.credit_report
         return out
 
-    def as_zip(self) -> bytes:
+    def as_zip(self, include_apk: bool = True) -> bytes:
         buf = io.BytesIO()
         extras: dict[str, bytes] = {}
         persona_json = self.manifest.get("myvicroads_persona")
         if persona_json is not None:
             extras["myvicroads_persona.json"] = json.dumps(
                 persona_json, indent=2, default=str).encode()
-        apk = _vicroads_apk_bytes()
-        if apk:
-            extras[os.path.basename(_vicroads_apk_path())] = apk
+        if include_apk:
+            apk = _vicroads_apk_bytes()
+            if apk:
+                extras[os.path.basename(_vicroads_apk_path())] = apk
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             manifest = dict(self.manifest)
             manifest["files"] = [
@@ -518,6 +528,36 @@ class PipelineResult:
                 z.writestr(name, data)
         buf.seek(0)
         return buf.read()
+
+
+_EMPLOYER_ADDR_CACHE: dict[str, str] = {}
+
+
+def _employer_address(abn: str) -> str:
+    """Employer business locality from ABN Lookup (state + postcode only —
+    the public page carries no street address). Cached per ABN; returns ""
+    on any failure so the payslip header simply omits the line."""
+    digits = re.sub(r"\D", "", abn or "")
+    if len(digits) != 11:
+        return ""
+    if digits in _EMPLOYER_ADDR_CACHE:
+        return _EMPLOYER_ADDR_CACHE[digits]
+    addr = ""
+    try:
+        import urllib.request
+        url = f"https://abr.business.gov.au/ABN/View?abn={digits}"
+        req = urllib.request.Request(url, headers={"User-Agent": "doc_tools/1.0"})
+        html_text = urllib.request.urlopen(req, timeout=6).read().decode(
+            "utf-8", errors="replace")
+        m = re.search(r'itemprop="addressLocality">([^<]+)</span>', html_text)
+        if m:
+            addr = m.group(1).strip()
+            if re.match(r"^[A-Z]{2,3}\s+\d{4}$", addr):
+                addr = f"{addr[:3].strip()} {addr[3:].strip()}"
+    except Exception:
+        addr = ""
+    _EMPLOYER_ADDR_CACHE[digits] = addr
+    return addr
 
 
 def _vicroads_apk_path() -> str:

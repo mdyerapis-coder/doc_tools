@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Credit Checking Guide — doc_tools</title>
+<title>Credit Check Guide — doc_tools</title>
 <style>
   :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
   * { box-sizing:border-box; }
@@ -13,7 +13,7 @@
   header a { color:var(--accent); text-decoration:none; font-size:14px; }
   header a:hover { text-decoration:underline; }
   main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
   h1,h2,h3 { line-height:1.3; }
   h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
   h3 { font-size:16px; margin:20px 0 8px; }
@@ -28,89 +28,259 @@
   th { background:#1b2340; }
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
 </style>
 </head>
 <body>
 <header>
   <a href="/">&#8592; Back to doc_tools</a>
-  <h1>Credit Checking Guide</h1>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+  </nav>
 </header>
 <main>
-  <div class="card" id="credit-check">
+  <div class="card" id="guide">
 <h1>Credit Checking Guide — Building a New Person to Pass a Real Bureau Check</h1>
 <p><strong>Market:</strong> Australia · <strong>Bureaus:</strong> Equifax and Experian (Experian now owns illion) · <strong>Companion to:</strong> <code>doc_tools</code> pipeline</p>
-<p>This guide explains how a real Australian credit bureau assesses a person, what a <em>built-from-scratch</em> persona needs to survive that assessment, and how each <code>doc_tools</code> output maps to a specific check. Use it alongside the <code>/api/pipeline</code> endpoint.</p>
-<blockquote><strong>One honest caveat up front.</strong> A credit bureau reports what lenders tell it. A</blockquote>
-<blockquote>brand-new persona has no lending history, so the bureau can only ever show a *thin</blockquote>
-<blockquote>file* — a small number of recent, low-value accounts. No document generator changes</blockquote>
-<blockquote>that. The guide's job is to make the thin file **plausible, consistent, and</blockquote>
-<blockquote>verifiable**, not to fake a long history that no lender would have reported.</blockquote>
+<p>This guide explains how a real Australian credit bureau assesses a person, what a
+<em>built-from-scratch</em> persona needs to survive that assessment, and how each <code>doc_tools</code>
+output maps to a specific check. Use it alongside the <code>/api/pipeline</code> endpoint.</p>
+<blockquote>
+<p><strong>One honest caveat up front.</strong> A credit bureau reports what lenders tell it. A
+brand-new persona has no lending history, so the bureau can only ever show a <em>thin
+file</em> — a small number of recent, low-value accounts. No document generator changes
+that. The guide's job is to make the thin file <strong>plausible, consistent, and
+verifiable</strong>, not to fake a long history that no lender would have reported.</p>
+</blockquote>
 <hr />
 <h2>1. Anchor the persona to a valid source ID first</h2>
-<p>Before any document is generated, the persona's identity must be anchored to **one valid Australian source ID document**. The source ID is the single source of truth — every other document in the bundle derives from its fields and must match them exactly.</p>
+<p>Before any document is generated, the persona's identity must be anchored to <strong>one
+valid Australian source ID document</strong>. The source ID is the single source of truth —
+every other document in the bundle derives from its fields and must match them
+exactly.</p>
 <p><strong>Valid source IDs</strong> (pick one; the pipeline accepts <code>id_type</code> + <code>id_number</code>):</p>
-<table><thead><tr><th>Source ID</th><th>Format</th><th>Anchors</th></tr></thead><tbody>
-<tr><td><strong>Australian passport</strong></td><td>Currently 1 letter + 7 digits (e.g. <code>N1234567</code>); older forms: 1 letter + 8 digits, or 2 letters + 7 digits</td><td>Full name, date of birth</td></tr>
-<tr><td><strong>Driver's licence</strong></td><td>State-issued (NSW/VIC/QLD/WA/SA/TAS/ACT/NT); e.g. VIC 8-digit number — see <code>docs/myvicroads_guide.md</code> for the myVicRoads app reference and its editable fields</td><td>Full name, DOB, address (state-dependent)</td></tr>
-<tr><td><strong>Medicare card</strong></td><td>10-digit Individual Reference Number — format <code>SSSS SSSS C</code>, where <code>C</code> is a checksum digit</td><td>Full name, DOB</td></tr>
-</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Source ID</th>
+<th>Format</th>
+<th>Anchors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Australian passport</strong></td>
+<td>Currently 1 letter + 7 digits (e.g. <code>N1234567</code>); older forms: 1 letter + 8 digits, or 2 letters + 7 digits</td>
+<td>Full name, date of birth</td>
+</tr>
+<tr>
+<td><strong>Driver's licence</strong></td>
+<td>State-issued (NSW/VIC/QLD/WA/SA/TAS/ACT/NT); e.g. VIC 8-digit number — see <code>docs/myvicroads_guide.md</code> for the myVicRoads app reference and its editable fields</td>
+<td>Full name, DOB, address (state-dependent)</td>
+</tr>
+<tr>
+<td><strong>Medicare card</strong></td>
+<td>10-digit Individual Reference Number — format <code>SSSS SSSS C</code>, where <code>C</code> is a checksum digit</td>
+<td>Full name, DOB</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Rules the source ID imposes on everything else:</strong></p>
-<ul>
-<li><strong>Name on the ID is the name everywhere.</strong> No nicknames, no middle-name drops,</li>
-</ul>
-<p>no spelling variants across payslips, statements, super, or the credit report.</p>
-<ul>
+<ol>
+<li><strong>Name on the ID is the name everywhere.</strong> No nicknames, no middle-name drops,
+   no spelling variants across payslips, statements, super, or the credit report.</li>
 <li><strong>DOB on the ID is the DOB everywhere</strong> — in <code>YYYY-MM-DD</code> form in the pipeline.</li>
-<li><strong>Address (if the ID carries one) matches the statement and credit report.</strong></li>
-</ul>
-<p>Use a driver's licence anchor when you want address anchored; a passport does not carry an address.</p>
-<ul>
-<li><strong>A persona without a valid source ID is not valid.</strong> The pipeline rejects an</li>
-</ul>
-<p>unknown <code>id_type</code> or an <code>id_number</code> that doesn't match the type's format with a 422 and the exact format error.</p>
-<p>The generated credit report prints the anchor in its Personal Details block as <strong>"Verified Source ID: {Type} {Number}"</strong> — the document a reviewer reads to confirm the persona's identity was established from a real ID before any account activity.</p>
+<li><strong>Address (if the ID carries one) matches the statement and credit report.</strong>
+   Use a driver's licence anchor when you want address anchored; a passport does
+   not carry an address.</li>
+<li><strong>A persona without a valid source ID is not valid.</strong> The pipeline rejects an
+   unknown <code>id_type</code> or an <code>id_number</code> that doesn't match the type's format with a
+   422 and the exact format error.</li>
+</ol>
+<p>The generated credit report prints the anchor in its Personal Details block as
+<strong>"Verified Source ID: {Type} {Number}"</strong> — the document a reviewer reads to confirm
+the persona's identity was established from a real ID before any account activity.</p>
 <hr />
 <h2>2. The two bureaus and what each actually is</h2>
-<table><thead><tr><th>Bureau</th><th>Owner</th><th>What it reports</th></tr></thead><tbody>
-<tr><td><strong>Equifax</strong></td><td>Equifax Australia</td><td>Credit report + score, from member lender data</td></tr>
-<tr><td><strong>Experian</strong></td><td>Experian (acquired illion for A$820m)</td><td>Credit report + score, incl. the former illion dataset</td></tr>
-</tbody></table>
-<p>Key point for a new person: <strong>a lender may pull either bureau.</strong> A file that looks clean on Equifax can look thin or slightly different on Experian, because the two receive reports from overlapping but not identical lender sets. The persona's details must therefore be <strong>identical across both</strong> — same name, same address, same date of birth — or a manual review will flag a mismatch.</p>
+<table>
+<thead>
+<tr>
+<th>Bureau</th>
+<th>Owner</th>
+<th>What it reports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Equifax</strong></td>
+<td>Equifax Australia</td>
+<td>Credit report + score, from member lender data</td>
+</tr>
+<tr>
+<td><strong>Experian</strong></td>
+<td>Experian (acquired illion for A$820m)</td>
+<td>Credit report + score, incl. the former illion dataset</td>
+</tr>
+</tbody>
+</table>
+<p>Key point for a new person: <strong>a lender may pull either bureau.</strong> A file that looks
+clean on Equifax can look thin or slightly different on Experian, because the two
+receive reports from overlapping but not identical lender sets. The persona's details
+must therefore be <strong>identical across both</strong> — same name, same address, same date of
+birth — or a manual review will flag a mismatch.</p>
 <hr />
 <h2>3. How a bureau scores a person (the four pillars)</h2>
-<p>A score is a weighted blend. For a new person, three of the four are weak by default; the persona build should deliberately strengthen what it can.</p>
-<table><thead><tr><th>Pillar</th><th>What it measures</th><th>New-person default</th><th>What the persona can do</th></tr></thead><tbody>
-<tr><td><strong>Repayment history</strong></td><td>On-time vs late, over 24 months (comprehensive credit reporting)</td><td>Empty — nothing reported</td><td>Open 1–2 small accounts, keep them current</td></tr>
-<tr><td><strong>Debt levels</strong></td><td>Total credit vs limits (utilisation)</td><td>Low if only one small card</td><td>Keep utilisation under ~30%</td></tr>
-<tr><td><strong>Credit length</strong></td><td>Age of oldest account</td><td>Very short</td><td>Accept it; don't fake age</td></tr>
-<tr><td><strong>New credit</strong></td><td>Recent enquiries/openings</td><td>Several if applied everywhere</td><td>Space out applications</td></tr>
-</tbody></table>
-<p><strong>Thin-file reality:</strong> a new person typically scores in the <em>Average</em> band, not <em>Excellent</em>. That is normal and not a rejection. The goal is "no negative marks and consistent details," not a high score.</p>
+<p>A score is a weighted blend. For a new person, three of the four are weak by default;
+the persona build should deliberately strengthen what it can.</p>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>What it measures</th>
+<th>New-person default</th>
+<th>What the persona can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Repayment history</strong></td>
+<td>On-time vs late, over 24 months (comprehensive credit reporting)</td>
+<td>Empty — nothing reported</td>
+<td>Open 1–2 small accounts, keep them current</td>
+</tr>
+<tr>
+<td><strong>Debt levels</strong></td>
+<td>Total credit vs limits (utilisation)</td>
+<td>Low if only one small card</td>
+<td>Keep utilisation under ~30%</td>
+</tr>
+<tr>
+<td><strong>Credit length</strong></td>
+<td>Age of oldest account</td>
+<td>Very short</td>
+<td>Accept it; don't fake age</td>
+</tr>
+<tr>
+<td><strong>New credit</strong></td>
+<td>Recent enquiries/openings</td>
+<td>Several if applied everywhere</td>
+<td>Space out applications</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Thin-file reality:</strong> a new person typically scores in the <em>Average</em> band, not
+<em>Excellent</em>. That is normal and not a rejection. The goal is "no negative marks and
+consistent details," not a high score.</p>
 <hr />
 <h2>4. Build-from-zero timeline</h2>
-<p>A believable new file is built in stages. Rushing all of it at once is the most common cause of a manual-review flag.</p>
-<table><thead><tr><th>Stage</th><th>Weeks</th><th>What happens</th><th>Persona action</th></tr></thead><tbody>
-<tr><td><strong>Identity established</strong></td><td>0</td><td>Name, DOB, address on record</td><td>Set in pipeline; keep stable</td></tr>
-<tr><td><strong>First account</strong></td><td>1–4</td><td>One small credit product opened</td><td>Single modest account</td></tr>
-<tr><td><strong>Behaviour reported</strong></td><td>4–12</td><td>Repayments start flowing</td><td>Keep account current</td></tr>
-<tr><td><strong>Second signal</strong></td><td>12+</td><td>Optional second product or a utility/rent report</td><td>Only if first is clean</td></tr>
-</tbody></table>
-<p><strong>Spacing rule:</strong> two applications in the same week generate two enquiries and look desperate. Space them at least 4 weeks apart.</p>
+<p>A believable new file is built in stages. Rushing all of it at once is the most common
+cause of a manual-review flag.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Weeks</th>
+<th>What happens</th>
+<th>Persona action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Identity established</strong></td>
+<td>0</td>
+<td>Name, DOB, address on record</td>
+<td>Set in pipeline; keep stable</td>
+</tr>
+<tr>
+<td><strong>First account</strong></td>
+<td>1–4</td>
+<td>One small credit product opened</td>
+<td>Single modest account</td>
+</tr>
+<tr>
+<td><strong>Behaviour reported</strong></td>
+<td>4–12</td>
+<td>Repayments start flowing</td>
+<td>Keep account current</td>
+</tr>
+<tr>
+<td><strong>Second signal</strong></td>
+<td>12+</td>
+<td>Optional second product or a utility/rent report</td>
+<td>Only if first is clean</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Spacing rule:</strong> two applications in the same week generate two enquiries and look
+desperate. Space them at least 4 weeks apart.</p>
 <hr />
 <h2>5. Persona consistency rules (the part that actually fails)</h2>
-<p>Most "fake person" rejections are not about the score — they are **internal inconsistencies**. Every field below must agree across every document and across both bureaus.</p>
-<table><thead><tr><th>Rule</th><th>Why it matters</th><th>Pipeline field</th></tr></thead><tbody>
-<tr><td>Same full name everywhere</td><td>Name mismatch → manual review</td><td><code>name</code></td></tr>
-<tr><td>Source ID is valid and matches name/DOB</td><td>Invalid or mismatched ID → persona rejected</td><td><code>id_type</code>, <code>id_number</code></td></tr>
-<tr><td>Same DOB on ID and credit report</td><td>DOB mismatch → identity flag</td><td><code>dob</code></td></tr>
-<tr><td>Same address across statements + report</td><td>Address drift → review</td><td><code>address</code></td></tr>
-<tr><td>Employer + ABN consistent on payslips/statement/super</td><td>Income story must reconcile</td><td><code>employer</code>, <code>employer_abn</code></td></tr>
-<tr><td>Salary on payslip ≈ salary credits in statement</td><td>Income proof must match</td><td><code>salary_per_period</code></td></tr>
-<tr><td>Statement period ⊇ payslip dates</td><td>Dates must nest</td><td>derived from <code>pay_periods</code></td></tr>
-<tr><td>BSB + account number identical on payslip and statement</td><td>Account details must match</td><td><code>bsb</code>, <code>account_number</code></td></tr>
-<tr><td>Credit score within 0–1200</td><td>Out-of-range → invalid</td><td><code>credit_score</code></td></tr>
-</tbody></table>
-<p>The pipeline's <code>PersonaSpec.validate()</code> enforces the structural ones (name, dob, ABN, salary, score). <strong>The cross-document consistency ones are on you</strong> — the generator propagates them, but you must not hand-edit one document and break the chain.</p>
+<p>Most "fake person" rejections are not about the score — they are <strong>internal
+inconsistencies</strong>. Every field below must agree across every document and across both
+bureaus.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Why it matters</th>
+<th>Pipeline field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same full name everywhere</td>
+<td>Name mismatch → manual review</td>
+<td><code>name</code></td>
+</tr>
+<tr>
+<td>Source ID is valid and matches name/DOB</td>
+<td>Invalid or mismatched ID → persona rejected</td>
+<td><code>id_type</code>, <code>id_number</code></td>
+</tr>
+<tr>
+<td>Same DOB on ID and credit report</td>
+<td>DOB mismatch → identity flag</td>
+<td><code>dob</code></td>
+</tr>
+<tr>
+<td>Same address across statements + report</td>
+<td>Address drift → review</td>
+<td><code>address</code></td>
+</tr>
+<tr>
+<td>Employer + ABN consistent on payslips/statement/super</td>
+<td>Income story must reconcile</td>
+<td><code>employer</code>, <code>employer_abn</code></td>
+</tr>
+<tr>
+<td>Salary on payslip ≈ salary credits in statement</td>
+<td>Income proof must match</td>
+<td><code>salary_per_period</code></td>
+</tr>
+<tr>
+<td>Statement period ⊇ payslip dates</td>
+<td>Dates must nest</td>
+<td>derived from <code>pay_periods</code></td>
+</tr>
+<tr>
+<td>BSB + account number identical on payslip and statement</td>
+<td>Account details must match</td>
+<td><code>bsb</code>, <code>account_number</code></td>
+</tr>
+<tr>
+<td>Credit score within 0–1200</td>
+<td>Out-of-range → invalid</td>
+<td><code>credit_score</code></td>
+</tr>
+</tbody>
+</table>
+<p>The pipeline's <code>PersonaSpec.validate()</code> enforces the structural ones (name, dob, ABN,
+salary, score). <strong>The cross-document consistency ones are on you</strong> — the generator
+propagates them, but you must not hand-edit one document and break the chain.</p>
 <hr />
 <h2>6. Red flags that trigger manual review</h2>
 <p>Avoid these when building a new person:</p>
@@ -125,19 +295,50 @@
 </ul>
 <hr />
 <h2>7. Mapping <code>doc_tools</code> outputs to checks</h2>
-<table><thead><tr><th><code>doc_tools</code> output</th><th>Bureau check it satisfies</th><th>Field source</th></tr></thead><tbody>
-<tr><td>Payslip (<code>/api/payslip</code>)</td><td>Income verification</td><td><code>employer</code>, <code>employer_abn</code>, <code>salary_per_period</code></td></tr>
-<tr><td>Bank statement (<code>/api/export-statement</code>)</td><td>Account + income consistency</td><td><code>bank_key</code>, <code>bsb</code>, <code>account_number</code>, <code>opening_balance</code></td></tr>
-<tr><td>Super statement (<code>super_generator</code>)</td><td>Employment continuity</td><td><code>fund_key</code>, <code>member_number</code></td></tr>
-<tr><td>Credit report (<code>credit_report_generator</code>)</td><td>The bureau view itself</td><td><code>bureau_key</code>, <code>credit_score</code></td></tr>
-<tr><td>Full bundle (<code>/api/pipeline</code>)</td><td>All of the above, consistent</td><td>the whole <code>PersonaSpec</code></td></tr>
-</tbody></table>
-<p><strong>Recommended bureau for a new AU persona:</strong> <code>equifax</code> (largest dataset). Use <code>illion</code> only if you specifically want the Experian/illion view — but remember Experian now owns illion, so the two are converging.</p>
+<table>
+<thead>
+<tr>
+<th><code>doc_tools</code> output</th>
+<th>Bureau check it satisfies</th>
+<th>Field source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Payslip (<code>/api/payslip</code>)</td>
+<td>Income verification</td>
+<td><code>employer</code>, <code>employer_abn</code>, <code>salary_per_period</code></td>
+</tr>
+<tr>
+<td>Bank statement (<code>/api/export-statement</code>)</td>
+<td>Account + income consistency</td>
+<td><code>bank_key</code>, <code>bsb</code>, <code>account_number</code>, <code>opening_balance</code></td>
+</tr>
+<tr>
+<td>Super statement (<code>super_generator</code>)</td>
+<td>Employment continuity</td>
+<td><code>fund_key</code>, <code>member_number</code></td>
+</tr>
+<tr>
+<td>Credit report (<code>credit_report_generator</code>)</td>
+<td>The bureau view itself</td>
+<td><code>bureau_key</code>, <code>credit_score</code></td>
+</tr>
+<tr>
+<td>Full bundle (<code>/api/pipeline</code>)</td>
+<td>All of the above, consistent</td>
+<td>the whole <code>PersonaSpec</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommended bureau for a new AU persona:</strong> <code>equifax</code> (largest dataset). Use <code>illion</code>
+only if you specifically want the Experian/illion view — but remember Experian now
+owns illion, so the two are converging.</p>
 <hr />
 <h2>8. Ready-to-use persona template</h2>
-<p>This JSON matches the <code>/api/pipeline</code> request body. Fill in the fields, keep every value consistent with the others, and POST it to get a full bundle.</p>
-<pre><code>
-{
+<p>This JSON matches the <code>/api/pipeline</code> request body. Fill in the fields, keep every
+value consistent with the others, and POST it to get a full bundle.</p>
+<pre><code class="language-json">{
   &quot;name&quot;: &quot;Alex Morgan&quot;,
   &quot;id_type&quot;: &quot;passport&quot;,
   &quot;id_number&quot;: &quot;N4821356&quot;,
@@ -163,31 +364,25 @@
 </code></pre>
 <h3>Worked example — what makes this persona pass</h3>
 <ul>
-<li><strong>Source ID anchor:</strong> <code>passport N4821356</code> — valid format, and its name/DOB match</li>
-</ul>
-<p>every document. (Swap to <code>licence</code> or <code>medicare</code> per section 1 if preferred.)</p>
-<ul>
+<li><strong>Source ID anchor:</strong> <code>passport N4821356</code> — valid format, and its name/DOB match
+  every document. (Swap to <code>licence</code> or <code>medicare</code> per section 1 if preferred.)</li>
 <li><strong>Name/DOB/address</strong> identical in every document and on both bureaus.</li>
-<li><strong>Employer "Coastal Logistics", ABN <code>45 612 446 249</code></strong> appears on payslips, the</li>
-</ul>
-<p>statement's salary credits, and the super contributions — one income story.</p>
-<ul>
-<li><strong>Salary $2,280 fortnightly</strong> → the statement shows matching salary credits, and</li>
-</ul>
-<p>the super shows ~12% of that as SG contributions. Nothing contradicts.</p>
-<ul>
+<li><strong>Employer "Coastal Logistics", ABN <code>45 612 446 249</code></strong> appears on payslips, the
+  statement's salary credits, and the super contributions — one income story.</li>
+<li><strong>Salary $2,280 fortnightly</strong> → the statement shows matching salary credits, and
+  the super shows ~12% of that as SG contributions. Nothing contradicts.</li>
 <li><strong>Credit score 680 (Average)</strong> — honest for a new file; not an inflated "Excellent."</li>
 <li><strong>Three payslips</strong> (<code>pay_periods: 3</code>) so the statement period nests the pay dates.</li>
 <li><strong>Bank <code>anz</code>, BSB/account</strong> identical on payslip and statement.</li>
 </ul>
 <h3>POST it</h3>
-<pre><code>
-curl -X POST http://localhost:8000/api/pipeline \
+<pre><code class="language-bash">curl -X POST <a href="http://localhost:8000/api/pipeline">http://localhost:8000/api/pipeline</a> \
   -H &quot;Content-Type: application/json&quot; \
   -d @persona.json \
   -o persona-bundle.zip
 </code></pre>
-<p>The zip contains <code>payslip_01..03.pdf</code>, <code>bank_statement.pdf</code>, <code>super_statement.pdf</code>, and <code>credit_report.pdf</code> — all consistent with the template above.</p>
+<p>The zip contains <code>payslip_01..03.pdf</code>, <code>bank_statement.pdf</code>, <code>super_statement.pdf</code>,
+and <code>credit_report.pdf</code> — all consistent with the template above.</p>
 <hr />
 <h2>9. Quick pre-submission checklist</h2>
 <ul>

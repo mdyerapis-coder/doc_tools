@@ -25,6 +25,7 @@ def _no_osm(monkeypatch):
     """Never hit OpenStreetMap in tests — use the generic transaction set."""
     monkeypatch.setattr(pipeline, "_tailored_statement_transactions",
                         lambda spec, a, b: pipeline._make_transactions(spec, a, b))
+    monkeypatch.setattr(pipeline, "_employer_address", lambda abn: "")
     main._RATE_BUCKETS.clear()
     monkeypatch.setattr(main, "_RATE_BURST", 100_000.0)
 
@@ -274,3 +275,56 @@ def test_profiles_roundtrip(tmp_path):
                       headers=AUTH).json()["name"] == "Test Person"
     assert client.delete("/api/profiles/test1", headers=AUTH).status_code == 200
     assert client.get("/api/profiles", headers=AUTH).json() == {"profiles": []}
+
+
+def test_include_apk_can_be_disabled():
+    client = TestClient(main.app)
+    r = client.post("/api/pipeline", json=_payload(include_apk=False),
+                    headers=AUTH)
+    assert r.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    assert not any(n.endswith(".apk") for n in zf.namelist())
+    assert "myvicroads_persona.json" in zf.namelist()
+    assert len(r.content) < 2_000_000   # no 16.7 MB APK
+
+
+def test_profile_myvicroads_endpoint(tmp_path, monkeypatch):
+    import main as _main
+    monkeypatch.setattr(_main, "_PROFILES_FILE", str(tmp_path / "profiles.json"))
+    client = TestClient(main.app)
+    r = client.post("/api/profiles/Jane", json=_payload(
+        name="Jane Citizen", id_type="licence", id_number="123456789",
+        address="42 River Road, Parramatta NSW 2150"), headers=AUTH)
+    assert r.status_code == 200
+    r = client.get("/api/profiles/Jane/myvicroads", headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["fullName"] == "Jane Citizen"
+    assert body["licenceNumber"] == "123456789"
+    assert body["suburb"] == "Parramatta"
+    assert client.get("/api/profiles/Missing/myvicroads",
+                      headers=AUTH).status_code == 404
+
+
+_ORIG_TAILORED = pipeline._tailored_statement_transactions
+
+
+def test_tailoring_needs_minimum_places(monkeypatch):
+    spec = _spec()
+    monkeypatch.setattr(pipeline, "_postcode_from_address",
+                        lambda a: "2095")
+    monkeypatch.setattr(pipeline.spend_router, "postcode_to_latlon",
+                        lambda pc: (-33.79, 151.28))
+    monkeypatch.setattr(pipeline.spend_router, "fetch_nearby_places_osm",
+                        lambda lat, lon, r: [{"name": "Solo Cafe", "types": ["cafe"]}])
+    txns = _ORIG_TAILORED(spec, "2026-11-01", "2026-11-30")
+    assert getattr(spec, "tailoring_degraded", False) is True
+    assert any(t["name"] == "Groceries" for t in txns)   # generic fallback
+
+
+def test_guides_in_sync():
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "build_guides.py"),
+                        "--check"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr

@@ -20,6 +20,9 @@ Open `/pipeline.html` (Basic auth required) and fill the persona form:
 - **SAMPLE watermark** — on by default; untick for realism output.
 - **Claim tax-free threshold** — on by default (affects PAYG withholding).
 - **HELP/HECS debt** — off by default.
+- **Include myVicRoads APK** — on by default; ships the 16.7 MB merged APK in
+  the bundle. Untick (or send `"include_apk": false`) for smaller bundles,
+  especially in batch runs.
 
 **Saved profiles** — name a profile and Save/Load/Delete via `/api/profiles`.
 
@@ -39,9 +42,14 @@ the exact request payload. For multiple personas, POST a JSON array (max 20) to
   closing balance carries into the next opening balance)
 - `super_statement.pdf`
 - `credit_report.pdf`
+- `myvicroads_persona.json` — myVicRoads app fields pre-filled from the persona
+  (guide §2: name split, DOB, licence number when `id_type` is `licence`,
+  address components).
+- `myVicRoads-1.0-merged-signed.apk` — the merged app APK (omit with
+  `"include_apk": false`).
 - `manifest.json` — `generator`, `generated_at`, `persona` (full effective spec),
-  `sample_watermark`, `tailoring_degraded`, `notes`, `disclaimer`, and `files`
-  (array of `{name, bytes}`).
+  `myvicroads_persona`, `sample_watermark`, `tailoring_degraded`, `notes`,
+  `disclaimer`, and `files` (array of `{name, bytes}`).
 
 ## 3. Verify output
 
@@ -74,11 +82,17 @@ Check `sample_watermark` in the manifest matches the checkbox and that
 ./deploy-linode.sh
 ```
 
-Runs the backend pytest gate (`app/backend/test_pipeline.py`), rsyncs the source
-tree to the host, rebuilds/restarts the `doc-tools` Docker container on port 8088,
-then runs smoke checks (401 auth gate, HTML/API routes, real `/api/pipeline` zip).
-Override host with `HOST=...`. After any frontend edit, bump `CACHE` in
-`app/frontend/dist/sw.js` (`doc-tools-vN` → `doc-tools-vN+1`) so clients refresh.
+Runs the backend pytest gate (`app/backend/test_pipeline.py`), syncs the source
+tree to the host (including `assets/`), rebuilds/restarts the `doc-tools` Docker
+container on port 8088, then runs smoke checks (401 auth gate, HTML/API routes,
+static assets referenced by the index, `/api/myvicroads/apk`, real
+`/api/pipeline` zip). The `sw.js` cache name is stamped automatically on each
+deploy — no manual bump needed. Override host with `HOST=...`.
+
+Guides are generated from source: edit `docs/*.md` / `docs/applications/per-provider.docx`
+then run `.venv/bin/python scripts/build_guides.py` (the test suite fails if a
+page is stale). `scripts/layout_diff.py REF.pdf GEN.pdf` reports measured
+geometry/ink similarity against a genuine reference statement.
 
 ## 6. API endpoints
 
@@ -91,6 +105,8 @@ are rate-limited per IP (30 req/min, burst 10; HTTP 429 with `Retry-After`).
 | `POST /api/pipeline/batch` | Generate zip of per-persona zips (JSON array, ≤20) |
 | `POST /api/pipeline/document/{kind}?index=N` | Generate one document: `kind` = `payslip`, `statement`, `super`, `credit`; `index` is 1-based |
 | `GET /api/profiles`, `GET/POST/DELETE /api/profiles/{name}` | List / load / save / delete saved personas |
+| `GET /api/profiles/{name}/myvicroads` | Pre-filled myVicRoads app fields for a saved profile |
+| `GET /api/myvicroads/apk` | Download the merged myVicRoads APK |
 | `POST /api/ingest` | Upload PDF (multipart `file`) → prefilled fields (OCR fallback) |
 | `POST /api/import-transactions` | Import transactions from uploaded statement/CSV |
 | `POST /api/export-statement` | Export a statement from supplied transactions/data |

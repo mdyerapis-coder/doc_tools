@@ -18,7 +18,7 @@ import pandas as pd
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, FileResponse
+from fastapi.responses import Response, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import List
@@ -29,6 +29,7 @@ from payslip_generator import (
     generate_payslip_bytes,
 )
 from pipeline import PersonaSpec, run_pipeline, _vicroads_apk_path
+import pipeline as pipeline_module
 
 app = FastAPI(title="Payslip Generator API")
 
@@ -46,10 +47,55 @@ _DOC_TOOLS_USER = os.environ.get("DOC_TOOLS_USER", "admin")
 _DOC_TOOLS_PASSWORD = os.environ.get("DOC_TOOLS_PASSWORD", "change-me")
 
 
-# --- Per-IP rate limiting (token bucket, in-memory) ---
+# --- Per-IP rate limiting (token bucket; persisted so a deploy doesn't reset) ---
 _RATE_BUCKETS: dict[str, tuple[float, float]] = {}
 _RATE_LIMIT = 30.0        # requests per minute per IP for /api routes
 _RATE_BURST = 10.0
+_RATE_STATE_FILE = os.path.join(
+    os.environ.get("DOC_TOOLS_DATA_DIR") or "/tmp", ".doc_tools_rate.json")
+
+
+def _rate_load() -> None:
+    """Reload buckets written by the previous process (survives restarts)."""
+    import time
+    try:
+        with open(_RATE_STATE_FILE) as f:
+            saved = json.load(f)
+    except Exception:
+        return
+    now = time.monotonic()
+    wall = time.time()
+    for ip, rec in saved.items():
+        tokens = float(rec.get("tokens", 0.0))
+        # Wall-clock epoch lets a restart keep the tokens earned since then.
+        elapsed = max(0.0, wall - float(rec.get("epoch", wall)))
+        tokens = min(_RATE_BURST, tokens + elapsed * _RATE_LIMIT / 60.0)
+        _RATE_BUCKETS[ip] = (tokens, now)
+
+
+_last_rate_save = 0.0
+
+
+def _rate_save(throttled: bool = True) -> None:
+    """Persist buckets; throttled to at most once every 2 s to avoid I/O on
+    every request."""
+    import time
+    global _last_rate_save
+    now = time.time()
+    if throttled and now - _last_rate_save < 2.0:
+        return
+    _last_rate_save = now
+    try:
+        tmp = _RATE_STATE_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({ip: {"tokens": t, "epoch": now}
+                       for ip, (t, _ts) in _RATE_BUCKETS.items()}, f)
+        os.replace(tmp, _RATE_STATE_FILE)
+    except OSError:
+        pass
+
+
+_rate_load()
 
 
 @app.middleware("http")
@@ -64,10 +110,12 @@ async def rate_limit_gate(request, call_next):
         tokens = min(_RATE_BURST, tokens + (now - ts) * _RATE_LIMIT / 60.0)
         if tokens < 1.0:
             _RATE_BUCKETS[ip] = (tokens, now)
+            _rate_save()
             return Response(status_code=429, content="Rate limit exceeded",
                             media_type="text/plain",
                             headers={"Retry-After": "10"})
         _RATE_BUCKETS[ip] = (tokens - 1.0, now)
+        _rate_save()
     return await call_next(request)
 
 
@@ -581,6 +629,7 @@ class PipelineRequest(BaseModel):
     address:           str = Field(default="", max_length=200)
     employer:          str = Field(default="", max_length=160)
     employer_abn:      str = Field(default="", max_length=20)
+    employer_address:  str = Field(default="", max_length=200)
     position:          str = Field(default="", max_length=120)
     department:        str = Field(default="", max_length=120)
     employment_type:   str = "Full-time"
@@ -607,6 +656,7 @@ class PipelineRequest(BaseModel):
     sample_watermark:  bool = True
     tax_free_threshold: bool = True
     help_debt:         bool = False
+    include_apk:       bool = True       # ship the myVicRoads APK in the bundle
 
 
 def _to_spec(req: PipelineRequest) -> PersonaSpec:
@@ -614,6 +664,7 @@ def _to_spec(req: PipelineRequest) -> PersonaSpec:
         name=req.name, id_type=req.id_type, id_number=req.id_number,
         dob=req.dob, address=req.address,
         employer=req.employer, employer_abn=req.employer_abn,
+        employer_address=req.employer_address,
         position=req.position, department=req.department,
         employment_type=req.employment_type, award=req.award,
         salary_per_period=req.salary_per_period,
@@ -631,6 +682,7 @@ def _to_spec(req: PipelineRequest) -> PersonaSpec:
         tax_free_threshold=req.tax_free_threshold,
         help_debt=req.help_debt,
     )
+    spec.include_apk = req.include_apk
     errs = spec.validate()
     if errs:
         raise HTTPException(422, "; ".join(errs))
@@ -648,7 +700,7 @@ def _bundle_response(req: PipelineRequest) -> Response:
     result = _run(_to_spec(req))
     slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
     return Response(
-        content=result.as_zip(),
+        content=result.as_zip(include_apk=req.include_apk),
         media_type="application/zip",
         headers={"Content-Disposition":
                  f'attachment; filename="{slug}-bundle.zip"',
@@ -665,21 +717,31 @@ def pipeline(req: PipelineRequest):
 @app.post("/api/pipeline/batch")
 def pipeline_batch(reqs: List[PipelineRequest]):
     """One zip per persona, bundled into a single archive (max 20 personas)."""
-    import zipfile
     if not reqs:
         raise HTTPException(422, "No personas supplied")
     if len(reqs) > 20:
         raise HTTPException(422, "Batch is limited to 20 personas")
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for req in reqs:
-            result = _run(_to_spec(req))
-            slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
-            z.writestr(f"{slug}/bundle.zip", result.as_zip())
-    buf.seek(0)
-    return Response(content=buf.read(), media_type="application/zip",
-                    headers={"Content-Disposition":
-                             'attachment; filename="batch-bundles.zip"'})
+    return StreamingResponse(
+        _stream_batch_zip(reqs), media_type="application/zip",
+        headers={"Content-Disposition":
+                 'attachment; filename="batch-bundles.zip"'})
+
+
+def _stream_batch_zip(reqs: List[PipelineRequest]):
+    """Yield the batch archive in chunks; the archive is spooled to disk
+    beyond 4 MB so memory stays bounded for large batches."""
+    import zipfile
+    import tempfile
+    with tempfile.SpooledTemporaryFile(max_size=4 * 1024 * 1024) as tmp:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for req in reqs:
+                result = _run(_to_spec(req))
+                slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
+                z.writestr(f"{slug}/bundle.zip",
+                           result.as_zip(include_apk=req.include_apk))
+        tmp.seek(0)
+        while chunk := tmp.read(256 * 1024):
+            yield chunk
 
 
 @app.post("/api/pipeline/document/{kind}")
@@ -760,6 +822,16 @@ def delete_profile(name: str):
     del profiles[name]
     _save_profiles(profiles)
     return {"deleted": name}
+
+
+@app.get("/api/profiles/{name}/myvicroads")
+def profile_myvicroads_persona(name: str):
+    """Pre-filled myVicRoads app fields for a saved profile (guide §2)."""
+    profile = _load_profiles().get(name)
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    spec = _to_spec(PipelineRequest(**profile))
+    return pipeline_module._vicroads_persona(spec)
 
 
 # ── Document ingest → persona prefill ─────────────────────────────────────────

@@ -265,6 +265,7 @@
           <label><input type="checkbox" id="sample_watermark" checked /> SAMPLE watermark</label>
           <label><input type="checkbox" id="tax_free_threshold" checked /> Claim tax-free threshold</label>
           <label><input type="checkbox" id="help_debt" /> HELP/HECS debt</label>
+          <label><input type="checkbox" id="include_apk" checked /> Include myVicRoads APK</label>
         </div>
       </div>
       <h2>Saved profiles</h2>
@@ -277,6 +278,7 @@
           <button type="button" class="ghost" id="profile-save">Save</button>
           <button type="button" class="ghost" id="profile-load">Load</button>
           <button type="button" class="ghost" id="profile-delete">Delete</button>
+          <button type="button" class="ghost" id="profile-vicroads" title="Download the pre-filled myVicRoads app fields for the selected profile">myVicRoads JSON</button>
         </div>
       </div>
       <h2>Prefill from a real document</h2>
@@ -380,7 +382,8 @@
       account_type: val("account_type"),
       sample_watermark: document.getElementById("sample_watermark").checked,
       tax_free_threshold: document.getElementById("tax_free_threshold").checked,
-      help_debt: document.getElementById("help_debt").checked
+      help_debt: document.getElementById("help_debt").checked,
+      include_apk: document.getElementById("include_apk").checked
     };
   }
 
@@ -411,6 +414,20 @@
     if (!name) { return; }
     fetch(location.origin + "/api/profiles/" + encodeURIComponent(name),
           { method: "DELETE" }).then(refreshProfiles);
+  });
+  document.getElementById("profile-vicroads").addEventListener("click", function () {
+    var name = document.getElementById("profile-list").value;
+    if (!name) { return; }
+    fetch(location.origin + "/api/profiles/" + encodeURIComponent(name) + "/myvicroads")
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "myvicroads_persona.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
   });
   document.getElementById("profile-load").addEventListener("click", function () {
     var name = document.getElementById("profile-list").value;

@@ -13,7 +13,7 @@
   header a { color:var(--accent); text-decoration:none; font-size:14px; }
   header a:hover { text-decoration:underline; }
   main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
   h1,h2,h3 { line-height:1.3; }
   h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
   h3 { font-size:16px; margin:20px 0 8px; }
@@ -28,67 +28,139 @@
   th { background:#1b2340; }
   blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
 </style>
 </head>
 <body>
 <header>
   <a href="/">&#8592; Back to doc_tools</a>
-  <h1>myVicRoads Source-ID Reference</h1>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+  </nav>
 </header>
 <main>
-  <div class="card" id="myvicroads">
+  <div class="card" id="guide">
 <h1>myVicRoads App — Source-ID Reference for the doc_tools Pipeline</h1>
-<p><strong>What this is:</strong> the official myVicRoads Android app (VicRoads, package <code>au.gov.vic.myvicroads</code>), merged from its Play Store split APKs into one sideloadable, re-signed APK, included here as the **source-ID reference for Victorian driver's licences** — the <code>licence</code> anchor in the persona pipeline.</p>
-<p><strong>Bundle location:</strong> <code>assets/myVicRoads-1.0-merged-signed.apk</code> (16.7 MB, merged from <code>myvicroads-base.apk</code> + <code>split_config.en</code> + <code>split_config.tvdpi</code> + <code>split_config.x86_64</code>, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus <code>myvicroads_persona.json</code> with the persona fields pre-filled for the app's editable screens. <a href="/api/myvicroads/apk">Download the merged APK &rarr;</a></p>
+<p><strong>What this is:</strong> the official myVicRoads Android app (VicRoads, package
+<code>au.gov.vic.myvicroads</code>), merged from its Play Store split APKs into one
+sideloadable, re-signed APK, included here as the <strong>source-ID reference for
+Victorian driver's licences</strong> — the <code>licence</code> anchor in the persona pipeline.</p>
+<p><strong>Bundle location:</strong> <code>assets/myVicRoads-1.0-merged-signed.apk</code> (16.7 MB, merged
+from <code>myvicroads-base.apk</code> + <code>split_config.en</code> + <code>split_config.tvdpi</code> +
+<code>split_config.x86_64</code>, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus <code>myvicroads_persona.json</code> with the persona fields pre-filled for the app's editable screens. <a href="/api/myvicroads/apk">Download the merged APK</a>.</p>
 <hr />
 <h2>1. Installing the merged APK</h2>
-<p>The merged APK replaces the four Play splits with a single installable file. It is signed with a <strong>debug certificate</strong> (CN=Android Debug), so it installs via sideload but will not auto-update from Google Play.</p>
-<pre><code>
-# via adb (device or emulator)
+<p>The merged APK replaces the four Play splits with a single installable file.
+It is signed with a <strong>debug certificate</strong> (CN=Android Debug), so it installs
+via sideload but will not auto-update from Google Play.</p>
+<pre><code class="language-bash"># via adb (device or emulator)
 adb install -r assets/myVicRoads-1.0-merged-signed.apk
 
 # or just copy the APK to the phone and tap it (allow unknown sources)
 </code></pre>
-<p>If you prefer the original splits (e.g. to keep Play auto-update), they remain at <code>~/Archive/apks/myVicRoads-apks/</code> — install all four together with <code>adb install-multiple</code>.</p>
+<p>If you prefer the original splits (e.g. to keep Play auto-update), they remain
+at <code>~/Archive/apks/myVicRoads-apks/</code> — install all four together with
+<code>adb install-multiple</code>.</p>
 <hr />
 <h2>2. Editable fields in the app</h2>
-<p>The app's data model (extracted from its DEX) exposes these fields. Each maps to a persona field in the <code>doc_tools</code> pipeline:</p>
-<table><thead><tr><th>App field (data model)</th><th>What it is</th><th>Persona mapping</th></tr></thead><tbody>
-<tr><td><code>fullName</code></td><td>Full name on the licence</td><td><code>name</code> — must match everywhere</td></tr>
-<tr><td><code>givenName</code> / <code>familyName</code></td><td>Given name / surname</td><td>Consistency check against <code>name</code></td></tr>
-<tr><td><code>birthDate</code></td><td>Date of birth</td><td><code>dob</code> (<code>YYYY-MM-DD</code>)</td></tr>
-<tr><td><code>licenceNumber</code></td><td>Victorian licence number</td><td><code>id_number</code> when <code>id_type: "licence"</code></td></tr>
-<tr><td><code>gender</code></td><td>Gender on record</td><td>Optional; keep consistent if used</td></tr>
-<tr><td><code>height</code></td><td>Height on record</td><td>Optional, not pipeline-relevant</td></tr>
-<tr><td><code>signature</code></td><td>Signature on file</td><td>Not pipeline-relevant</td></tr>
-<tr><td><code>selfie</code> / photo capture</td><td>Live photo for renewal</td><td>Not pipeline-relevant</td></tr>
-<tr><td><code>emailAddress</code></td><td>Account email</td><td>Not on the licence; account-level only</td></tr>
-<tr><td><code>phoneNumber</code></td><td>Account phone</td><td>Not on the licence; account-level only</td></tr>
-<tr><td><code>suburb</code> / <code>state</code> / <code>postcode</code> / <code>postalCode</code></td><td>Address components</td><td><code>address</code> — licence carries address in VIC</td></tr>
-<tr><td><code>addressLine</code> (HolderAddress)</td><td>Full address line</td><td><code>address</code></td></tr>
-</tbody></table>
+<p>The app's data model (extracted from its DEX) exposes these fields. Each maps
+to a persona field in the <code>doc_tools</code> pipeline:</p>
+<table>
+<thead>
+<tr>
+<th>App field (data model)</th>
+<th>What it is</th>
+<th>Persona mapping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fullName</code></td>
+<td>Full name on the licence</td>
+<td><code>name</code> — must match everywhere</td>
+</tr>
+<tr>
+<td><code>givenName</code> / <code>familyName</code></td>
+<td>Given name / surname</td>
+<td>Consistency check against <code>name</code></td>
+</tr>
+<tr>
+<td><code>birthDate</code></td>
+<td>Date of birth</td>
+<td><code>dob</code> (<code>YYYY-MM-DD</code>)</td>
+</tr>
+<tr>
+<td><code>licenceNumber</code></td>
+<td>Victorian licence number</td>
+<td><code>id_number</code> when <code>id_type: "licence"</code></td>
+</tr>
+<tr>
+<td><code>gender</code></td>
+<td>Gender on record</td>
+<td>Optional; keep consistent if used</td>
+</tr>
+<tr>
+<td><code>height</code></td>
+<td>Height on record</td>
+<td>Optional, not pipeline-relevant</td>
+</tr>
+<tr>
+<td><code>signature</code></td>
+<td>Signature on file</td>
+<td>Not pipeline-relevant</td>
+</tr>
+<tr>
+<td><code>selfie</code> / photo capture</td>
+<td>Live photo for renewal</td>
+<td>Not pipeline-relevant</td>
+</tr>
+<tr>
+<td><code>emailAddress</code></td>
+<td>Account email</td>
+<td>Not on the licence; account-level only</td>
+</tr>
+<tr>
+<td><code>phoneNumber</code></td>
+<td>Account phone</td>
+<td>Not on the licence; account-level only</td>
+</tr>
+<tr>
+<td><code>suburb</code> / <code>state</code> / <code>postcode</code> / <code>postalCode</code></td>
+<td>Address components</td>
+<td><code>address</code> — licence carries address in VIC</td>
+</tr>
+<tr>
+<td><code>addressLine</code> (HolderAddress)</td>
+<td>Full address line</td>
+<td><code>address</code></td>
+</tr>
+</tbody>
+</table>
 <h3>Field rules for the persona (VIC licence anchor)</h3>
-<ul>
-<li><strong><code>fullName</code> + <code>birthDate</code> are the anchor.</strong> Every derived document (payslip,</li>
-</ul>
-<p>statement, super, credit report) must carry the same name and DOB as the licence shows.</p>
-<ul>
-<li><strong><code>licenceNumber</code> format:</strong> Victorian licences are 8–10 digits (newer cards</li>
-</ul>
-<p>use a 10-digit number; older 8-digit forms still exist). The pipeline's <code>licence</code> pattern accepts 5–12 alphanumeric chars, so any genuine VIC number passes.</p>
-<ul>
-<li><strong>Address:</strong> a VIC licence carries the holder's address — use it to anchor</li>
-</ul>
-<p><code>address</code> in the persona so the statement and credit report match.</p>
-<ul>
-<li><strong>Account-level fields</strong> (<code>emailAddress</code>, <code>phoneNumber</code>) are <em>not</em> on the</li>
-</ul>
-<p>licence document — don't put them on derived documents as if they were ID fields.</p>
+<ol>
+<li><strong><code>fullName</code> + <code>birthDate</code> are the anchor.</strong> Every derived document (payslip,
+   statement, super, credit report) must carry the same name and DOB as the
+   licence shows.</li>
+<li><strong><code>licenceNumber</code> format:</strong> Victorian licences are 8–10 digits (newer cards
+   use a 10-digit number; older 8-digit forms still exist). The pipeline's
+   <code>licence</code> pattern accepts 5–12 alphanumeric chars, so any genuine VIC number
+   passes.</li>
+<li><strong>Address:</strong> a VIC licence carries the holder's address — use it to anchor
+   <code>address</code> in the persona so the statement and credit report match.</li>
+<li><strong>Account-level fields</strong> (<code>emailAddress</code>, <code>phoneNumber</code>) are <em>not</em> on the
+   licence document — don't put them on derived documents as if they were ID
+   fields.</li>
+</ol>
 <hr />
 <h2>3. How it fits the pipeline</h2>
-<p>The credit guide (<code>docs/credit_check_guide.md</code>, §1) lists three valid source IDs: passport, driver's licence, Medicare. The myVicRoads app is the reference for the <strong>driver's licence</strong> anchor in Victoria:</p>
-<pre><code>
-{
+<p>The credit guide (<code>docs/credit_check_guide.md</code>, §1) lists three valid source
+IDs: passport, driver's licence, Medicare. The myVicRoads app is the reference
+for the <strong>driver's licence</strong> anchor in Victoria:</p>
+<pre><code class="language-json">{
   &quot;name&quot;: &quot;Alex Morgan&quot;,
   &quot;id_type&quot;: &quot;licence&quot;,
   &quot;id_number&quot;: &quot;10 234 567&quot;,
@@ -98,26 +170,45 @@ adb install -r assets/myVicRoads-1.0-merged-signed.apk
 }
 </code></pre>
 <ul>
-<li>The GUI at <code>/pipeline.html</code> has a <strong>Source ID type</strong> selector — pick</li>
+<li>The GUI at <code>/pipeline.html</code> has a <strong>Source ID type</strong> selector — pick
+  <em>Driver's licence</em> and the ID-number hint shows the VIC format.</li>
+<li>The generated credit report prints <code>Verified Source ID: Licence {number}</code> in
+  its Personal Details block.</li>
+<li>The VIC licence number on a real card is 8–10 digits; the app's licence view
+  (<code>ShowHideLicenceCardNumber</code>) is where a reviewer would confirm it.</li>
 </ul>
-<p><em>Driver's licence</em> and the ID-number hint shows the VIC format.</p>
-<ul>
-<li>The generated credit report prints <code>Verified Source ID: Licence {number}</code> in</li>
-</ul>
-<p>its Personal Details block.</p>
-<ul>
-<li>The VIC licence number on a real card is 8–10 digits; the app's licence view</li>
-</ul>
-<p>(<code>ShowHideLicenceCardNumber</code>) is where a reviewer would confirm it.</p>
 <hr />
 <h2>4. Merge details (for reproducibility)</h2>
-<table><thead><tr><th>Step</th><th>Detail</th></tr></thead><tbody>
-<tr><td>Source splits</td><td><code>myvicroads-base.apk</code> (23 MB), <code>split_config.en.apk</code> (86 KB), <code>split_config.tvdpi.apk</code> (237 KB), <code>split_config.x86_64.apk</code> (6 MB)</td></tr>
-<tr><td>Merge</td><td>Base contents first, split contents layered on top (disjoint resource dirs); old <code>BNDLTOOL.*</code>/<code>MANIFEST.MF</code> signatures dropped</td></tr>
-<tr><td>Re-sign</td><td><code>META-INF/MANIFEST.MF</code> (SHA-256 per entry) + <code>MYVICTOOLS.SF</code> + PKCS#7 <code>MYVICTOOLS.RSA</code> over a self-signed debug cert (CN=Android Debug, RSA 2048)</td></tr>
-<tr><td>Verified</td><td>1194 entries, 0 digest mismatches, signature block verifies, <code>AndroidManifest.xml</code> + both DEX files present</td></tr>
-<tr><td>Package</td><td><code>au.gov.vic.myvicroads</code> (confirmed from binary manifest)</td></tr>
-</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source splits</td>
+<td><code>myvicroads-base.apk</code> (23 MB), <code>split_config.en.apk</code> (86 KB), <code>split_config.tvdpi.apk</code> (237 KB), <code>split_config.x86_64.apk</code> (6 MB)</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>Base contents first, split contents layered on top (disjoint resource dirs); old <code>BNDLTOOL.*</code>/<code>MANIFEST.MF</code> signatures dropped</td>
+</tr>
+<tr>
+<td>Re-sign</td>
+<td><code>META-INF/MANIFEST.MF</code> (SHA-256 per entry) + <code>MYVICTOOLS.SF</code> + PKCS#7 <code>MYVICTOOLS.RSA</code> over a self-signed debug cert (CN=Android Debug, RSA 2048)</td>
+</tr>
+<tr>
+<td>Verified</td>
+<td>1194 entries, 0 digest mismatches, signature block verifies, <code>AndroidManifest.xml</code> + both DEX files present</td>
+</tr>
+<tr>
+<td>Package</td>
+<td><code>au.gov.vic.myvicroads</code> (confirmed from binary manifest)</td>
+</tr>
+</tbody>
+</table>
   </div>
 </main>
 </body>

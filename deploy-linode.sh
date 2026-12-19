@@ -21,6 +21,15 @@ if [ -x "$SRC/.venv/bin/python" ]; then
   (cd "$SRC/app/backend" && "$SRC/.venv/bin/python" -m pytest test_pipeline.py -q)
 fi
 
+# Cache-bust the service worker on every deploy (M-04): a monotonic UTC stamp
+# forces clients to drop a stale shell without a manual version bump.
+SW="$SRC/app/frontend/dist/sw.js"
+if [ -f "$SW" ]; then
+  STAMP=$(date -u +%Y%m%d%H%M)
+  sed -i -E "s/const CACHE  = 'doc-tools-[^']*'/const CACHE  = 'doc-tools-$STAMP'/" "$SW"
+  echo "service worker cache -> doc-tools-$STAMP"
+fi
+
 # 1. Sync source (exclude venv/caches — assets/ ships in the image)
 rsync -a -e "ssh -o ConnectTimeout=10" \
   --exclude='.venv' --exclude='__pycache__' \
@@ -58,9 +67,16 @@ code=\$(curl -s -o /dev/null -w '%{http_code}' "\$BASE/")
 code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/myvicroads/apk")
 [ "\$code" = "200" ] || { echo "expected 200 on /api/myvicroads/apk, got \$code"; exit 1; }
 # authenticated pages + api respond
-for path in / /pipeline.html /api/settings /api/health; do
+for path in / /pipeline.html /api/settings /api/health /guide-applications.html; do
   code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")
   [ "\$code" = "200" ] || { echo "expected 200 on \$path, got \$code"; exit 1; }
+done
+# every static asset referenced by the index must resolve (guards the
+# blank-page failure mode M-01: HTML 200 but JS/CSS 404)
+for asset in \$(curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/" \
+    | grep -oE '(src|href)="/assets/[^"]+"' | cut -d'"' -f2 | sort -u); do
+  code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$asset")
+  [ "\$code" = "200" ] || { echo "static asset \$asset returned \$code"; exit 1; }
 done
 # a real pipeline run produces a zip bundle
 curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" -X POST "\$BASE/api/pipeline" \

@@ -136,6 +136,35 @@ def _fmt_date_short(iso: str) -> str:
 def _fmt_money(v: float) -> str:
     return f"${v:,.2f}"
 
+# Per-bank print conventions (measured from the real statements studied):
+#   balance_suffix — CR/DR suffix on balances (CommBank prints "CR"; ANZ prints "DR")
+#   date_style     — "short" (DD/MM/YY, ING/ANZ/NAB) or "long" (DD/MM/YYYY)
+#   summary_labels — wording of the balance summary lines
+#   monospace_dates — month names in the date column (ANZ/Suncorp print "03 SEP")
+_BANK_PROFILES = {
+    "cba":      {"balance_suffix": "CR", "date_style": "short",
+                 "summary_labels": ("Opening balance", "Total credits",
+                                    "Total debits", "Closing balance")},
+    "anz":      {"balance_suffix": "DR", "date_style": "short",
+                 "summary_labels": ("Opening balance", "Total deposits",
+                                    "Total withdrawals", "Closing balance")},
+    "ing":      {"balance_suffix": "",   "date_style": "short",
+                 "summary_labels": ("Opening balance", "Total money in",
+                                    "Total money out", "Closing balance")},
+    "suncorp":  {"balance_suffix": "",   "date_style": "short",
+                 "summary_labels": ("Opening balance", "Total deposits",
+                                    "Total withdrawals", "Closing balance")},
+}
+
+
+def _bank_profile(bank_key: str) -> dict:
+    return _BANK_PROFILES.get(bank_key, {
+        "balance_suffix": "", "date_style": "short",
+        "summary_labels": ("Opening balance", "Total money in",
+                           "Total money out", "Closing balance"),
+    })
+
+
 def _parse_period(iso: str) -> str:
     try:
         return datetime.strptime(iso, "%Y-%m-%d").strftime("%d %B %Y")
@@ -249,11 +278,16 @@ def generate_statement_pdf(
 
     total_debits  = sum(float(r["amount"]) for r in rows if r.get("type") != "income")
     total_credits = sum(float(r["amount"]) for r in rows if r.get("type") == "income")
+    prof = _bank_profile(bank_key)
+    bal_suffix = prof["balance_suffix"]
 
     def _bal(v: float) -> str:
-        """Balance, printed with a DR suffix when overdrawn (ANZ style)."""
+        """Balance with the bank's own convention: ANZ prints DR when
+        overdrawn, CommBank prints CR on every balance."""
         if v < 0:
             return f"${abs(v):,.2f}DR"
+        if bal_suffix == "CR":
+            return f"${v:,.2f}CR"
         return f"${v:,.2f}"
 
     usable_w = W - 2 * SIDE_M
@@ -278,11 +312,12 @@ def generate_statement_pdf(
         ("VALIGN",        (0, 0), (-1, -1), "TOP"),
     ]))
 
+    lbl = prof["summary_labels"]
     bal_rows = [
-        ("Opening balance",  _fmt_money(opening_balance)),
-        ("Total money in",   _fmt_money(total_credits)),
-        ("Total money out",  _fmt_money(total_debits)),
-        ("Closing balance",  _bal(closing_balance)),
+        (lbl[0], _fmt_money(opening_balance)),
+        (lbl[1], _fmt_money(total_credits)),
+        (lbl[2], _fmt_money(total_debits)),
+        (lbl[3], _bal(closing_balance)),
     ]
     bal_data = [[Paragraph("Account balance summary", bold)]] + [
         [Paragraph(lbl, small), Paragraph(val, bold_r)] for lbl, val in bal_rows

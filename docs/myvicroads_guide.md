@@ -7,7 +7,7 @@ Victorian driver's licences** — the `licence` anchor in the persona pipeline.
 
 **Bundle location:** `assets/myVicRoads-1.0-merged-signed.apk` (16.7 MB, merged
 from `myvicroads-base.apk` + `split_config.en` + `split_config.tvdpi` +
-`split_config.x86_64`, re-signed with a debug certificate).
+`split_config.x86_64`, re-signed with a debug certificate). Every generated bundle includes a copy of the APK plus `myvicroads_persona.json` with the persona fields pre-filled for the app's editable screens. [Download the merged APK](/api/myvicroads/apk).
 
 ---
 
