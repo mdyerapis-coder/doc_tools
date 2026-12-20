@@ -8,6 +8,8 @@ amount/balance notation, sub-lines and footer legal line.
 """
 import html
 import io
+import os
+from functools import partial
 import zlib
 from datetime import datetime, timedelta
 
@@ -16,6 +18,7 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
@@ -33,6 +36,75 @@ BODY = 9.5
 SUB = 8.5
 SMALL = 8.0
 HEAD = 11.5
+
+_ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+# Exact colours measured from the genuine ANZ and Up/Bendigo statements.
+_ANZ_BLUE = colors.HexColor("#0090bd")
+_ANZ_SKY = colors.HexColor("#35a1d7")
+_ANZ_CYAN = colors.HexColor("#0692ce")
+_ANZ_BAND = colors.HexColor("#EBF3F9")
+_UP_INK = colors.HexColor("#242430")
+_UP_MUTED = colors.HexColor("#797980")
+_UP_GREEN = colors.HexColor("#00bb83")
+_UP_GREY = colors.HexColor("#F3F3F3")
+_UP_RULE = colors.HexColor("#E9E8E8")
+
+
+def _casset(name):
+    path = os.path.join(_ASSET_DIR, name)
+    return path if os.path.exists(path) else None
+
+
+def _cimg(c, H, name, x0, y0, x1, y1):
+    """Draw an asset image at a top-down bounding box (pt)."""
+    path = _casset(name)
+    if path:
+        c.drawImage(path, x0, H - y1, width=x1 - x0, height=y1 - y0,
+                    mask="auto", preserveAspectRatio=False)
+
+
+def _ct(c, H, x, origin_y, text, size, font="Helvetica", color=INK,
+        align="left"):
+    """Canvas text at a top-down baseline origin matching the reference bbox."""
+    if text is None or text == "":
+        return
+    c.setFont(font, size)
+    c.setFillColor(color)
+    y = H - origin_y
+    if align == "right":
+        c.drawRightString(x, y, str(text))
+    elif align == "center":
+        c.drawCentredString(x, y, str(text))
+    else:
+        c.drawString(x, y, str(text))
+
+
+def _cfit(c, text, font, size, max_w):
+    """Truncate text with an ellipsis so it fits max_w points."""
+    text = str(text or "")
+    if c.stringWidth(text, font, size) <= max_w:
+        return text
+    while text and c.stringWidth(text + "…", font, size) > max_w:
+        text = text[:-1]
+    return text + "…"
+
+
+def _ordinal_day(d):
+    n = d.day
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{d.strftime('%A')}, {n}{suffix} {d.strftime('%b')}"
+
+
+def _split_address(addr):
+    """Split an Australian address into (street, suburb/state/postcode)."""
+    addr = (addr or "").strip()
+    if not addr:
+        return "", ""
+    parts = [p.strip() for p in addr.split(",") if p.strip()]
+    if len(parts) >= 2:
+        return parts[0], ", ".join(parts[1:])
+    return addr, ""
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -77,9 +149,6 @@ def _dmon_y(iso):
     return f"{d.day} {d.strftime('%b')} {d.year}" if d else iso
 
 
-def _dd_mon(iso):
-    d = _dt(iso)
-    return f"{d.day:02d} {d.strftime('%b').upper()}" if d else iso
 
 
 def _mon_d(iso):
@@ -264,6 +333,24 @@ def _ledger(items, opening, headers, widths, cells, opening_cells=None,
     return _table(data, widths, pad=pad, extra=style)
 
 
+def _std_cell_row(bank_key, bal_fmt, split_cols, date_fmt, it, bal):
+    """One transaction row for the Platypus ledger renderers."""
+    df = date_fmt or _dmon_y
+    row = [_pe(df(it["date"]), 9.5), _desc(_card_lines(it, bank_key))]
+    if split_cols:
+        row += [_pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
+                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT)]
+    else:
+        amt = f"${it['amount']:,.2f}" if it["income"] else f"-${it['amount']:,.2f}"
+        row.append(_pe(amt, 9.5, align=TA_RIGHT))
+    row.append(_pe(bal_fmt(bal), 9.5, align=TA_RIGHT))
+    return row
+
+
+def _std_ledger_cells(bank_key, bal_fmt, split_cols=False, date_fmt=None):
+    return partial(_std_cell_row, bank_key, bal_fmt, split_cols, date_fmt)
+
+
 # ── NAB ───────────────────────────────────────────────────────────────────────
 def _render_nab(ctx):
     bank, items, usable = _render_ctx(ctx)
@@ -309,11 +396,7 @@ def _render_nab(ctx):
     st += [det, Spacer(1, 14 * mm), _pe("Transaction Details", 11.5, bold=True),
            Spacer(1, 3 * mm)]
 
-    def cells(it, bal):
-        return [_pe(_dmon_y(it["date"]), 9.5), _desc(_card_lines(it, "nab")),
-                _pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_cr(bal), 9.5, align=TA_RIGHT)]
+    cells = _std_ledger_cells("nab", _cr, split_cols=True)
     st.append(_ledger(
         items, ctx["opening"],
         [("Date", False), ("Particulars", False), ("Debits", True),
@@ -372,11 +455,7 @@ def _render_cba(ctx):
 
     year = (ctx["period_start"] or "")[:4]
 
-    def cells(it, bal):
-        amt = f"${it['amount']:,.2f}" if it["income"] else f"-${it['amount']:,.2f}"
-        return [_pe(_dmon_y(it["date"]), 9.5), _desc(_card_lines(it, "cba")),
-                _pe(amt, 9.5, align=TA_RIGHT),
-                _pe(_md(bal), 9.5, align=TA_RIGHT)]
+    cells = _std_ledger_cells("cba", _md)
     st.append(_ledger(
         items, ctx["opening"],
         [("Date", False), ("Transaction details", False), ("Amount", True),
@@ -395,59 +474,173 @@ def _render_cba(ctx):
 
 
 # ── ANZ ───────────────────────────────────────────────────────────────────────
+def _anz_at_a_glance(c, ctx):
+    """Page 1 of the genuine ANZ Access Advantage statement (A4)."""
+    H = 842.6
+    num = ctx["stmt_no"].lstrip("ST").lstrip("0") or "1"
+    _cimg(c, H, "anz_summary_bg.png", 295.1, 360.5, 567.2, 581.5)
+    c.setFillColor(_ANZ_CYAN)
+    c.rect(41.8, H - 590.2, 569.0 - 41.8, 1.4, stroke=0, fill=1)
+    c.setFillColor(_ANZ_BAND)
+    c.roundRect(43.2, H - 770.6, 567.6 - 43.2, 770.6 - 699.6, 4, stroke=0, fill=1)
+    c.setFillColor(_ANZ_BAND)
+    c.setStrokeColor(colors.white)
+    c.setLineWidth(1.5)
+    c.circle(307.4, H - 734.6, 15.6, stroke=1, fill=1)
+    _cimg(c, H, "anz_logo.png", 452.9, 51.1, 573.6, 91.1)
+    _cimg(c, H, "anz_icon_phone.png", 427.4, 713.4, 444.4, 730.4)
+    _cimg(c, H, "anz_icon_laptop.png", 167.4, 718.8, 192.5, 734.6)
+
+    _ct(c, H, 567.6, 109.0, "ANZ ACCESS ADVANTAGE STATEMENT", 19,
+        "Helvetica-Bold", _ANZ_BLUE, "right")
+    _ct(c, H, 567.8, 123.0, f"STATEMENT NUMBER {num}", 11, "Helvetica",
+        _ANZ_SKY, "right")
+    _ct(c, H, 567.6, 133.0,
+        f"{_long(ctx['period_start']).upper()} TO "
+        f"{_long(ctx['period_end']).upper()}", 8, "Helvetica", _ANZ_SKY, "right")
+
+    street, locality = _split_address(ctx.get("account_address", ""))
+    _ct(c, H, 97.0, 189.4, ctx.get("account_name") or "Account Holder", 9)
+    if street:
+        _ct(c, H, 97.0, 199.7, street, 9)
+    if locality:
+        _ct(c, H, 97.0, 210.0, locality, 9)
+
+    _ct(c, H, 43.2, 344.4, "WELCOME TO YOUR ANZ ACCOUNT AT A GLANCE", 14,
+        "Helvetica-Bold", _ANZ_BLUE)
+    _ct(c, H, 43.8, 367.8, "Account Details", 8)
+    _ct(c, H, 43.8, 390.0, ctx.get("account_name") or "Account Holder", 12)
+    _ct(c, H, 43.8, 416.2, "Branch Number (BSB)", 8)
+    _ct(c, H, 43.8, 436.6, ctx.get("bsb", ""), 12)
+    _ct(c, H, 43.8, 462.8, "Account Number", 8)
+    _ct(c, H, 43.8, 475.6, ctx.get("account_number", ""), 12)
+
+    # Balance summary (blue panel)
+    _ct(c, H, 395.2, 378.8, "Opening Balance:", 9)
+    _ct(c, H, 373.6, 403.6, "$", 11.6, color=_ANZ_CYAN)
+    _ct(c, H, 488.3, 405.2, f"{ctx['opening']:,.2f}".replace(",", ""), 26,
+        "Helvetica-Bold", _ANZ_CYAN, "right")
+    _ct(c, H, 401.0, 429.4, "Total Deposits:", 9)
+    _ct(c, H, 388.0, 450.4, "$", 11.6, color=_ANZ_CYAN)
+    _ct(c, H, 473.8, 452.0, f"{ctx['credits']:,.2f}".replace(",", ""), 22,
+        "Helvetica-Bold", _ANZ_CYAN, "right")
+    _ct(c, H, 394.0, 479.0, "Total Withdrawals:", 9)
+    _ct(c, H, 385.0, 500.0, "$", 11.6, color=_ANZ_CYAN)
+    _ct(c, H, 477.0, 501.6, f"{ctx['debits']:,.2f}", 22,
+        "Helvetica-Bold", _ANZ_CYAN, "right")
+    _ct(c, H, 397.2, 533.0, "Closing Balance:", 9, color=colors.white)
+    _ct(c, H, 364.4, 560.2, "$", 15.6, color=colors.white)
+    _ct(c, H, 497.8, 561.2, f"{ctx['closing']:,.2f}", 28,
+        "Helvetica-Bold", colors.white, "right")
+
+    _ct(c, H, 43.2, 694.0, "NEED TO GET IN TOUCH?", 10, "Helvetica-Bold",
+        _ANZ_CYAN)
+    _ct(c, H, 127.0, 750.4, "ANZ Internet banking", 10)
+    _ct(c, H, 155.4, 761.8, "anz.com", 10)
+    _ct(c, H, 300.6, 738.4, "OR", 11, "Helvetica-Bold")
+    _ct(c, H, 397.6, 739.8, "Enquiries: 13 13 14", 9)
+    _ct(c, H, 373.0, 750.0, "Lost/Stolen Card: 1800 033 844", 9)
+    _ct(c, H, 44.6, 775.8,
+        "Australia and New Zealand Banking Group Limited (ANZ) ABN 11 005 357 "
+        "522. AFSL 234527. Aust. Credit License No. 234527.", 5.6, color=_ANZ_CYAN)
+    _ct(c, H, 44.6, 783.8, "RTBSP04I_MAIL", 6.6)
+    c.saveState()
+    c.translate(581.1, H - 760.2)
+    c.rotate(-90)
+    c.setFont("Helvetica", 5)
+    c.setFillColor(INK)
+    c.drawString(0, 0, "XPRCAP0021-18032111214")
+    c.restoreState()
+
+
+def _anz_txn_header(c, ctx, H):
+    num = ctx["stmt_no"].lstrip("ST").lstrip("0") or "1"
+    _ct(c, H, 43.2, 58, "ANZ ACCESS ADVANTAGE STATEMENT", 14, "Helvetica-Bold",
+        _ANZ_BLUE)
+    _ct(c, H, 567.8, 58, f"STATEMENT NUMBER {num}", 9, "Helvetica", _ANZ_SKY,
+        "right")
+    _ct(c, H, 567.6, 70,
+        f"{_long(ctx['period_start']).upper()} TO "
+        f"{_long(ctx['period_end']).upper()}", 8, "Helvetica", _ANZ_SKY, "right")
+    _ct(c, H, 43.2, 102, ctx.get("account_name") or "Account Holder", 10,
+        "Helvetica-Bold")
+    _ct(c, H, 43.2, 116,
+        f"BSB {ctx.get('bsb', '')}   Account {ctx.get('account_number', '')}",
+        8, color=INK_SOFT)
+    c.setFillColor(_ANZ_CYAN)
+    c.rect(41.8, H - 130.0, 527.2, 1.4, stroke=0, fill=1)
+    _ct(c, H, 43.2, 150, "Transaction Details", 12, "Helvetica-Bold")
+    _ct(c, H, 43.2, 164, "Please retain this statement for taxation purposes",
+        8, color=INK_SOFT)
+    y = 190
+    _ct(c, H, 43.2, y, "Date", 8.5, "Helvetica-Bold")
+    _ct(c, H, 110.0, y, "Transaction Details", 8.5, "Helvetica-Bold")
+    _ct(c, H, 400.0, y, "Withdrawals ($)", 8.5, "Helvetica-Bold", align="right")
+    _ct(c, H, 470.0, y, "Deposits ($)", 8.5, "Helvetica-Bold", align="right")
+    _ct(c, H, 555.0, y, "Balance ($)", 8.5, "Helvetica-Bold", align="right")
+    c.setStrokeColor(INK)
+    c.setLineWidth(0.6)
+    c.line(43.2, H - y - 4, 555.0, H - y - 4)
+    return y + 16
+
+
+def _anz_footer(c, H, page_no):
+    c.setStrokeColor(RULE_LT)
+    c.setLineWidth(0.6)
+    c.line(43.2, H - 806, 567.6, H - 806)
+    _ct(c, H, 43.2, 818,
+        "ANZ account statement   ABN 11 005 357 522   AFSL 234527",
+        6.5, color=INK_SOFT)
+    _ct(c, H, 567.6, 818, f"Page {page_no}", 6.5, color=INK_SOFT, align="right")
+
+
 def _render_anz(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    st = [_pe("ANZ ACCESS ADVANTAGE STATEMENT", 20, bold=True,
-              align=TA_CENTER),
-          Spacer(1, 1 * mm),
-          _pe(f"STATEMENT NUMBER {ctx['stmt_no'].lstrip('ST').lstrip('0') or '1'}",
-              11, bold=True, align=TA_RIGHT),
-          _pe(f"{_long(ctx['period_start']).upper()} TO "
-              f"{_long(ctx['period_end']).upper()}", 9.5, align=TA_RIGHT),
-          Spacer(1, 24 * mm)]
-    st += _party(ctx, [], size=10.5, indent=50)
-    st.append(Spacer(1, 56 * mm))
-    st.append(_pe("WELCOME TO YOUR ANZ ACCOUNT AT A GLANCE", 13, bold=True))
-    st.append(Spacer(1, 3 * mm))
-    left = [_pe("Account Details", 10.5, bold=True),
-            Spacer(1, 1.5 * mm),
-            _pe(ctx["account_name"] or "Account Holder", 10.5, bold=True),
-            _table([[ _pe("Branch Number (BSB)", 10), _pe(ctx["bsb"], 10)],
-                    [ _pe("Account Number", 10), _pe(ctx["account_number"], 10)]],
-                   [usable * 0.21, usable * 0.24], repeat=False, pad=2)]
-    right = _summary_table([
-        ("Opening Balance:", _md(ctx["opening"])),
-        ("Total Deposits:", _md(ctx["credits"])),
-        ("Total Withdrawals:", _md(ctx["debits"])),
-        ("Closing Balance:", _md(ctx["closing"]))],
-        [usable * 0.21, usable * 0.19], pad=3)
-    st += [_two_col(left, right, usable, 0.48), Spacer(1, 8 * mm)]
-    st.append(_pe("NEED TO GET IN TOUCH?", 10.5, bold=True))
-    st.append(_table([[_pe("ANZ Internet Banking", 9.5),
-                       _pe("anz.com", 9.5),
-                       _pe("Enquiries: 13 13 14", 9.5),
-                       _pe("Lost/Stolen Card: 1800 033 844", 9.5)]],
-                     [usable * 0.22, usable * 0.16, usable * 0.28, usable * 0.34],
-                     repeat=False, pad=2))
-    st += [Spacer(1, 10 * mm), _pe("Transaction Details", 12, bold=True),
-           _pe("Please retain this statement for taxation purposes", 8,
-               color=INK_SOFT), Spacer(1, 2 * mm)]
-    def cells(it, bal):
-        return [_pe(_dd_mon(it["date"]), 9.5), _desc(_card_lines(it, "anz")),
-                _pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_m(bal), 9.5, align=TA_RIGHT)]
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("Date", False), ("Transaction Details", False),
-         ("Withdrawals ($)", True), ("Deposits ($)", True),
-         ("Balance ($)", True)],
-        [usable * 0.10, usable * 0.45, usable * 0.15, usable * 0.14, usable * 0.16],
-        cells, [_pe(""), _pe("OPENING BALANCE", 9.5), _pe(""), _pe(""),
-                _pe(_m(ctx["opening"]), 9.5, align=TA_RIGHT)]))
-    return _build(st, bank, _footer_left(
-        bank, "AFSL 234527. Aust. Credit Licence No. 234527."),
-        ctx["doc_title"], ctx, top_mm=26, left_mm=15)
+    H = 842.6
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(595.8, 842.6))
+    pdf_common.set_metadata(c, ctx.get("doc_title", ""),
+                            ctx["bank"].get("full_name", ""),
+                            "Account Statement")
+    pdf_common.apply_watermark(c, 595.8, 842.6, ctx.get("watermark", False),
+                               ctx.get("watermark_text", "SAMPLE"))
+    _anz_at_a_glance(c, ctx)
+    c.showPage()
+
+    items = ctx["items"]
+    bal = ctx["opening"]
+    page_no = 2
+    y = _anz_txn_header(c, ctx, H)
+    _ct(c, H, 110.0, y, "OPENING BALANCE", 8.5, "Helvetica-Bold")
+    _ct(c, H, 555.0, y, _m(bal), 8.5, align="right")
+    y += 14
+    for it in items:
+        sub = _card_lines(it, "anz")
+        bal = bal + it["amount"] if it["income"] else bal - it["amount"]
+        row_h = 12 + 10 * len(sub) + 3
+        if y + row_h > H - 46:
+            _anz_footer(c, H, page_no)
+            c.showPage()
+            page_no += 1
+            y = _anz_txn_header(c, ctx, H)
+        _ct(c, H, 43.2, y, _dmy2(it["date"]), 8.5)
+        _ct(c, H, 110.0, y, _cfit(c, sub[0], "Helvetica", 8.5, 280), 8.5)
+        if not it["income"]:
+            _ct(c, H, 400.0, y, _m(it["amount"]), 8.5, align="right")
+        else:
+            _ct(c, H, 470.0, y, _m(it["amount"]), 8.5, align="right")
+        _ct(c, H, 555.0, y, _m(bal), 8.5, align="right")
+        yy = y + 10
+        for line in sub[1:]:
+            _ct(c, H, 120.0, yy, _cfit(c, line, "Helvetica", 7.5, 270), 7.5,
+                color=INK_SOFT)
+            yy += 10
+        y += row_h
+    _ct(c, H, 43.2, y + 10,
+        "Please retain this statement for taxation purposes", 8, color=INK_SOFT)
+    _anz_footer(c, H, page_no)
+    c.showPage()
+    c.save()
+    return buf.getvalue()
 
 
 def _westpac_right(ctx, usable):
@@ -488,11 +681,7 @@ def _render_westpac(ctx):
               "Westpac of any possible error or unauthorised transaction", 8,
               italic=True, color=INK_SOFT),
           Spacer(1, 2 * mm)]
-    def cells(it, bal):
-        return [_pe(_dmy2(it["date"]), 9.5), _desc(_card_lines(it, "westpac")),
-                _pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_m(bal), 9.5, align=TA_RIGHT)]
+    cells = _std_ledger_cells("westpac", _m, split_cols=True, date_fmt=_dmy2)
     st.append(_ledger(
         items, ctx["opening"],
         [("DATE", False), ("TRANSACTION DESCRIPTION", False), ("DEBIT", True),
@@ -671,47 +860,169 @@ def _render_macquarie(ctx):
 
 
 # ── Bendigo / Up ──────────────────────────────────────────────────────────────
+def _bendigo_row_data(items, opening):
+    """Turn enriched transactions into Up-feed rows with running balances."""
+    out = []
+    bal = opening
+    for it in items:
+        bal = bal + it["amount"] if it["income"] else bal - it["amount"]
+        r = it["receipt"]
+        hour = 7 + (r % 15)
+        minute = r % 60
+        ampm = "am" if hour < 12 else "pm"
+        h12 = hour % 12 or 12
+        if it["income"]:
+            main = "Direct Credit"
+            sub = (it["cp"] or it["name"]).upper()[:22]
+            typ = "Direct Credit"
+            cardline = ""
+        elif it["method"] == "card":
+            main = it["name"]
+            sub = it["cp"]
+            typ = "Purchase"
+            cardline = f"Up Card **{it['card']}"
+        else:
+            main = "Payment"
+            sub = it["cp"] or it["name"]
+            typ = "Payment"
+            cardline = ""
+        out.append(dict(date=it["date"], time=f"{h12}:{minute:02d}{ampm}",
+                        main=main, sub=sub, detail=it["cp"] or it["name"],
+                        typ=typ, cardline=cardline, amount=it["amount"],
+                        income=it["income"], balance=bal))
+    return out
+
+
+def _bendigo_footer(c, H, page_no, total):
+    _ct(c, H, 32.7, 760.6, "up.com.au", 7.53, color=colors.HexColor("#919197"))
+    _ct(c, H, 527.6, 760.6, f"{page_no} of {total}", 7.53,
+        color=colors.HexColor("#919197"), align="right")
+
+
+def _bendigo_draw_row(c, H, row, top):
+    _ct(c, H, 33.0, top + 11.3, row["time"], 6.59, color=_UP_MUTED)
+    _ct(c, H, 82.9, top + 5.0, _cfit(c, row["main"], "Helvetica", 7.53, 115),
+        7.53, color=_UP_INK)
+    if row["sub"]:
+        _ct(c, H, 82.9, top + 13.2,
+            _cfit(c, row["sub"], "Helvetica", 5.65, 115), 5.65, color=_UP_MUTED)
+    _ct(c, H, 205.3, top + 3.9,
+        _cfit(c, row["detail"], "Helvetica", 5.4, 120), 5.4,
+        color=colors.HexColor("#919197"))
+    _ct(c, H, 332.4, top + 4.3, row["typ"], 5.65, color=_UP_MUTED)
+    if row["cardline"]:
+        _ct(c, H, 332.4, top + 12.5, row["cardline"], 5.65, color=_UP_MUTED)
+    amt_col = _UP_GREEN if row["income"] else _UP_INK
+    amt = (f"+{_md(row['amount'])}" if row["income"] else _md(row["amount"]))
+    _ct(c, H, 469.9, top + 6.6, amt, 7.53, color=amt_col, align="right")
+    _ct(c, H, 526.4, top + 8.4, _md(row["balance"]), 5.65, color=_UP_MUTED,
+        align="right")
+    _cimg(c, H, "up_row_icon.png", 59.6, top, 78.9, top + 19.3)
+
+
+def _bendigo_date_band(c, H, day, top):
+    c.setFillColor(_UP_GREY)
+    c.rect(33.0, H - (top + 13.2), 527.6 - 33.0, 13.2, stroke=0, fill=1)
+    _ct(c, H, 36.7, top + 8.4, _ordinal_day(day), 5.65, color=_UP_INK)
+
+
+def _bendigo_rule(c, H, y):
+    c.setStrokeColor(_UP_RULE)
+    c.setLineWidth(0.47)
+    c.line(33.0, H - y, 525.5, H - y)
+
+
+def _bendigo_header(c, H, ctx, d):
+    _cimg(c, H, "up_logo.png", 33.0, 38.7, 64.3, 69.1)
+    _ct(c, H, 33.0, 100.5, f"{d.strftime('%B %Y')} Statement", 13.18,
+        "Helvetica-Bold", _UP_INK)
+    _ct(c, H, 33.0, 120.7, "Up is a brand of Bendigo and Adelaide Bank Limited",
+        5.65, color=_UP_MUTED)
+    _ct(c, H, 33.0, 128.9,
+        "ABN 11 068 049 178, AFSL and Australian Credit Licence No 237879",
+        5.65, color=_UP_MUTED)
+    _ct(c, H, 33.0, 137.1,
+        "Registered address: The Bendigo Centre, Bath Lane, Bendigo, VIC 3550",
+        5.65, color=_UP_MUTED)
+    _ct(c, H, 328.8, 100.6, ctx.get("account_name") or "Account Holder", 9.42,
+        color=_UP_INK)
+    street, locality = _split_address(ctx.get("account_address", ""))
+    for i, line in enumerate([street, locality, "Australia"] if street else []):
+        if line:
+            _ct(c, H, 328.8, 117.5 + i * 9.9, line, 7.06, color=_UP_INK)
+    _ct(c, H, 431.3, 117.5, "BSB", 7.06, "Helvetica-Bold", _UP_INK)
+    _ct(c, H, 444.2, 117.5, f"   {ctx.get('bsb', '')}", 7.06, color=_UP_INK)
+    _ct(c, H, 431.3, 127.4, "Account", 7.06, "Helvetica-Bold", _UP_INK)
+    _ct(c, H, 459.2, 127.4, f"   {ctx.get('account_number', '')}", 7.06,
+        color=_UP_INK)
+    c.setStrokeColor(_UP_RULE)
+    c.setLineWidth(0.94)
+    c.roundRect(313.7, H - 153.4, 527.6 - 313.7, 153.4 - 75.2, 4, stroke=1,
+                fill=0)
+
+
+def _bendigo_summary(c, H, ctx):
+    _ct(c, H, 257.2, 198.9, "Summary", 10.36, "Helvetica-Bold", _UP_INK)
+    c.setStrokeColor(_UP_RULE)
+    c.setLineWidth(0.94)
+    c.roundRect(33.6, H - 263.5, 527.0 - 33.6, 263.5 - 210.1, 4, stroke=1,
+                fill=0)
+    c.line(160.7, H - 210.5, 160.7, H - 263.1)
+    c.line(33.6, H - 237.3, 160.7, H - 237.3)
+    _ct(c, H, 43.0, 227.5, "Opening Balance", 6.59, color=_UP_INK)
+    _ct(c, H, 160.7, 227.5, _md(ctx["opening"]), 6.59, color=_UP_INK,
+        align="right")
+    _ct(c, H, 194.5, 231.1, "Money In", 6.59, "Helvetica-Bold", _UP_GREEN)
+    _ct(c, H, 252.8, 231.1, "Money Out", 6.59, "Helvetica-Bold", _UP_INK)
+    _ct(c, H, 232.7, 245.6, f"+{_md(ctx['credits'])}", 9.42, color=_UP_GREEN,
+        align="right")
+    _ct(c, H, 289.7, 245.6, _md(ctx["debits"]), 9.42, color=_UP_INK,
+        align="right")
+    _ct(c, H, 43.0, 253.3, "Closing Balance", 6.59, color=_UP_INK)
+    _ct(c, H, 160.7, 254.2, _md(ctx["closing"]), 6.59, color=_UP_INK,
+        align="right")
+
+
+def _bendigo_feed(c, H, rows, d, total_pages):
+    page_no, y, last_date = 1, 291.3, None
+    for row in rows:
+        need_band = row["date"] != last_date
+        limit = 745 if page_no == 1 else 735
+        if y + (13.2 if need_band else 0) + 33.7 > limit:
+            _bendigo_footer(c, H, page_no, total_pages)
+            c.showPage()
+            page_no, y, need_band = page_no + 1, 50.0, True
+        if need_band:
+            _bendigo_date_band(c, H, _dt(row["date"]) or d, y)
+            y += 19.3
+            last_date = row["date"]
+        _bendigo_draw_row(c, H, row, y)
+        _bendigo_rule(c, H, y + 24.5)
+        y += 33.7
+    if last_date and len(rows) >= 12 and y + 13.2 <= 745:
+        nxt = (_dt(rows[-1]["date"]) or d) - timedelta(days=1)
+        _bendigo_date_band(c, H, nxt, y + 6)
+    _bendigo_footer(c, H, page_no, total_pages)
+
+
 def _render_bendigo(ctx):
-    bank, items, usable = _render_ctx(ctx)
+    H, W = 792.0, 560.0
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(612.0, 792.0), cropBox=(0, 0, 560, 792))
+    pdf_common.set_metadata(c, ctx.get("doc_title", ""),
+                            ctx["bank"].get("full_name", ""),
+                            "Account Statement")
+    pdf_common.apply_watermark(c, W, H, ctx.get("watermark", False),
+                               ctx.get("watermark_text", "SAMPLE"))
+    rows = _bendigo_row_data(ctx["items"], ctx["opening"])
     d = _dt(ctx["period_end"]) or datetime.now()
-    left = [_pe(f"{d.strftime('%B %Y')} Statement", 14, bold=True),
-            Spacer(1, 3 * mm),
-            _pe("Up is a brand of Bendigo and Adelaide Bank Limited", 7),
-            _pe("ABN 11 068 049 178, AFSL and Australian Credit Licence No. "
-                "237879", 7),
-            _pe("Registered address: The Bendigo Centre, Bath Lane, Bendigo, "
-                "VIC 3550", 7)]
-    right = []
-    if ctx["account_name"]:
-        right.append(_pe(ctx["account_name"], 8.5, bold=True))
-    if ctx["account_address"]:
-        right.append(_pe(ctx["account_address"], 8.5))
-    right.append(_pe(f"BSB {ctx['bsb']}", 8))
-    right.append(_pe(f"Account {ctx['account_number']}", 8))
-    head = _two_col(left, right, usable, 0.55)
-    st = [head, Spacer(1, 18 * mm),
-          _pe("Summary", 10.5, bold=True, align=TA_CENTER), Spacer(1, 2 * mm)]
-    st.append(_table([[
-        _pe("Opening Balance", 7), _pe("Money In", 7),
-        _pe("Money Out", 7), _pe("Closing Balance", 7)],
-        [_pe(_md(ctx["opening"]), 8.5), _pe(f"+{_md(ctx['credits'])}", 8.5),
-         _pe(_md(ctx["debits"]), 8.5), _pe(_md(ctx["closing"]), 8.5)]],
-        [usable * 0.25] * 4, repeat=False, pad=4,
-        extra=[("LINEBELOW", (0, 0), (-1, 0), 0.4, RULE_LT)]))
-    st += [Spacer(1, 12 * mm), _pe("Transactions", 10, bold=True), Spacer(1, 2 * mm)]
-    def cells(it, bal):
-        amt = (f"+{_md(it['amount'])}" if it["income"] else _md(it["amount"]))
-        return [_pe(_dmon_y(it["date"]), 8.5),
-                _pe(it["cp"] or it["name"], 8.5),
-                _pe(amt, 8.5, align=TA_RIGHT),
-                _pe(_md(bal), 8.5, align=TA_RIGHT)]
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("Date", False), ("Description", False), ("Amount", True),
-         ("Balance", True)],
-        [usable * 0.14, usable * 0.50, usable * 0.16, usable * 0.20], cells))
-    return _build(st, bank, "up.com.au", ctx["doc_title"], ctx,
-                  top_mm=34, left_mm=11)
+    total_pages = 1 + max(0, (len(rows) - 12 + 11) // 12)
+    _bendigo_header(c, H, ctx, d)
+    _bendigo_summary(c, H, ctx)
+    _bendigo_feed(c, H, rows, d, total_pages)
+    c.showPage()
+    c.save()
+    return buf.getvalue()
 
 
 # ── generic fallback ──────────────────────────────────────────────────────────

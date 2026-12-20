@@ -415,10 +415,13 @@ def _tailored_statement_transactions(spec: PersonaSpec, start: str,
     import random as _random
     rng = _random.Random(f"{spec.name}:{postcode}")
     picks = rng.sample(places, min(14, len(places)))
+    # Real shoppers cluster errands on a handful of days rather than spreading
+    # one purchase across every calendar day — keeps the feed believable.
+    shopping_days = sorted(rng.sample(range(days + 1), min(7, days + 1)))
     for i, place in enumerate(picks):
         cat = spend_router.primary_category(place["types"])
         lo, hi = spend_router.AMOUNT_RANGES.get(cat, (5, 50))
-        day = d0 + timedelta(days=rng.randint(0, days))
+        day = d0 + timedelta(days=rng.choice(shopping_days))
         cp = f"{place['name']}, {suburb}, AUS" if suburb else place["name"]
         txns.append({"date": day.strftime("%Y-%m-%d"), "name": place["name"],
                      "amount": round(rng.uniform(lo, hi), 2), "type": "expense",

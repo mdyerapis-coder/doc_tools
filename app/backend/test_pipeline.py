@@ -957,6 +957,68 @@ def test_layout_similarity_baseline(tmp_path):
         _assert_geometry(str(gen), base, bank)
 
 
+def _pdf_spans(pdf_path):
+    """Extract (text, bbox, origin, size) spans with PyMuPDF."""
+    import fitz
+    page = fitz.open(str(pdf_path))[0]
+    out = []
+    for block in page.get_text("dict")["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            for span in line["spans"]:
+                if span["text"].strip():
+                    out.append((span["text"].strip(), span["bbox"],
+                                span["origin"], span["size"]))
+    return out
+
+
+def _span_starting(spans, text):
+    for t, bbox, origin, size in spans:
+        if t.startswith(text):
+            return bbox, origin, size
+    return None
+
+
+def test_anz_and_bendigo_match_reference_bbox(tmp_path):
+    """The ANZ at-a-glance page and the Up/Bendigo feed header must reproduce
+    the genuine reference's text positions and sizes (baseline origin within
+    1.5pt, font size within 0.2pt)."""
+    from pipeline import run_pipeline
+    refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    anchors = {
+        "anz": ["ANZ ACCESS ADVANTAGE STATEMENT", "Account Details",
+                "Opening Balance:", "Total Deposits:", "Total Withdrawals:",
+                "Closing Balance:", "Branch Number (BSB)", "Account Number",
+                "WELCOME TO YOUR ANZ ACCOUNT AT A GLANCE",
+                "NEED TO GET IN TOUCH?", "ANZ Internet banking", "anz.com",
+                "Enquiries: 13 13 14", "Lost/Stolen Card: 1800 033 844"],
+        "bendigo": ["Summary", "Opening Balance", "Money In", "Money Out",
+                    "Closing Balance", "up.com.au"],
+    }
+    for bank, wanted in anchors.items():
+        s = _spec()
+        s.bank_key = bank
+        s.statements = 1
+        gen = tmp_path / f"_bbox_{bank}.pdf"
+        gen.write_bytes(run_pipeline(s).file_map()["bank_statement_01.pdf"])
+        ref_spans = _pdf_spans(os.path.join(refdir, "source", f"{bank}.pdf"))
+        gen_spans = _pdf_spans(str(gen))
+        for text in wanted:
+            r = _span_starting(ref_spans, text)
+            g = _span_starting(gen_spans, text)
+            assert r and g, (bank, text)
+            assert abs(r[1][0] - g[1][0]) <= 1.5, (bank, text, "x", r[1], g[1])
+            assert abs(r[1][1] - g[1][1]) <= 1.5, (bank, text, "y", r[1], g[1])
+            assert abs(r[2] - g[2]) <= 0.2, (bank, text, "size", r[2], g[2])
+        # Page size must match the genuine reference (A4 for ANZ, Letter for Up)
+        import fitz
+        rp = fitz.open(os.path.join(refdir, "source", f"{bank}.pdf"))[0]
+        gp = fitz.open(str(gen))[0]
+        assert abs(rp.rect.width - gp.rect.width) <= 1.0, (bank, rp.rect, gp.rect)
+        assert abs(rp.rect.height - gp.rect.height) <= 1.0, (bank, rp.rect, gp.rect)
+
+
 def test_all_doc_geometry_baselines(tmp_path):
     """Payslip, super and credit report stay near their genuine A4 reference
     geometry baselines (thresholds stored per baseline)."""
