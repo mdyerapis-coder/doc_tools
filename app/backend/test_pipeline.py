@@ -1,5 +1,6 @@
 """Core pipeline tests: tax math, balance chaining, YTD, auth, caps, bundle."""
 import base64
+import hashlib
 import io
 import os
 import sys
@@ -355,27 +356,8 @@ def test_tailoring_needs_minimum_places(monkeypatch):
 
 
 def _overlapping_words(pdf_path: str) -> list:
-    """Word boxes from pdftotext -bbox-layout that intersect by >1pt both axes.
-
-    Compared per page: repeated headers/footers on different pages share
-    coordinates and are not visual overlaps."""
-    import re
-    import subprocess
-    xml = subprocess.run(["pdftotext", "-bbox-layout", pdf_path, "-"],
-                         capture_output=True, text=True).stdout
-    pages = re.split(r'<page\s+', xml)[1:] or [xml]
-    hits = []
-    for page in pages:
-        words = [(float(a), float(b), float(c), float(d), e) for a, b, c, d, e in
-                 re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" '
-                            r'xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</word>', page)]
-        for i in range(len(words)):
-            for j in range(i + 1, len(words)):
-                a, b = words[i], words[j]
-                if (min(a[2], b[2]) - max(a[0], b[0]) > 1
-                        and min(a[3], b[3]) - max(a[1], b[1]) > 1):
-                    hits.append((a[4], b[4]))
-    return hits
+    """Delegate to the review runner's per-page overlap detector."""
+    return _load_script("review")._overlapping_words(pdf_path)
 
 
 def test_statements_have_no_overlapping_text(tmp_path):
@@ -949,48 +931,50 @@ def _layout_mod():
     return _load_script("layout_diff")
 
 
-def _assert_geometry(gen: str, base: dict, label: str, corr: float,
-                     band: float, lo: float, hi: float, score: float):
+def _assert_geometry(gen: str, base: dict, label: str):
+    th = base["thresholds"]
     d = _layout_mod().compare_baseline(gen, base)
-    assert d["profile_corr"] >= corr, (label, d)
-    assert d["band_match"] >= band, (label, d)
-    assert d["layout_score"] >= score, (label, d)
-    assert lo <= d["ink_ratio"] <= hi, (label, d)
+    assert d["profile_corr"] >= th["corr"], (label, d, th)
+    assert d["band_match"] >= th["band"], (label, d, th)
+    assert d["layout_score"] >= th["score"], (label, d, th)
+    lo, hi = th["ink"]
+    assert lo <= d["ink_ratio"] <= hi, (label, d, th)
 
 
-def test_layout_similarity_baseline():
-    """Generated statements must stay near the measured big-4 geometry baseline."""
+def test_layout_similarity_baseline(tmp_path):
+    """Each bank's generated statement must stay near its own bank's baseline
+    (per-bank thresholds stored in the baseline JSON)."""
     from pipeline import run_pipeline
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
     baseline = json.load(open(os.path.join(refdir, "layout_baseline.json")))
+    assert set(baseline) >= {"anz", "cba", "nab", "westpac", "ing"}
     for bank, base in baseline.items():
         s = _spec()
         s.bank_key = bank
         s.statements = 1
-        gen = f"/tmp/_layout_{bank}.pdf"
-        with open(gen, "wb") as f:
-            f.write(run_pipeline(s).file_map()["bank_statement_01.pdf"])
-        _assert_geometry(gen, base, bank, -0.10, 0.15, 0.45, 1.10, 0.25)
+        gen = tmp_path / f"_layout_{bank}.pdf"
+        gen.write_bytes(run_pipeline(s).file_map()["bank_statement_01.pdf"])
+        _assert_geometry(str(gen), base, bank)
 
 
-def test_all_doc_geometry_baselines():
-    """Payslip, super and credit report stay near their genuine reference
-    geometry baselines (ink profile, band positions, ink ratio)."""
+def test_all_doc_geometry_baselines(tmp_path):
+    """Payslip, super and credit report stay near their genuine A4 reference
+    geometry baselines (thresholds stored per baseline)."""
     from pipeline import run_pipeline
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
     fm = run_pipeline(_spec(statements=1)).file_map()
     checks = {"payslip": "payslip_01.pdf", "super": "super_statement.pdf",
               "credit": "credit_report.pdf"}
     for name, filename in checks.items():
-        gen = f"/tmp/_doc_base_{name}.pdf"
-        with open(gen, "wb") as f:
-            f.write(fm[filename])
+        gen = tmp_path / f"_doc_base_{name}.pdf"
+        gen.write_bytes(fm[filename])
         base = json.load(open(os.path.join(refdir, f"{name}_baseline.json")))
-        _assert_geometry(gen, base, name, -0.20, 0.45, 0.45, 1.10, 0.50)
+        _assert_geometry(str(gen), base, name)
 
 
 def test_layout_diff_harness_fixes(tmp_path):
-    """Same-stem PDFs must not collide; baselines must carry provenance."""
+    """Same-stem PDFs must not collide; baselines must carry provenance;
+    the overlay artifact renders."""
     ld = _layout_mod()
     fm = run_pipeline(_spec(statements=1)).file_map()
     a = tmp_path / "a" / "statement.pdf"
@@ -1004,23 +988,39 @@ def test_layout_diff_harness_fixes(tmp_path):
     assert d["gen_pages"] >= 1 and d["layout_score"] > 0
     out = tmp_path / "base.json"
     base = ld.save_baseline(str(a), str(out))
-    assert base["schema"] == 2 and base["dpi"] == 100
+    assert base["schema"] == 3 and base["dpi"] == 100
     assert len(base["source_sha256"]) == 64 and base["page_size"]
     self_cmp = ld.compare_baseline(str(a), base)
     assert self_cmp["layout_score"] > 0.9, self_cmp
+    overlay = tmp_path / "overlay.png"
+    ld.save_overlay(base, str(a), str(overlay))
+    assert overlay.exists() and overlay.stat().st_size > 1000
 
 
 def test_baseline_provenance():
-    """Every reference baseline records its source, dpi, page size and date."""
+    """Every reference baseline records verifiable provenance: schema, dpi,
+    A4 page size, date, source, sha256 matching the vendored reference,
+    source URL, and stored thresholds/measured values."""
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    src = os.path.join(refdir, "source")
     files = [f for f in os.listdir(refdir) if f.endswith("_baseline.json")]
     assert files
     for fn in files:
         data = json.load(open(os.path.join(refdir, fn)))
         entries = data.items() if fn == "layout_baseline.json" else [("", data)]
         for key, entry in entries:
-            for field in ("schema", "dpi", "page_size", "created", "source"):
+            for field in ("schema", "dpi", "page_size", "created", "source",
+                          "source_sha256", "source_url", "thresholds",
+                          "measured", "page_aspect"):
                 assert field in entry, (fn, key, field)
+            assert entry["schema"] >= 3
+            ref = os.path.join(src, entry["source"])
+            assert os.path.exists(ref), (fn, key, entry["source"])
+            digest = hashlib.sha256(open(ref, "rb").read()).hexdigest()
+            assert entry["source_sha256"] == digest, (fn, key)
+            w, h = entry["page_size"]
+            assert abs(w / h - 827 / 1170) < 0.03, (fn, key, "not A4")
+            assert entry["source_url"], (fn, key)
 
 
 def test_reference_sections_for_all_docs():
