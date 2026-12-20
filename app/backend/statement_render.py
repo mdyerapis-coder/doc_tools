@@ -108,6 +108,18 @@ def _split_address(addr):
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
+def _esc(s) -> str:
+    return html.escape(str(s or ""), quote=False)
+
+
+def _p(text, size=BODY, bold=False, italic=False, align=TA_LEFT,
+       color=INK, indent=0, leading=None):
+    name = "Helvetica-Bold" if bold else (
+        "Helvetica-Oblique" if italic else "Helvetica")
+    st = ParagraphStyle("s", fontName=name, fontSize=size,
+                        leading=leading or size * 1.22, textColor=color,
+                        alignment=align, leftIndent=indent)
+    return Paragraph(text, st)
 
 
 def _pe(text, size=BODY, bold=False, italic=False, align=TA_LEFT,

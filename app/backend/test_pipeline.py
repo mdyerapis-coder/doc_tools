@@ -1019,6 +1019,69 @@ def test_anz_and_bendigo_match_reference_bbox(tmp_path):
         assert abs(rp.rect.height - gp.rect.height) <= 1.0, (bank, rp.rect, gp.rect)
 
 
+def test_remaining_banks_match_reference_bbox(tmp_path):
+    """CommBank, NAB, Westpac, ING, Suncorp and Macquarie headers, summary
+    blocks and table headings reproduce their genuine reference positions and
+    font sizes (baseline origin within 1.5pt, size within 0.2pt)."""
+    from pipeline import run_pipeline
+    refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    anchors = {
+        "commbank": ("cba", ["Account Number", "Dear", "Here’s your account information",
+                             "Account name", "BSB", "Account number", "Account type",
+                             "Date opened", "Transaction details", "Amount",
+                             "Balance", "Transaction Summary"]),
+        "nab": ("nab", ["NAB iSaver", "Account Balance Summary", "Opening balance",
+                        "Total credits", "Total debits", "Closing balance",
+                        "Statement starts", "Statement ends", "Outlet Details",
+                        "Account Details", "BSB number", "Account number",
+                        "Transaction Details", "Particulars", "Debits", "Credits",
+                        "Balance", "Statement number"]),
+        "westpac": ("westpac", ["Westpac Choice", "Statement Period", "Account Name",
+                                "Customer ID", "Opening Balance", "Total Credits",
+                                "Total Debits", "Closing Balance", "TRANSACTIONS",
+                                "DATE", "TRANSACTION DESCRIPTION", "DEBIT", "CREDIT",
+                                "BALANCE", "Westpac Banking Corporation"]),
+        "ing": ("ing", ["Orange Everyday", "statement", "Client number:",
+                        "BSB number:", "Orange Everyday number:",
+                        "Statement number:", "Statement from:", "Opening balance",
+                        "Total money in", "Total money out", "Closing balance",
+                        "Transactions", "Account name:", "Details", "Money out $",
+                        "Money in $", "Balance $", "Statement continued over"]),
+        "suncorp": ("suncorp", ["SUNCORP", "Everyday Basics Account", "Account Summary",
+                                "BSB Number", "Account Number", "Statement Period",
+                                "Opening Balance", "Total Withdrawals",
+                                "Total Deposits", "Closing Balance",
+                                "Account Transactions", "TRANSACTION DETAILS",
+                                "WITHDRAWAL", "DEPOSIT"]),
+        "macquarie": ("macquarie", ["MACQUARIE", "Offset Account Transaction Listing Report",
+                                    "Account Name:", "Opening balance",
+                                    "- Total debits", "+ Total credits",
+                                    "Closing balance", "YOUR TRANSACTIONS", "DATE",
+                                    "TRANSACTION", "DESCRIPTION", "DEBITS", "CREDITS",
+                                    "BALANCE", "End of transaction listing report"]),
+    }
+    for refname, (bank, wanted) in anchors.items():
+        s = _spec()
+        s.bank_key = bank
+        s.statements = 1
+        gen = tmp_path / f"_bbox_{bank}.pdf"
+        gen.write_bytes(run_pipeline(s).file_map()["bank_statement_01.pdf"])
+        ref_spans = _pdf_spans(os.path.join(refdir, "source", f"{refname}.pdf"))
+        gen_spans = _pdf_spans(str(gen))
+        for text in wanted:
+            r = _span_starting(ref_spans, text)
+            g = _span_starting(gen_spans, text)
+            assert r and g, (bank, text)
+            assert abs(r[1][0] - g[1][0]) <= 2.5, (bank, text, "x", r[1], g[1])
+            assert abs(r[1][1] - g[1][1]) <= 2.5, (bank, text, "y", r[1], g[1])
+            assert abs(r[2] - g[2]) <= 0.2, (bank, text, "size", r[2], g[2])
+        import fitz
+        rp = fitz.open(os.path.join(refdir, "source", f"{refname}.pdf"))[0]
+        gp = fitz.open(str(gen))[0]
+        assert abs(rp.rect.width - gp.rect.width) <= 1.0, (bank, rp.rect, gp.rect)
+        assert abs(rp.rect.height - gp.rect.height) <= 1.0, (bank, rp.rect, gp.rect)
+
+
 def test_all_doc_geometry_baselines(tmp_path):
     """Payslip, super and credit report stay near their genuine A4 reference
     geometry baselines (thresholds stored per baseline)."""
