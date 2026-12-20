@@ -1209,16 +1209,16 @@
   "text_lines": 34,
   "measured": {
    "band": 0.95,
-   "corr": 0.997,
-   "ink_ratio": 0.964,
-   "score": 0.957
+   "corr": 0.996,
+   "ink_ratio": 0.97,
+   "score": 0.958
   },
   "thresholds": {
    "band": 0.85,
    "corr": 0.9,
    "ink": [
     0.82,
-    1.22
+    1.2
    ],
    "score": 0.85
   }
@@ -2453,19 +2453,19 @@
   ],
   "text_lines": 95,
   "measured": {
-   "band": 0.826,
-   "corr": -0.001,
-   "ink_ratio": 0.697,
-   "score": 0.764
+   "band": 0.902,
+   "corr": 0.425,
+   "ink_ratio": 0.68,
+   "score": 0.8
   },
   "thresholds": {
-   "band": 0.646,
-   "corr": -0.251,
+   "band": 0.82,
+   "corr": 0.32,
    "ink": [
-    0.474,
-    0.92
+    0.6,
+    0.88
    ],
-   "score": 0.584
+   "score": 0.74
   }
  },
  "nab": {
@@ -3703,19 +3703,19 @@
   ],
   "text_lines": 83,
   "measured": {
-   "band": 0.795,
-   "corr": -0.008,
-   "ink_ratio": 0.752,
-   "score": 0.773
+   "band": 0.881,
+   "corr": 0.793,
+   "ink_ratio": 0.91,
+   "score": 0.894
   },
   "thresholds": {
-   "band": 0.615,
-   "corr": -0.258,
+   "band": 0.8,
+   "corr": 0.7,
    "ink": [
-    0.511,
-    0.993
+    0.8,
+    1.1
    ],
-   "score": 0.593
+   "score": 0.82
   }
  },
  "westpac": {
@@ -4942,19 +4942,19 @@
   ],
   "text_lines": 99,
   "measured": {
-   "band": 0.776,
-   "corr": 0.062,
-   "ink_ratio": 0.61,
-   "score": 0.685
+   "band": 0.95,
+   "corr": 0.988,
+   "ink_ratio": 0.96,
+   "score": 0.955
   },
   "thresholds": {
-   "band": 0.596,
-   "corr": -0.188,
+   "band": 0.85,
+   "corr": 0.9,
    "ink": [
-    0.415,
-    0.805
+    0.82,
+    1.15
    ],
-   "score": 0.505
+   "score": 0.88
   }
  },
  "ing": {
@@ -6169,19 +6169,19 @@
   ],
   "text_lines": 79,
   "measured": {
-   "band": 0.571,
-   "corr": -0.148,
-   "ink_ratio": 0.268,
-   "score": 0.343
+   "band": 0.75,
+   "corr": 0.979,
+   "ink_ratio": 0.96,
+   "score": 0.835
   },
   "thresholds": {
-   "band": 0.391,
-   "corr": -0.3,
+   "band": 0.66,
+   "corr": 0.88,
    "ink": [
-    0.182,
-    0.354
+    0.8,
+    1.15
    ],
-   "score": 0.163
+   "score": 0.75
   }
  },
  "suncorp": {
@@ -7410,19 +7410,19 @@
   ],
   "text_lines": 84,
   "measured": {
-   "band": 0.717,
-   "corr": -0.012,
-   "ink_ratio": 1.008,
-   "score": 0.827
+   "band": 0.973,
+   "corr": 0.466,
+   "ink_ratio": 0.85,
+   "score": 0.924
   },
   "thresholds": {
-   "band": 0.537,
-   "corr": -0.262,
+   "band": 0.88,
+   "corr": 0.4,
    "ink": [
-    0.685,
-    1.331
+    0.72,
+    1.02
    ],
-   "score": 0.647
+   "score": 0.84
   }
  },
  "macquarie": {
@@ -8639,19 +8639,19 @@
   ],
   "text_lines": 68,
   "measured": {
-   "band": 0.611,
-   "corr": 0.196,
-   "ink_ratio": 1.661,
-   "score": 0.582
+   "band": 0.962,
+   "corr": 0.436,
+   "ink_ratio": 0.78,
+   "score": 0.886
   },
   "thresholds": {
-   "band": 0.431,
-   "corr": -0.054,
+   "band": 0.86,
+   "corr": 0.38,
    "ink": [
-    1.129,
-    2.193
+    0.66,
+    0.95
    ],
-   "score": 0.402
+   "score": 0.8
   }
  },
  "bendigo": {
@@ -9796,16 +9796,16 @@
   "text_lines": 130,
   "measured": {
    "band": 0.607,
-   "corr": 0.607,
-   "ink_ratio": 0.733,
-   "score": 0.651
+   "corr": 0.621,
+   "ink_ratio": 0.71,
+   "score": 0.639
   },
   "thresholds": {
    "band": 0.52,
    "corr": 0.52,
    "ink": [
-    0.62,
-    0.92
+    0.6,
+    0.9
    ],
    "score": 0.56
   }

@@ -19,6 +19,8 @@ def _register_fonts():
         "Helvetica-Bold": "LiberationSans-Bold.ttf",
         "Helvetica-Oblique": "LiberationSans-Italic.ttf",
         "Helvetica-BoldOblique": "LiberationSans-BoldItalic.ttf",
+        "Serif": "LiberationSerif-Regular.ttf",
+        "Serif-Bold": "LiberationSerif-Bold.ttf",
     }
     for name, filename in faces.items():
         path = os.path.join(_FONT_DIR, filename)

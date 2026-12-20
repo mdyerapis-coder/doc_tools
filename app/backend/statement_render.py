@@ -108,18 +108,6 @@ def _split_address(addr):
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
-def _esc(s) -> str:
-    return html.escape(str(s or ""), quote=False)
-
-
-def _p(text, size=BODY, bold=False, italic=False, align=TA_LEFT,
-       color=INK, indent=0, leading=None):
-    name = "Helvetica-Bold" if bold else (
-        "Helvetica-Oblique" if italic else "Helvetica")
-    st = ParagraphStyle("s", fontName=name, fontSize=size,
-                        leading=leading or size * 1.22, textColor=color,
-                        alignment=align, leftIndent=indent)
-    return Paragraph(text, st)
 
 
 def _pe(text, size=BODY, bold=False, italic=False, align=TA_LEFT,
@@ -143,17 +131,6 @@ def _dmy2(iso):
     d = _dt(iso)
     return d.strftime("%d/%m/%y") if d else iso
 
-
-def _dmon_y(iso):
-    d = _dt(iso)
-    return f"{d.day} {d.strftime('%b')} {d.year}" if d else iso
-
-
-
-
-def _mon_d(iso):
-    d = _dt(iso)
-    return f"{d.strftime('%b')} {d.day}" if d else iso
 
 
 def _long(iso):
@@ -293,185 +270,15 @@ def _render_ctx(ctx):
     return ctx["bank"], ctx["items"], W - 2 * SIDE_M
 
 
-def _party(ctx, top=None, size=9.5, name_bold=True, align=TA_LEFT, indent=0):
-    out = list(top or [])
-    if ctx["account_name"]:
-        out.append(_pe(ctx["account_name"], size, bold=name_bold, align=align,
-                       indent=indent))
-    if ctx["account_address"]:
-        out.append(_pe(ctx["account_address"], size, align=align, indent=indent))
-    return out
 
 
-def _summary_table(rows, widths, pad=3, line_below=False):
-    data = [[_pe(l, 9.5), _pe(v, 9.5, align=TA_RIGHT)] for l, v in rows]
-    extra = [("LINEBELOW", (0, -1), (-1, -1), 0.5, RULE)] if line_below else None
-    return _table(data, widths, repeat=False, pad=pad, extra=extra)
 
 
-def _desc(lines, size=BODY):
-    return [_pe(lines[0], size)] + [_pe(x, SUB, color=INK_SOFT, indent=10)
-                                    for x in lines[1:] if x]
-
-
-def _ledger(items, opening, headers, widths, cells, opening_cells=None,
-            pad=2.5, extra=None, closing_cells=None):
-    """Build a transaction table with the shared opening/row/rule pattern."""
-    data = [[_hdr(t, right=r) for t, r in headers]]
-    if opening_cells is not None:
-        data.append(opening_cells)
-    bal = opening
-    for it in items:
-        bal = bal + it["amount"] if it["income"] else bal - it["amount"]
-        data.append(cells(it, bal))
-    style = extra or [
-        ("LINEBELOW", (0, 0), (-1, 0), 0.6, INK),
-        ("LINEBELOW", (0, 2), (-1, -1), 0.25, RULE_LT)]
-    if closing_cells is not None:
-        data.append(closing_cells)
-        style = style + [("LINEABOVE", (0, -1), (-1, -1), 0.5, RULE)]
-    return _table(data, widths, pad=pad, extra=style)
-
-
-def _std_cell_row(bank_key, bal_fmt, split_cols, date_fmt, it, bal):
-    """One transaction row for the Platypus ledger renderers."""
-    df = date_fmt or _dmon_y
-    row = [_pe(df(it["date"]), 9.5), _desc(_card_lines(it, bank_key))]
-    if split_cols:
-        row += [_pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT)]
-    else:
-        amt = f"${it['amount']:,.2f}" if it["income"] else f"-${it['amount']:,.2f}"
-        row.append(_pe(amt, 9.5, align=TA_RIGHT))
-    row.append(_pe(bal_fmt(bal), 9.5, align=TA_RIGHT))
-    return row
-
-
-def _std_ledger_cells(bank_key, bal_fmt, split_cols=False, date_fmt=None):
-    return partial(_std_cell_row, bank_key, bal_fmt, split_cols, date_fmt)
 
 
 # ── NAB ───────────────────────────────────────────────────────────────────────
-def _render_nab(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    acct_line = ctx["account_number"] or ctx["bsb"]
-    left = [Spacer(1, 26 * mm),
-            _pe(acct_line, 10),
-            Spacer(1, 4 * mm),
-            _pe(ctx["account_name"] or "Account Holder", 10.5, bold=True)]
-    if ctx["account_address"]:
-        left.append(_pe(ctx["account_address"], 10))
-
-    def _cr(v):
-        return f"${abs(v):,.2f} CR" if v >= 0 else f"${abs(v):,.2f} DR"
-
-    bal = [("Opening balance", _cr(ctx["opening"])),
-           ("Total credits", f"${ctx['credits']:,.2f}"),
-           ("Total debits", f"${ctx['debits']:,.2f}"),
-           ("Closing balance", _cr(ctx["closing"]))]
-    right = [_pe("NAB iSaver", 11, bold=True, align=TA_RIGHT),
-             _pe("For further information call 13 22 65 for Personal "
-                 "Accounts or 13 10 12 for Business Accounts.", 10,
-                 align=TA_RIGHT),
-             Spacer(1, 8 * mm),
-             _pe("Account Balance Summary", 11, bold=True),
-             _summary_table(bal, [usable * 0.17, usable * 0.14], pad=2.2,
-                            line_below=True),
-             Spacer(1, 4 * mm),
-             _pe(f"Statement starts {_long(ctx['period_start'])}", 10),
-             _pe(f"Statement ends {_long(ctx['period_end'])}", 10)]
-    head = _two_col(left, right, usable, 0.56)
-    st = [head, Spacer(1, 22 * mm)]
-
-    outlet = [_pe("Outlet Details", 10.5, bold=True),
-              Spacer(1, 1.5 * mm),
-              _pe(ctx["account_address"] or "", 9.5)]
-    acct = [_pe("Account Details", 10.5, bold=True),
-            Spacer(1, 1.5 * mm),
-            _pe(ctx["account_name"] or "Account Holder", 9.5),
-            _table([[ _pe("BSB number", 9.5), _pe(ctx["bsb"], 9.5, bold=True)],
-                    [ _pe("Account number", 9.5), _pe(ctx["account_number"], 9.5, bold=True)]],
-                   [usable * 0.17, usable * 0.21], repeat=False, pad=1.5)]
-    det = _two_col(outlet, acct, usable, 0.52)
-    st += [det, Spacer(1, 14 * mm), _pe("Transaction Details", 11.5, bold=True),
-           Spacer(1, 3 * mm)]
-
-    cells = _std_ledger_cells("nab", _cr, split_cols=True)
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("Date", False), ("Particulars", False), ("Debits", True),
-         ("Credits", True), ("Balance", True)],
-        [usable * 0.14, usable * 0.44, usable * 0.12, usable * 0.12, usable * 0.18],
-        cells, [_pe(""), _pe("Brought forward", 9.5), _pe(""), _pe(""),
-                _pe(_cr(ctx["opening"]), 9.5, align=TA_RIGHT)]))
-    st.append(Spacer(1, 4 * mm))
-    st.append(_pe("Please retain this statement for taxation purposes", 8,
-                  color=INK_SOFT))
-    return _build(st, bank, _footer_left(
-        bank, f"Statement number {ctx['stmt_no']}"), ctx["doc_title"], ctx,
-        top_mm=10, left_mm=14)
-
 
 # ── CommBank ──────────────────────────────────────────────────────────────────
-def _render_cba(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    head_l = [_pe("Commonwealth Bank of Australia", 10, bold=True),
-              _pe("ABN 48 123 123 124 AFSL and", 8.5),
-              _pe("Australian credit license 234945", 8.5)]
-    head_r = [_pe("Transaction Summary", 15, bold=True, align=TA_RIGHT),
-              _pe("(Page 1)", 9, align=TA_RIGHT),
-              _table([[ _pe("Account Number", 9), _pe(ctx["account_number"], 9)],
-                      [ _pe("Page", 9), _pe("1 of 1", 9)]],
-                     [usable * 0.16, usable * 0.20], repeat=False, pad=2)]
-    head = _two_col(head_l, head_r, usable, 0.5)
-    st = [head, Spacer(1, 2 * mm)]
-    if ctx["account_name"]:
-        st.append(_pe(ctx["account_name"], 9.5, bold=True))
-    if ctx["account_address"]:
-        st.append(_pe(ctx["account_address"], 9.5))
-    st.append(Spacer(1, 3 * mm))
-    st.append(_pe(ctx["statement_date"] and _dmy(ctx["statement_date"]) or "", 9.5))
-    st.append(Spacer(1, 4 * mm))
-    st.append(_pe(f"Dear {ctx['account_name'] or 'Customer'},", 9.5))
-    st.append(Spacer(1, 1 * mm))
-    st.append(_pe(f"Here's your account information and a list of transactions "
-                  f"from {_dmy2(ctx['period_start'])}-{_dmy2(ctx['period_end'])}.",
-                  9.5))
-    st.append(Spacer(1, 1 * mm))
-    st.append(_pe("Note: Please check that the entries listed on this statement "
-                  "are correct. For further information on your account "
-                  "including details of features, fees, any errors or "
-                  "complaints, please contact us on the details above.",
-                  8, color=INK_SOFT))
-    st.append(Spacer(1, 4 * mm))
-    st.append(_table([
-        [ _pe("Account name", 9.5), _pe(ctx["account_name"], 9.5)],
-        [ _pe("BSB", 9.5), _pe(ctx["bsb"], 9.5)],
-        [ _pe("Account number", 9.5), _pe(ctx["account_number"], 9.5)],
-        [ _pe("Account type", 9.5), _pe("Smart Access", 9.5)],
-        [ _pe("Date opened", 9.5), _pe("", 9.5)],
-    ], [usable * 0.22, usable * 0.40], repeat=False, pad=3))
-    st.append(Spacer(1, 4 * mm))
-
-    year = (ctx["period_start"] or "")[:4]
-
-    cells = _std_ledger_cells("cba", _md)
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("Date", False), ("Transaction details", False), ("Amount", True),
-         ("Balance", True)],
-        [usable * 0.15, usable * 0.53, usable * 0.14, usable * 0.16],
-        cells, [_pe(""), _pe(f"{year} OPENING BALANCE", 9.5), _pe(""),
-                _pe(_md(ctx["opening"]), 9.5, align=TA_RIGHT)], pad=3))
-    created = datetime.now().strftime("%d/%m/%y %I:%M%p").lower()
-    st.append(Spacer(1, 4 * mm))
-    st.append(_pe("While this letter is accurate at the time it's produced, "
-                  "we're not responsible for any reliance on this information.",
-                  8, color=INK_SOFT))
-    return _build(st, bank, f"Created {created} (Sydney/Melbourne time)   "
-                            "Transaction Summary v1.0.4", ctx["doc_title"], ctx,
-                  top_mm=16)
-
 
 # ── ANZ ───────────────────────────────────────────────────────────────────────
 def _anz_at_a_glance(c, ctx):
@@ -643,221 +450,14 @@ def _render_anz(ctx):
     return buf.getvalue()
 
 
-def _westpac_right(ctx, usable):
-    def _sgn(v):
-        return f"+ ${v:,.2f}" if v >= 0 else f"- ${abs(v):,.2f}"
-    return [
-        _pe("Statement Period", 8, bold=True, align=TA_RIGHT),
-        _pe(f"{_long(ctx['period_start'])} - {_long(ctx['period_end'])}", 10,
-            align=TA_RIGHT),
-        Spacer(1, 3 * mm),
-        _table([[ _pe("Account Name", 8, align=TA_RIGHT), _pe(ctx["account_name"], 9.5, align=TA_RIGHT)],
-                [ _pe("Customer ID", 8, align=TA_RIGHT), _pe(ctx["account_number"], 9.5, align=TA_RIGHT)],
-                [ _pe("BSB", 8, align=TA_RIGHT), _pe(ctx["bsb"], 9.5, align=TA_RIGHT)],
-                [ _pe("Account Number", 8, align=TA_RIGHT), _pe(ctx["account_number"], 9.5, align=TA_RIGHT)]],
-               [usable * 0.18, usable * 0.24], repeat=False, pad=2),
-        Spacer(1, 2 * mm),
-        _summary_table([
-            ("Opening Balance", _sgn(ctx["opening"])),
-            ("Total Credits", f"+ ${ctx['credits']:,.2f}"),
-            ("Total Debits", f"- ${ctx['debits']:,.2f}"),
-            ("Closing Balance", _sgn(ctx["closing"]))],
-            [usable * 0.17, usable * 0.23], pad=4),
-    ]
-
 
 # ── Westpac ───────────────────────────────────────────────────────────────────
-def _render_westpac(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    left = _party(ctx, [Spacer(1, 14 * mm),
-                        _pe("Westpac Choice", 12.5, bold=True),
-                        Spacer(1, 4 * mm)])
-
-    head = _two_col(left, _westpac_right(ctx, usable), usable, 0.52)
-    st = [head, Spacer(1, 6 * mm),
-          _pe("TRANSACTIONS", 10.5, bold=True),
-          Spacer(1, 1 * mm),
-          _pe("Please check all entries on this statement and promptly inform "
-              "Westpac of any possible error or unauthorised transaction", 8,
-              italic=True, color=INK_SOFT),
-          Spacer(1, 2 * mm)]
-    cells = _std_ledger_cells("westpac", _m, split_cols=True, date_fmt=_dmy2)
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("DATE", False), ("TRANSACTION DESCRIPTION", False), ("DEBIT", True),
-         ("CREDIT", True), ("BALANCE", True)],
-        [usable * 0.11, usable * 0.47, usable * 0.13, usable * 0.13, usable * 0.16],
-        cells, [_pe(""), _pe("STATEMENT OPENING BALANCE", 9.5), _pe(""), _pe(""),
-                _pe(_m(ctx["opening"]), 9.5, align=TA_RIGHT)]))
-    return _build(st, bank, _footer_left(
-        bank, f"Statement No. {ctx['stmt_no'].lstrip('ST').lstrip('0') or '1'}"),
-        ctx["doc_title"], ctx, top_mm=10, left_mm=20)
-
 
 # ── ING ───────────────────────────────────────────────────────────────────────
-def _render_ing(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    left = [_pe("Orange Everyday", 26, bold=True),
-            _pe("statement", 26, bold=True),
-            Spacer(1, 3 * mm)]
-    if ctx["account_name"]:
-        left.append(_pe(ctx["account_name"], 9.5, bold=True))
-    if ctx["account_address"]:
-        left.append(_pe(ctx["account_address"], 9.5))
-    digits = "".join(c for c in ctx["account_number"] if c.isdigit())
-    right = [Spacer(1, 18 * mm), _table([
-        [ _pe("Client number:", 10), _pe(digits[:8] or "00000000", 10)],
-        [ _pe("BSB number:", 10), _pe(ctx["bsb"], 10)],
-        [ _pe("Orange Everyday number:", 10), _pe(digits, 10)],
-        [ _pe("Statement number:", 10),
-          _pe(ctx["stmt_no"].lstrip("ST").lstrip("0") or "1", 10)],
-        [ _pe("Statement from:", 10),
-          _pe(f"{_dmy(ctx['period_start'])} to {_dmy(ctx['period_end'])}", 10)],
-    ], [usable * 0.24, usable * 0.26], repeat=False, pad=3)]
-    head = _two_col(left, right, usable, 0.55)
-    st = [head, Spacer(1, 70 * mm), _pe("Balance", 11, bold=True), Spacer(1, 2 * mm)]
-    st.append(_table([[
-        _pe("Opening balance", 10), _pe("Total money in", 10),
-        _pe("Total money out", 10), _pe("Closing balance", 10)],
-        [_pe(_md(ctx["opening"]), 11), _pe(_md(ctx["credits"]), 11),
-         _pe(f"-{_md(ctx['debits'])}", 11), _pe(_md(ctx["closing"]), 11)]],
-        [usable * 0.25] * 4, repeat=False, pad=4,
-        extra=[("LINEBELOW", (0, 0), (-1, 0), 0.4, RULE_LT)]))
-    st += [Spacer(1, 8 * mm), _pe("Transactions", 11, bold=True),
-           _pe("Account name: Orange Everyday", 9.5), Spacer(1, 2 * mm)]
-    def cells(it, bal):
-        kinds = {"card": "Visa Purchase", "bpay": "BPAY"}
-        main = ("Deposit" if it["income"] else kinds.get(
-            it["method"], "Internal Transfer")) + f" - Receipt {it['receipt']}"
-        desc = [_pe(main, 9.5), _pe(it["cp"], SUB, color=INK_SOFT, indent=10)]
-        if not it["income"] and it["method"] == "card":
-            desc.append(_pe(f"Date {it['eff']} Card {it['card']}", SUB,
-                            color=INK_SOFT, indent=10))
-        return [_pe(_dmy(it["date"]), 9.5), desc,
-                _pe(f"-{_m(it['amount'])}" if not it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_m(bal), 9.5, align=TA_RIGHT)]
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("Date", False), ("Details", False), ("Money out $", True),
-         ("Money in $", True), ("Balance $", True)],
-        [usable * 0.12, usable * 0.46, usable * 0.14, usable * 0.13, usable * 0.15],
-        cells))
-    return _build(st, bank, _footer_left(bank), ctx["doc_title"], ctx,
-                  top_mm=10, left_mm=13,
-                  right_fmt=lambda p: f"Page {p} | Statement continued over")
-
 
 # ── Suncorp ───────────────────────────────────────────────────────────────────
-def _render_suncorp(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    left = [_pe("SUNCORP", 18, bold=True),
-            Spacer(1, 3 * mm),
-            _pe("Everyday Basics Account", 10.5)]
-    right = _party(ctx, [], align=TA_RIGHT)
-    head = _two_col(left, right, usable, 0.55)
-    st = [head, Spacer(1, 10 * mm), _pe("Account Summary", 11.5, bold=True),
-           Spacer(1, 2 * mm)]
-    summary = _table([
-        [ _pe("BSB Number", 9.5), _pe(ctx["bsb"], 9.5, bold=True),
-          _pe("Opening Balance", 9.5), _pe(_md(ctx["opening"]), 9.5, bold=True, align=TA_RIGHT)],
-        [ _pe("Account Number", 9.5), _pe(ctx["account_number"], 9.5, bold=True),
-          _pe("Total Withdrawals", 9.5), _pe(f"{_md(ctx['debits'])}-", 9.5, bold=True, align=TA_RIGHT)],
-        [ _pe("Statement Period", 9.5),
-          _pe(f"{_dmy(ctx['period_start'])} - {_dmy(ctx['period_end'])}", 9.5),
-          _pe("Total Deposits", 9.5), _pe(f"{_md(ctx['credits'])}+", 9.5, bold=True, align=TA_RIGHT)],
-        [ _pe("", 9.5), _pe("", 9.5), _pe("Closing Balance", 9.5),
-          _pe(_md(ctx["closing"]), 9.5, bold=True, align=TA_RIGHT)],
-    ], [usable * 0.17, usable * 0.22, usable * 0.22, usable * 0.22], repeat=False, pad=5)
-    st += [summary, Spacer(1, 8 * mm), _pe("Account Transactions", 11, bold=True),
-           Spacer(1, 2 * mm)]
-    d0 = _dt(ctx["period_start"])
-    ob_date = f"{d0.day:02d} {d0.strftime('%b')}" if d0 else ""
-
-    def cells(it, bal):
-        d = _dt(it["date"])
-        dcell = [_pe(f"{d.day:02d} {d.strftime('%b')}" if d else it["date"], 9.5),
-                 _pe(str(d.year) if d else "", 8.5, color=INK_SOFT)]
-        desc = [_pe(it["name"][:44], 9.5)]
-        if it["cp"] != it["name"]:
-            desc.append(_pe(it["cp"], SUB, color=INK_SOFT, indent=10))
-        return [dcell, desc,
-                _pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_m(bal), 9.5, align=TA_RIGHT)]
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("DATE", False), ("TRANSACTION DETAILS", False), ("WITHDRAWAL", True),
-         ("DEPOSIT", True), ("BALANCE", True)],
-        [usable * 0.11, usable * 0.44, usable * 0.15, usable * 0.14, usable * 0.16],
-        cells, [_pe(ob_date, 9.5), _pe("Opening Balance", 9.5), _pe(""), _pe(""),
-                _pe(_m(ctx["opening"]), 9.5, align=TA_RIGHT)]))
-    return _build(st, bank, _footer_left(bank), ctx["doc_title"], ctx,
-                  top_mm=15, left_mm=13)
-
 
 # ── Macquarie ─────────────────────────────────────────────────────────────────
-def _render_macquarie(ctx):
-    bank, items, usable = _render_ctx(ctx)
-    left = [_pe("MACQUARIE", 17, bold=True),
-            Spacer(1, 3 * mm)]
-    if ctx["account_name"]:
-        left.append(_pe(ctx["account_name"], 9.5, bold=True))
-    if ctx["account_address"]:
-        left.append(_pe(ctx["account_address"], 9.5))
-    right = _table([[ _pe("BSB:", 9.5), _pe(ctx["bsb"], 9.5)],
-                    [ _pe("Account No:", 9.5), _pe(ctx["account_number"], 9.5)]],
-                   [usable * 0.11, usable * 0.20], repeat=False, pad=2)
-    head = _two_col(left, right, usable, 0.58)
-    st = [head, Spacer(1, 14 * mm),
-          _pe("Offset Account Transaction Listing Report", 12, bold=True),
-          _pe(f"From {_long(ctx['period_start'])} to {_long(ctx['period_end'])}", 9.5),
-          Spacer(1, 5 * mm),
-          _pe("Account Name:", 9.5),
-          _pe(f"{ctx['account_name'] or ''}", 9.5),
-          Spacer(1, 10 * mm)]
-
-    def _cr(v):
-        return f"{_m(v)} CR" if v >= 0 else f"{_m(v)} DR"
-
-    st.append(_table([[
-        _pe("Opening balance", 9.5), _pe("- Total debits", 9.5),
-        _pe("+ Total credits", 9.5), _pe("Closing balance", 9.5)],
-        [_pe(_cr(ctx["opening"]), 10), _pe(_m(ctx["debits"]), 10),
-         _pe(_m(ctx["credits"]), 10), _pe(_cr(ctx["closing"]), 10)]],
-        [usable * 0.25] * 4, repeat=False, pad=4,
-        extra=[("LINEBELOW", (0, 0), (-1, 0), 0.4, RULE_LT)]))
-    st += [Spacer(1, 8 * mm), _pe("YOUR TRANSACTIONS", 10, bold=True),
-           Spacer(1, 2 * mm)]
-    d0 = _dt(ctx["period_start"])
-
-    def cells(it, bal):
-        ttype = ("Funds transfer" if it["income"] else
-                 {"card": "Purchase", "bpay": "BPAY"}.get(it["method"], "Direct debit"))
-        return [_pe(_mon_d(it["date"]), 9.5), _pe(ttype, 9.5),
-                _pe(it["cp"][:42], 9.5),
-                _pe("" if it["income"] else _m(it["amount"]), 9.5, align=TA_RIGHT),
-                _pe(_m(it["amount"]) if it["income"] else "", 9.5, align=TA_RIGHT),
-                _pe(_cr(bal), 9.5, align=TA_RIGHT)]
-    st.append(_ledger(
-        items, ctx["opening"],
-        [("DATE", False), ("TRANSACTION", False), ("DESCRIPTION", False),
-         ("DEBITS", True), ("CREDITS", True), ("BALANCE", True)],
-        [usable * 0.10, usable * 0.17, usable * 0.29, usable * 0.12,
-         usable * 0.12, usable * 0.20], cells,
-        [_pe(f"{d0.strftime('%b %Y')}" if d0 else "", 9.5),
-         _pe("Opening balance", 9.5), _pe(""), _pe(""), _pe(""),
-         _pe(_cr(ctx["opening"]), 9.5, align=TA_RIGHT)], pad=3,
-        closing_cells=[_pe(""), _pe(""), _pe("Closing balance", 9.5, bold=True),
-                       _pe(""), _pe(""),
-                       _pe(_cr(ctx["closing"]), 9.5, bold=True, align=TA_RIGHT)]))
-    st.append(Spacer(1, 3 * mm))
-    st.append(_pe("This report is not a statement and MBL is not responsible for "
-                  "any reliance on the information in it.", 8, color=INK_SOFT))
-    return _build(st, bank, _footer_left(
-        bank, "End of transaction listing report."), ctx["doc_title"], ctx,
-        top_mm=14, left_mm=13)
-
 
 # ── Bendigo / Up ──────────────────────────────────────────────────────────────
 def _bendigo_row_data(items, opening):
@@ -1067,14 +667,21 @@ def _render_generic(ctx):
     return _build(st, bank, _footer_left(bank), ctx["doc_title"], ctx)
 
 
+def _canvas_bank(name):
+    def _r(ctx):
+        import statement_render_banks as b
+        return getattr(b, "render_" + name)(ctx)
+    return _r
+
+
 _RENDERERS = {
-    "nab": _render_nab,
-    "cba": _render_cba,
+    "nab": _canvas_bank("nab"),
+    "cba": _canvas_bank("cba"),
     "anz": _render_anz,
-    "westpac": _render_westpac,
-    "ing": _render_ing,
-    "suncorp": _render_suncorp,
-    "macquarie": _render_macquarie,
+    "westpac": _canvas_bank("westpac"),
+    "ing": _canvas_bank("ing"),
+    "suncorp": _canvas_bank("suncorp"),
+    "macquarie": _canvas_bank("macquarie"),
     "bendigo": _render_bendigo,
 }
 
