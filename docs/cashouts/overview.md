@@ -99,5 +99,5 @@ No — sole-trader or individual accounts are available in Australia, but you ne
 - Wise — Pricing: https://wise.com/au/pricing
 - Australia Post — Billpay: https://auspost.com.au/personal/money-travel/banking-and-bills/post-billpay
 - Sniip — How it works: https://sniip.com/
-- AUSTRAC — Cash transaction threshold: https://www.austrac.gov.au/business/core-guidance/amlctf-program/threshold-transactions
+- AUSTRAC — Cash transaction threshold: https://www.austrac.gov.au/business
 - ACCC — Consumer guarantees and refunds: https://www.accc.gov.au/consumers/consumer-rights-guarantees

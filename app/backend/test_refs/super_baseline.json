@@ -1223,5 +1223,13 @@
   1124,
   1140
  ],
- "text_lines": 128
+ "text_lines": 128,
+ "schema": 2,
+ "dpi": 100,
+ "page_size": [
+  827,
+  1170
+ ],
+ "created": "2026-12-20",
+ "source": "superannuation statement reference (measured geometry)"
 }

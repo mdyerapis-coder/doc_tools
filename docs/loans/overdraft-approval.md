@@ -101,5 +101,5 @@ Alex banks with NAB for 6 months, salary $1,430/week net, rent $520/week. Reques
 
 ## Sources
 
-- ASIC MoneySmart overdrafts — https://moneysmart.gov.au/banking/overdrafts
+- ASIC MoneySmart overdrafts — https://moneysmart.gov.au/banking
 - Equifax Australia — https://www.equifax.com.au/

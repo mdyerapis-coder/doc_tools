@@ -1205,5 +1205,13 @@
   1066,
   1121
  ],
- "text_lines": 95
+ "text_lines": 95,
+ "schema": 2,
+ "dpi": 100,
+ "page_size": [
+  827,
+  1170
+ ],
+ "created": "2026-12-20",
+ "source": "WA DOE payslip reference (measured geometry)"
 }

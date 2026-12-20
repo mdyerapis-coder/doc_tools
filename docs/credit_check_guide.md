@@ -261,9 +261,9 @@ effective persona, `tailoring_degraded` and the file list.
 - Equifax Australia — Credit report and score bands: https://www.equifax.com.au/personal/credit-report
 - Experian Australia — Credit scores and bands: https://www.experian.com.au/consumer/credit-report-scores/experian-credit-scores
 - Experian — acquisition of illion (completed 2024): https://www.experian.com.au/about-us/newsroom
-- MoneySmart (ASIC) — Credit reports and scores: https://moneysmart.gov.au/borrowing-and-credit/credit-reports-and-scores
+- MoneySmart (ASIC) — Credit reports and scores: https://moneysmart.gov.au/credit-cards
 - OAIC — Privacy Act and credit reporting: https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/credit-reporting
-- Australian Government — Stage 3 tax cuts (2024-25 onward): https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-rates-and-calculators/tax-rates
+- Australian Government — Stage 3 tax cuts (2024-25 onward): https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents
 
 ---
 

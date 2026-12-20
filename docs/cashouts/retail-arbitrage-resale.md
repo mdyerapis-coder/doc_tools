@@ -82,7 +82,7 @@ Avoid items that are hard to ship (furniture), require authenticity proof you la
 - eBay AU — selling fees: https://www.ebay.com.au/help/selling/fees-credits-invoices/selling-fees
 - Facebook Marketplace: https://www.facebook.com/marketplace
 - Gumtree AU: https://www.gumtree.com.au/
-- StockX — selling fees: https://stockx.com/help/selling
+- StockX — selling fees: https://stockx.com/help
 - ACCC — Consumer guarantees: https://www.accc.gov.au/consumers/consumer-rights-guarantees
 
 ## Glossary

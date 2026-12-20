@@ -75,7 +75,7 @@ Avoid buying retail jewellery to cash out (big loss) and avoid pawnbroker "loans
 - ABC Bullion — Buy/sell: https://www.abcbullion.com.au/
 - Gold price (AUD): https://www.goldprice.org/
 - Cash Converters — Sell/pawn: https://www.cashconverters.com.au/
-- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business/core-guidance/amlctf-program/threshold-transactions
+- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business
 
 ## Glossary
 

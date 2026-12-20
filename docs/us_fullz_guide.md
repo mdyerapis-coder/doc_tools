@@ -572,4 +572,4 @@ The `doc_tools` generator is built for the Australian market (`PersonaSpec` fiel
 - NANP — US area-code and numbering plan: https://www.nanpa.com/
 - PCI Security Standards Council — card data fields (CVV, PAN): https://www.pcisecuritystandards.org/
 - CFPB — Credit reports and scores: https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/
-- FTC — Identity verification and credit reporting: https://consumer.ftc.gov/credit-reports
+- FTC — Identity verification and credit reporting: https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/

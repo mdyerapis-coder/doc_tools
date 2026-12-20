@@ -107,6 +107,6 @@ Alex has one $850 default from 18 months ago (paid 6 months ago), score 560, net
 
 ## Sources
 
-- ASIC MoneySmart bad credit — https://moneysmart.gov.au/personal-loans
+- ASIC MoneySmart bad credit — https://moneysmart.gov.au/loans/personal-loans
 - Equifax Australia — https://www.equifax.com.au/
 - AFCA — https://www.afca.org.au/

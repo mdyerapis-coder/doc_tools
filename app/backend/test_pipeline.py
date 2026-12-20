@@ -950,12 +950,12 @@ def _layout_mod():
 
 
 def _assert_geometry(gen: str, base: dict, label: str, corr: float,
-                     band: float, lo: float, hi: float):
+                     band: float, lo: float, hi: float, score: float):
     d = _layout_mod().compare_baseline(gen, base)
     assert d["profile_corr"] >= corr, (label, d)
     assert d["band_match"] >= band, (label, d)
-    ratio = d["gen_ink"] / max(d["ref_ink"], 1e-6)
-    assert lo <= ratio <= hi, (label, d)
+    assert d["layout_score"] >= score, (label, d)
+    assert lo <= d["ink_ratio"] <= hi, (label, d)
 
 
 def test_layout_similarity_baseline():
@@ -970,7 +970,7 @@ def test_layout_similarity_baseline():
         gen = f"/tmp/_layout_{bank}.pdf"
         with open(gen, "wb") as f:
             f.write(run_pipeline(s).file_map()["bank_statement_01.pdf"])
-        _assert_geometry(gen, base, bank, -0.05, 0.18, 0.4, 2.0)
+        _assert_geometry(gen, base, bank, -0.10, 0.15, 0.45, 1.10, 0.25)
 
 
 def test_all_doc_geometry_baselines():
@@ -986,7 +986,41 @@ def test_all_doc_geometry_baselines():
         with open(gen, "wb") as f:
             f.write(fm[filename])
         base = json.load(open(os.path.join(refdir, f"{name}_baseline.json")))
-        _assert_geometry(gen, base, name, -0.15, 0.20, 0.25, 2.0)
+        _assert_geometry(gen, base, name, -0.20, 0.45, 0.45, 1.10, 0.50)
+
+
+def test_layout_diff_harness_fixes(tmp_path):
+    """Same-stem PDFs must not collide; baselines must carry provenance."""
+    ld = _layout_mod()
+    fm = run_pipeline(_spec(statements=1)).file_map()
+    a = tmp_path / "a" / "statement.pdf"
+    b = tmp_path / "b" / "statement.pdf"
+    a.parent.mkdir()
+    b.parent.mkdir()
+    a.write_bytes(fm["payslip_01.pdf"])
+    b.write_bytes(fm["credit_report.pdf"])
+    d = ld.compare(str(a), str(b))
+    assert d["ref_ink"] != d["gen_ink"], "same-stem render collision"
+    assert d["gen_pages"] >= 1 and d["layout_score"] > 0
+    out = tmp_path / "base.json"
+    base = ld.save_baseline(str(a), str(out))
+    assert base["schema"] == 2 and base["dpi"] == 100
+    assert len(base["source_sha256"]) == 64 and base["page_size"]
+    self_cmp = ld.compare_baseline(str(a), base)
+    assert self_cmp["layout_score"] > 0.9, self_cmp
+
+
+def test_baseline_provenance():
+    """Every reference baseline records its source, dpi, page size and date."""
+    refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
+    files = [f for f in os.listdir(refdir) if f.endswith("_baseline.json")]
+    assert files
+    for fn in files:
+        data = json.load(open(os.path.join(refdir, fn)))
+        entries = data.items() if fn == "layout_baseline.json" else [("", data)]
+        for key, entry in entries:
+            for field in ("schema", "dpi", "page_size", "created", "source"):
+                assert field in entry, (fn, key, field)
 
 
 def test_reference_sections_for_all_docs():

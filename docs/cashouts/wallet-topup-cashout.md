@@ -77,7 +77,7 @@ Avoid wallets that charge a cash-advance-like fee for credit card top-ups, or th
 - Revolut AU — Fees: https://www.revolut.com/en-AU/legal/fees/
 - Up — Features: https://up.com.au/
 - Beem It: https://beemit.com.au/
-- MoneySmart — Debit cards and ATM fees: https://moneysmart.gov.au/banking/bank-accounts
+- MoneySmart — Debit cards and ATM fees: https://moneysmart.gov.au/banking/transaction-accounts-and-debit-cards
 
 ## Glossary
 

@@ -72,7 +72,7 @@ Avoid relying on refund-to-card as a cashout — it reverses the card charge, no
 
 - ACCC — Consumer guarantees and refunds: https://www.accc.gov.au/consumers/consumer-rights-guarantees
 - ACCC — Gift card expiry rules: https://www.accc.gov.au/consumers/pricing-and-payments/gift-cards
-- MoneySmart — Returns and refunds: https://moneysmart.gov.au/how-to-buy
+- MoneySmart — Returns and refunds: https://moneysmart.gov.au/home-loans
 - Afterpay — Refunds: https://help.afterpay.com/hc/en-au
 - Fair Trading NSW — Refunds and returns: https://www.fairtrading.nsw.gov.au/buying-products-and-services/returns-and-refunds
 

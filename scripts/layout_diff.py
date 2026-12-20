@@ -11,24 +11,45 @@ For each pair (reference PDF, generated PDF) it reports:
 
 Usage:
   .venv/bin/python scripts/layout_diff.py REF.pdf GEN.pdf [--dpi 100]
+  .venv/bin/python scripts/layout_diff.py --save-baseline REF.pdf OUT.json [--dpi 100]
 """
+import hashlib
+import json
+import math
 import re
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
+BASELINE_SCHEMA = 2
+# Vertical profiles are resampled to this many points before correlation, so
+# documents on different page sizes (A4 vs Letter) stay comparable.
+PROFILE_POINTS = 600
+# Bands match when within 1% of page height.
+BAND_TOL_FRAC = 0.01
+
 
 def _render(pdf: str, dpi: int, outdir: str) -> list[Image.Image]:
-    prefix = str(Path(outdir) / Path(pdf).stem)
+    """Render every page of *pdf* into its own subdirectory.
+
+    Each PDF gets a fresh prefix directory so two files that share a stem
+    (e.g. ref/statement.pdf and gen/statement.pdf) cannot overwrite or mix
+    each other's pages.
+    """
+    sub = tempfile.mkdtemp(dir=outdir)
+    prefix = str(Path(sub) / "page")
     subprocess.run(["pdftoppm", "-png", "-r", str(dpi), pdf, prefix],
                    check=True, capture_output=True)
     imgs = []
-    for p in sorted(Path(outdir).glob(Path(pdf).stem + "*.png")):
-        imgs.append(Image.open(p).convert("L"))
+    for p in sorted(Path(sub).glob("page*.png")):
+        img = Image.open(p)
+        img.load()
+        imgs.append(img.convert("L"))
     return imgs
 
 
@@ -44,13 +65,24 @@ def _ink_coverage(img: Image.Image) -> float:
     return float((a < 160).mean())
 
 
+def _resample(profile: np.ndarray, n: int = PROFILE_POINTS) -> np.ndarray:
+    """Resample a vertical profile to *n* points (page height normalised)."""
+    arr = np.asarray(profile, dtype=np.float32)
+    if arr.size == 0:
+        return np.zeros(n, dtype=np.float32)
+    if arr.size == n:
+        return arr
+    src = np.linspace(0.0, 1.0, arr.size, dtype=np.float32)
+    dst = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    return np.interp(dst, src, arr).astype(np.float32)
+
+
 def _profile_corr(a: np.ndarray, b: np.ndarray) -> float:
-    n = min(len(a), len(b))
-    if n == 0:
-        return 0.0
-    x, y = a[:n], b[:n]
-    x = x - x.mean(); y = y - y.mean()
-    denom = (np.linalg.norm(x) * np.linalg.norm(y))
+    x = _resample(a)
+    y = _resample(b)
+    x = x - x.mean()
+    y = y - y.mean()
+    denom = np.linalg.norm(x) * np.linalg.norm(y)
     return float((x @ y) / denom) if denom else 0.0
 
 
@@ -84,24 +116,50 @@ def _text_lines(pdf: str) -> list[tuple[float, float]]:
     return lines
 
 
+def _band_match(g_bands: list[int], g_h: int, r_bands: list[int],
+                r_h: int) -> float:
+    if not g_bands:
+        return 0.0
+    tol = max(0.004, BAND_TOL_FRAC)
+    gf = [b / max(g_h, 1) for b in g_bands]
+    rf = [b / max(r_h, 1) for b in r_bands]
+    return round(sum(1 for b in gf if any(abs(b - r) <= tol for r in rf))
+                 / len(gf), 3)
+
+
+def _ink_closeness(gen_ink: float, ref_ink: float) -> float:
+    """1.0 when ink coverage matches, decaying to 0 at a 3x ratio either way."""
+    if ref_ink <= 0:
+        return 0.0
+    ratio = max(gen_ink / ref_ink, 1e-6)
+    return max(0.0, 1.0 - abs(math.log(ratio)) / math.log(3.0))
+
+
 def _metrics(r_prof, g_img, g_pdf: str, ref_ink: float,
-             ref_bands: list, ref_lines: int, ref_pages: int) -> dict:
+             ref_bands: list, ref_lines: int, ref_pages: int,
+             gen_pages: int = 1) -> dict:
     g_prof = _ink_profile(g_img)
-    n = min(len(r_prof), len(g_prof))
-    corr = _profile_corr(np.asarray(r_prof[:n], dtype=np.float32),
-                         g_prof[:n])
+    r_h, g_h = len(r_prof), len(g_prof)
     g_bands = _band_positions(g_prof)
+    gen_ink = _ink_coverage(g_img)
+    band_match = _band_match(g_bands, g_h, ref_bands, r_h)
+    ink_ratio = gen_ink / max(ref_ink, 1e-6)
+    # Overall structural score: band alignment dominates, ink density
+    # closeness is a secondary sanity check on page "weight".
+    score = 0.6 * band_match + 0.4 * _ink_closeness(gen_ink, ref_ink)
     return {
-        "ref_pages": ref_pages, "gen_pages": 1,
+        "ref_pages": ref_pages, "gen_pages": gen_pages,
         "ref_ink": round(ref_ink, 4),
-        "gen_ink": round(_ink_coverage(g_img), 4),
-        "profile_corr": round(corr, 3),
+        "gen_ink": round(gen_ink, 4),
+        "ink_ratio": round(ink_ratio, 3),
+        "profile_corr": round(_profile_corr(np.asarray(r_prof, dtype=np.float32),
+                                            g_prof), 3),
         "ref_bands": len(ref_bands), "gen_bands": len(g_bands),
-        "band_match": round(
-            sum(1 for b in g_bands if any(abs(b - r) <= 12 for r in ref_bands))
-            / max(1, len(g_bands)), 3),
+        "band_match": band_match,
+        "layout_score": round(score, 3),
         "ref_text_lines": ref_lines,
         "gen_text_lines": len(_text_lines(g_pdf)),
+        "gen_page_size": [g_img.width, g_img.height],
     }
 
 
@@ -112,20 +170,57 @@ def compare(ref_pdf: str, gen_pdf: str, dpi: int = 100) -> dict:
     if not r_imgs or not g_imgs:
         raise SystemExit("could not render PDFs")
     r_prof = _ink_profile(r_imgs[0])
-    return _metrics(r_prof, g_imgs[0], gen_pdf, _ink_coverage(r_imgs[0]),
-                    _band_positions(r_prof), len(_text_lines(ref_pdf)),
-                    len(r_imgs))
+    m = _metrics(r_prof, g_imgs[0], gen_pdf, _ink_coverage(r_imgs[0]),
+                 _band_positions(r_prof), len(_text_lines(ref_pdf)),
+                 len(r_imgs), gen_pages=len(g_imgs))
+    m["ref_page_size"] = [r_imgs[0].width, r_imgs[0].height]
+    return m
+
+
+def _validate_baseline(ref_base: dict) -> None:
+    if not isinstance(ref_base, dict):
+        raise ValueError("baseline must be a JSON object")
+    for key in ("profile", "ref_ink", "bands"):
+        if key not in ref_base:
+            raise ValueError(f"baseline missing key: {key}")
+    if not ref_base["profile"]:
+        raise ValueError("baseline profile is empty")
 
 
 def compare_baseline(gen_pdf: str, ref_base: dict, dpi: int = 100) -> dict:
     """Compare a generated PDF against a stored reference profile (JSON baseline)."""
+    _validate_baseline(ref_base)
+    base_dpi = int(ref_base.get("dpi", dpi))
     with tempfile.TemporaryDirectory() as td:
-        g_imgs = _render(gen_pdf, dpi, td)
+        g_imgs = _render(gen_pdf, base_dpi, td)
     if not g_imgs:
         raise SystemExit("could not render PDF")
     return _metrics(ref_base["profile"], g_imgs[0], gen_pdf,
                     ref_base["ref_ink"], ref_base["bands"],
-                    ref_base.get("text_lines", 0), 1)
+                    ref_base.get("text_lines", 0), 1, gen_pages=len(g_imgs))
+
+
+def save_baseline(ref_pdf: str, out_path: str, dpi: int = 100) -> dict:
+    """Measure *ref_pdf* and write a schema-2 baseline JSON with provenance."""
+    with tempfile.TemporaryDirectory() as td:
+        imgs = _render(ref_pdf, dpi, td)
+    if not imgs:
+        raise SystemExit("could not render PDF")
+    prof = _ink_profile(imgs[0])
+    data = {
+        "schema": BASELINE_SCHEMA,
+        "source": Path(ref_pdf).name,
+        "source_sha256": hashlib.sha256(Path(ref_pdf).read_bytes()).hexdigest(),
+        "created": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "dpi": dpi,
+        "page_size": [imgs[0].width, imgs[0].height],
+        "ref_ink": round(_ink_coverage(imgs[0]), 4),
+        "profile": [round(float(v), 5) for v in prof],
+        "bands": _band_positions(prof),
+        "text_lines": len(_text_lines(ref_pdf)),
+    }
+    Path(out_path).write_text(json.dumps(data, indent=1) + "\n")
+    return data
 
 
 def main():
@@ -134,10 +229,15 @@ def main():
     for i, a in enumerate(sys.argv):
         if a == "--dpi" and i + 1 < len(sys.argv):
             dpi = int(sys.argv[i + 1])
+    if "--save-baseline" in sys.argv:
+        if len(args) < 2:
+            print(__doc__)
+            raise SystemExit(2)
+        print(json.dumps(save_baseline(args[0], args[1], dpi), indent=2)[:400])
+        return
     if len(args) < 2:
         print(__doc__)
         raise SystemExit(2)
-    import json
     print(json.dumps(compare(args[0], args[1], dpi), indent=2))
 
 

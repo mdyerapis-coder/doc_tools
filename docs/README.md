@@ -56,7 +56,8 @@ link to every provider Word document.
 | `REQUIREMENTS.xlsx` | Live tracker: Current State, Requirements, Improvements, Implementation, Decisions |
 | `scripts/build_docs.py` | Markdown → `.docx` for every guide and provider |
 | `scripts/build_guides.py` | Markdown → HTML pages, `/guides.html` index, publishes `.docx` to `dist/docs/` |
-| `scripts/layout_diff.py` | Numeric geometry/ink similarity between a reference PDF and a generated one |
+| `scripts/review.py` | Unified audit/verification runner: pytest, docs/guides sync, links, PDF audit, geometry baselines, provenance (add `--prod` for live smoke) |
+| `scripts/layout_diff.py` | Numeric geometry/ink similarity between a reference PDF and a generated one (`--save-baseline` regenerates a baseline with provenance) |
 | `scripts/check_links.py` | Checks every internal link and anchor in `app/frontend/dist/*.html` |
 | `scripts/check_external_links.py` | Network check of external URLs cited in guides (run manually/weekly) |
 | `scripts/backup_data.py` | Daily R2 backup of `/data` + `/opt/doc_tools.env` with `.sha256` sidecar and retention |
@@ -68,7 +69,8 @@ link to every provider Word document.
 
 - **Deploy**: `./deploy-linode.sh` (or GitHub **Deploy → workflow_dispatch**);
   `STAGING=1 ./deploy-linode.sh` deploys port 8089 on a separate data dir.
-- **CI**: `.github/workflows/ci.yml` runs the test suite on push/PR;
+- **Review**: `.venv/bin/python scripts/review.py --offline` runs every objective check (tests, docs/guides sync, links, PDF audit, geometry, baseline provenance) and exits non-zero on any failure; `--prod` adds live smoke + watermark-default checks. CI runs the offline mode on push/PR.
+- **CI**: `.github/workflows/ci.yml` runs the review suite on push/PR;
   `.github/workflows/deploy.yml` deploys on manual dispatch (secret `LINODE_SSH_KEY`).
 - **Backups**: R2 `doc_tools/backups/data-<stamp>.tar.gz` + `.sha256`, daily
   03:15; verify weekly 04:00; prune weekly 04:30; restore via `/api/backups/restore`

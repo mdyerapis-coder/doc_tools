@@ -108,6 +108,6 @@ Alex, ABN 3 years, taxable income $75,000 (profit $95,000 + add-backs $20,000), 
 
 ## Sources
 
-- ASIC MoneySmart self-employed loans — https://moneysmart.gov.au/home-loans/self-employed
+- ASIC MoneySmart self-employed loans — https://moneysmart.gov.au/home-loans
 - Australian Business Register — https://www.abr.business.gov.au/
 - Equifax Australia — https://www.equifax.com.au/

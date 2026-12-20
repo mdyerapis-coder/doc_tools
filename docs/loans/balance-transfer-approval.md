@@ -104,5 +104,5 @@ Alex carries a $3,200 balance at 20% on another card, score 720. Applies for a $
 
 ## Sources
 
-- ASIC MoneySmart balance transfers — https://moneysmart.gov.au/credit-cards/balance-transfers
+- ASIC MoneySmart balance transfers — https://moneysmart.gov.au/credit-cards
 - Equifax Australia — https://www.equifax.com.au/

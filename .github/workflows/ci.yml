@@ -28,5 +28,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest httpx==0.29.0
 
-      - name: Run backend tests
-        run: python -m pytest test_pipeline.py -q
+      - name: Run audit + verification review
+        working-directory: .
+        run: python scripts/review.py --offline

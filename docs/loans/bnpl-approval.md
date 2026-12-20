@@ -101,7 +101,7 @@ Alex signs up with Zip: salary $1,826.90/week (net $1,430), rent $520, HEM ~$600
 
 ## Sources
 
-- ASIC MoneySmart BNPL — https://moneysmart.gov.au/buy-now-pay-later
+- ASIC MoneySmart BNPL — https://moneysmart.gov.au/loans
 - Zip — https://zip.co/au/buy-now-pay-later
 - Afterpay — https://www.afterpay.com/en-AU/payments-and-benefits
 - Klarna AU — https://www.klarna.com/au/

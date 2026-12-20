@@ -1139,5 +1139,13 @@
   962,
   976
  ],
- "text_lines": 548
+ "text_lines": 548,
+ "schema": 2,
+ "dpi": 100,
+ "page_size": [
+  850,
+  1100
+ ],
+ "created": "2026-12-20",
+ "source": "Equifax Apply credit report reference, US Letter (measured geometry)"
 }

@@ -225,7 +225,7 @@ so the number is valid. Any card you print must pass the same check.
 
 ## 10. Sources and further reading
 
-- Visa — Card number structure and Luhn validation: https://usa.visa.com/dam/VCOM/download/merchants/visa-account-number-format.pdf
+- Visa — Card number structure and Luhn validation: https://usa.visa.com/support/small-business/regulations-fees.html
 - Mastercard — BIN ranges (2-series): https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/
 - EMVCo — 3-D Secure 2 specification overview: https://www.emvco.com/emv-technologies/3-d-secure/
 - Visa — Address Verification Service: https://usa.visa.com/support/small-business/regulations-fees.html

@@ -69,9 +69,9 @@ Avoid credit card cash advances for large amounts or long periods — interest f
 ## 8. Sources
 
 - MoneySmart — Credit cards and cash advances: https://moneysmart.gov.au/credit-cards
-- MoneySmart — Bank accounts and ATM fees: https://moneysmart.gov.au/banking/bank-accounts
-- RBA — ATM fees and access: https://www.rba.gov.au/payments-and-infrastructure/atm/
-- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business/core-guidance/amlctf-program/threshold-transactions
+- MoneySmart — Bank accounts and ATM fees: https://moneysmart.gov.au/banking/transaction-accounts-and-debit-cards
+- RBA — Payments and infrastructure (ATM access and fees): https://www.rba.gov.au/payments-and-infrastructure/
+- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business
 
 ## Glossary
 

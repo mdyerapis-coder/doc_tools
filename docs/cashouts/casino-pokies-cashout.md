@@ -75,7 +75,7 @@ Avoid online betting/casino deposits on a credit card — most AU bookmakers cod
 - The Star — Payments: https://www.star.com.au/
 - TAB — Betting account deposits: https://www.tab.com.au/
 - MoneySmart — Credit cards and cash advances: https://moneysmart.gov.au/credit-cards
-- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business/core-guidance/amlctf-program/threshold-transactions
+- AUSTRAC — Threshold transactions: https://www.austrac.gov.au/business
 
 ## Glossary
 

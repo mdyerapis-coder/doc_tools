@@ -323,7 +323,7 @@ Generate the bundle, then use the persona's name/address for the name and AVS fi
 
 ## 15. Sources and further reading
 
-- Visa — Card number structure and Luhn validation: https://usa.visa.com/dam/VCOM/download/merchants/visa-account-number-format.pdf
+- Visa — Card number structure and Luhn validation: https://usa.visa.com/support/small-business/regulations-fees.html
 - Mastercard — 2-series BIN ranges: https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/
 - EMVCo — 3-D Secure 2 specification overview: https://www.emvco.com/emv-technologies/3-d-secure/
 - PCI Security Standards Council — card data fields and CVV handling: https://www.pcisecuritystandards.org/

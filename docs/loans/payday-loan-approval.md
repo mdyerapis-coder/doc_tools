@@ -103,6 +103,6 @@ Alex nets $1,430/week, rent $520/week → $910 left. A $1,000 loan over 6 months
 
 ## Sources
 
-- ASIC MoneySmart payday loans — https://moneysmart.gov.au/payday-loans
+- ASIC MoneySmart payday loans — https://moneysmart.gov.au/loans/payday-loans
 - NCCP Act 2009 — https://www.legislation.gov.au/C2009A00134
 - AFCA — https://www.afca.org.au/
