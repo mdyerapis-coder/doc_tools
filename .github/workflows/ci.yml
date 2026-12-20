@@ -30,4 +30,4 @@ jobs:
 
       - name: Run audit + verification review
         working-directory: .
-        run: python scripts/review.py --offline
+        run: python scripts/review.py

@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-BASELINE_SCHEMA = 2
+BASELINE_SCHEMA = 3
 # Vertical profiles are resampled to this many points before correlation, so
 # documents on different page sizes (A4 vs Letter) stay comparable.
 PROFILE_POINTS = 600
@@ -144,8 +144,11 @@ def _metrics(r_prof, g_img, g_pdf: str, ref_ink: float,
     gen_ink = _ink_coverage(g_img)
     band_match = _band_match(g_bands, g_h, ref_bands, r_h)
     ink_ratio = gen_ink / max(ref_ink, 1e-6)
-    # Overall structural score: band alignment dominates, ink density
-    # closeness is a secondary sanity check on page "weight".
+    # Overall structural score: band alignment dominates (0.6), ink density
+    # closeness is a secondary sanity check on page "weight" (0.4).
+    # Rationale: missing/misplaced sections (a band miss) matter more than a
+    # slightly heavier or lighter page; ink alone can be matched by any dense
+    # page, so it never dominates.
     score = 0.6 * band_match + 0.4 * _ink_closeness(gen_ink, ref_ink)
     return {
         "ref_pages": ref_pages, "gen_pages": gen_pages,
@@ -200,25 +203,88 @@ def compare_baseline(gen_pdf: str, ref_base: dict, dpi: int = 100) -> dict:
                     ref_base.get("text_lines", 0), 1, gen_pages=len(g_imgs))
 
 
-def save_baseline(ref_pdf: str, out_path: str, dpi: int = 100) -> dict:
-    """Measure *ref_pdf* and write a schema-2 baseline JSON with provenance."""
+def save_overlay(ref_base: dict, gen_pdf: str, out_png: str,
+                 dpi: int = 100) -> dict:
+    """Write a visual diff artifact: reference vs generated ink-profile chart.
+
+    The left pane is the measured reference profile (blue), the right pane is
+    the generated document's profile (red); both are page-height normalised so
+    a human can eyeball where sections shifted. Returns the compare metrics.
+    """
+    from PIL import ImageDraw
+    _validate_baseline(ref_base)
+    base_dpi = int(ref_base.get("dpi", dpi))
+    with tempfile.TemporaryDirectory() as td:
+        imgs = _render(gen_pdf, base_dpi, td)
+    if not imgs:
+        raise SystemExit("could not render PDF")
+    img = imgs[0]
+    g_prof = _ink_profile(img)
+    metrics = _metrics(ref_base["profile"], img, gen_pdf, ref_base["ref_ink"],
+                       ref_base["bands"], ref_base.get("text_lines", 0), 1,
+                       gen_pages=len(imgs))
+    W, H, pad = 900, 420, 20
+    canvas = Image.new("RGB", (W, H), "white")
+    draw = ImageDraw.Draw(canvas)
+    n = 420
+    ref_pts = _resample(np.asarray(ref_base["profile"], dtype=np.float32), n)
+    gen_pts = _resample(g_prof, n)
+    scale = max(float(ref_pts.max()), float(gen_pts.max()), 1e-6)
+
+    def _plot(pts, x0, colour, label):
+        w = (W - 3 * pad) // 2
+        h = H - 2 * pad - 20
+        draw.text((x0, 6), label, fill="black")
+        prev = None
+        for i, v in enumerate(pts):
+            x = x0 + int(i / (n - 1) * w)
+            y = pad + 20 + h - int(min(1.0, v / scale) * h)
+            if prev:
+                draw.line((prev[0], prev[1], x, y), fill=colour)
+            prev = (x, y)
+
+    _plot(ref_pts, pad, (30, 90, 200), "reference profile (height-normalised)")
+    _plot(gen_pts, 2 * pad + (W - 3 * pad) // 2, (200, 50, 40),
+          "generated profile (height-normalised)")
+    draw.text((pad, H - 18),
+              f"band_match={metrics['band_match']} corr={metrics['profile_corr']} "
+              f"ink_ratio={metrics['ink_ratio']} score={metrics['layout_score']}",
+              fill="black")
+    canvas.save(out_png)
+    return metrics
+
+
+def save_baseline(ref_pdf: str, out_path: str, dpi: int = 100,
+                  source_url: str = "", thresholds: dict | None = None) -> dict:
+    """Measure *ref_pdf* and write a schema-3 baseline JSON with provenance.
+
+    Provenance is verifiable: the vendored reference PDF's sha256 is stored so
+    ``check_baselines`` can confirm the baseline was measured from that exact
+    file. Thresholds (if given) are stored with the baseline so review/tests
+    do not hardcode hand-set numbers.
+    """
     with tempfile.TemporaryDirectory() as td:
         imgs = _render(ref_pdf, dpi, td)
     if not imgs:
         raise SystemExit("could not render PDF")
-    prof = _ink_profile(imgs[0])
+    img = imgs[0]
+    prof = _ink_profile(img)
     data = {
         "schema": BASELINE_SCHEMA,
         "source": Path(ref_pdf).name,
         "source_sha256": hashlib.sha256(Path(ref_pdf).read_bytes()).hexdigest(),
+        "source_url": source_url,
         "created": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "dpi": dpi,
-        "page_size": [imgs[0].width, imgs[0].height],
-        "ref_ink": round(_ink_coverage(imgs[0]), 4),
+        "page_size": [img.width, img.height],
+        "page_aspect": round(img.width / img.height, 4),
+        "ref_ink": round(_ink_coverage(img), 4),
         "profile": [round(float(v), 5) for v in prof],
         "bands": _band_positions(prof),
         "text_lines": len(_text_lines(ref_pdf)),
     }
+    if thresholds:
+        data["thresholds"] = thresholds
     Path(out_path).write_text(json.dumps(data, indent=1) + "\n")
     return data
 
@@ -233,7 +299,11 @@ def main():
         if len(args) < 2:
             print(__doc__)
             raise SystemExit(2)
-        print(json.dumps(save_baseline(args[0], args[1], dpi), indent=2)[:400])
+        url = ""
+        if "--source-url" in sys.argv:
+            i = sys.argv.index("--source-url")
+            url = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+        print(json.dumps(save_baseline(args[0], args[1], dpi, url), indent=2)[:400])
         return
     if len(args) < 2:
         print(__doc__)

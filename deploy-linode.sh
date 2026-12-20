@@ -133,6 +133,16 @@ EOF
   sleep 5
 done
 
+# 4. Post-deploy review against the live public endpoint (watermark default,
+#    pipeline bundle). Skipped for staging so it never checks prod by accident.
+if [ "${STAGING:-0}" != "1" ] && [ -x "$SRC/.venv/bin/python" ]; then
+  echo "Running post-deploy review (--prod)..."
+  (cd "$SRC" && DOC_TOOLS_URL="https://doctools.llmclouds.au" \
+    DOC_TOOLS_USER="$DOC_TOOLS_USER" DOC_TOOLS_PASSWORD="$DOC_TOOLS_PASSWORD" \
+    "$SRC/.venv/bin/python" scripts/review.py --offline --prod) \
+    || { echo "POST-DEPLOY REVIEW FAILED" >&2; exit 1; }
+fi
+
 git -C "$SRC" tag -f "deploy-$(date -u +%Y%m%d%H%M)" >/dev/null 2>&1 || true
 echo "doc_tools deployed at http://45.79.118.24:$PORT (user: $DOC_TOOLS_USER)"
 echo "Public domain: https://doctools.llmclouds.au (Caddy vhost + LE cert, app-level basic auth)"

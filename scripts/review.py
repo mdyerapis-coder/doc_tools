@@ -10,21 +10,29 @@ Runs every objective check this project relies on and prints one review table:
   ext-links     external guide URLs resolve (skipped with --offline)
   pdf-audit     metadata, embedded fonts, A4 pages, no overlapping text,
                 no SAMPLE watermark, required sections on a fresh bundle
-  geometry      generated documents vs measured reference baselines
-  baselines     reference baselines carry provenance metadata
+  geometry      per-bank generated statements + payslip/super/credit vs their
+                reference baselines (thresholds come from each baseline JSON)
+  baselines     provenance: schema, sha256 of the vendored reference, url,
+                thresholds, A4 page size
+  js-behavior   guide inline-script behaviour tests (node)
+  ui-browser    headless Chromium pipeline.html test (node, skips w/o chromium)
+  perf          bundle generation stays under the time budget
   prod          live deployment smoke + watermark default (with --prod)
 
 Usage:
   .venv/bin/python scripts/review.py [--offline] [--prod] [--json OUT]
+                                     [--artifacts DIR]
 
 Exit code 0 only when no check FAILs (WARN does not fail).
 """
 import argparse
 import base64
 import io
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,12 +48,11 @@ SCRIPTS = ROOT / "scripts"
 REFS = BACKEND / "test_refs"
 PY = sys.executable
 
-# Thresholds for the geometry check, derived from measured generated output
-# against the genuine reference baselines (see scripts/layout_diff.py).
-STATEMENT_THRESHOLDS = {"band": 0.15, "corr": -0.10, "ink": (0.45, 1.10),
-                        "score": 0.25}
-DOC_THRESHOLDS = {"band": 0.45, "corr": -0.20, "ink": (0.45, 1.10),
-                  "score": 0.50}
+# Fallback thresholds only; each baseline JSON stores its own measured values
+# and thresholds (measured ± margin) and review/tests read those.
+DEFAULT_THRESHOLDS = {"band": 0.15, "corr": -0.10, "ink": (0.45, 1.10),
+                      "score": 0.25}
+PERF_BUDGET_S = 25.0
 
 REQUIRED_SECTIONS = {
     "payslip_01.pdf": [
@@ -127,7 +134,7 @@ def check_ext_links(args):
     return "FAIL", _tail(out)
 
 
-def _generate_bundle():
+def _generate_bundle(bank_key: str = "nab", statements: int = 2):
     """Run the pipeline in-process with the default (no-watermark) settings."""
     sys.path.insert(0, str(BACKEND))
     os.environ.setdefault("DOC_TOOLS_USER", "testuser")
@@ -140,7 +147,7 @@ def _generate_bundle():
         position="Officer", department="Ops", employment_type="Full-time",
         award="", salary_per_period=2450.50, pay_frequency="fortnightly",
         pay_periods=2, overtime_hours=0, overtime_rate=0, allowances=[],
-        statements=2, employee_contribution=100, bank_key="nab",
+        statements=statements, employee_contribution=100, bank_key=bank_key,
         bsb="123-456", account_number="1234 5678", opening_balance=8000.0,
         fund_key="hostplus", member_number="HN-1", super_opening=42500.0,
         bureau_key="equifax", credit_score=680, sample_watermark=False,
@@ -149,7 +156,13 @@ def _generate_bundle():
     return res.file_map()
 
 
-def _overlapping_words(pdf_path: str) -> list:
+def _overlapping_words(pdf_path: str, min_overlap: float = 1.0) -> list:
+    """Word bounding boxes intersecting on both axes by more than *min_overlap*.
+
+    Deliberately ignores same-line neighbours that merely touch/abut (tight
+    glyph kerning between adjacent words is not an overlap); the 1 pt
+    tolerance keeps kerning from producing false positives.
+    """
     xml = subprocess.run(["pdftotext", "-bbox-layout", pdf_path, "-"],
                          capture_output=True, text=True).stdout
     pages = re.split(r"<page\s+", xml)[1:] or [xml]
@@ -161,8 +174,8 @@ def _overlapping_words(pdf_path: str) -> list:
         for i in range(len(words)):
             for j in range(i + 1, len(words)):
                 a, b = words[i], words[j]
-                if (min(a[2], b[2]) - max(a[0], b[0]) > 1
-                        and min(a[3], b[3]) - max(a[1], b[1]) > 1):
+                if (min(a[2], b[2]) - max(a[0], b[0]) > min_overlap
+                        and min(a[3], b[3]) - max(a[1], b[1]) > min_overlap):
                     hits.append((a[4], b[4]))
     return hits
 
@@ -244,19 +257,36 @@ def _geometry_failures(name, d, th):
     return bad
 
 
-def check_geometry(_args):
+def _baseline_thresholds(base: dict) -> dict:
+    th = base.get("thresholds") or DEFAULT_THRESHOLDS
+    return {"band": th["band"], "corr": th["corr"],
+            "ink": tuple(th["ink"]), "score": th["score"]}
+
+
+def _geometry_artifact(args, ld, base, gen_pdf: str, label: str):
+    out = getattr(args, "artifacts", None)
+    if not out:
+        return
+    dest = Path(out)
+    dest.mkdir(parents=True, exist_ok=True)
+    ld.save_overlay(base, gen_pdf, str(dest / f"geometry_{label}.png"))
+
+
+def check_geometry(args):
     sys.path.insert(0, str(BACKEND))
     ld = _layout_mod()
-    files = _generate_bundle()
     banks = json.loads((REFS / "layout_baseline.json").read_text())
     problems = []
     with tempfile.TemporaryDirectory() as td:
         for bank, base in banks.items():
+            files = _generate_bundle(bank_key=bank, statements=1)
             p = Path(td) / f"{bank}.pdf"
             p.write_bytes(files["bank_statement_01.pdf"])
             d = ld.compare_baseline(str(p), base)
-            for msg in _geometry_failures(bank, d, STATEMENT_THRESHOLDS):
+            _geometry_artifact(args, ld, base, str(p), bank)
+            for msg in _geometry_failures(bank, d, _baseline_thresholds(base)):
                 problems.append(f"{bank}: {msg}")
+        files = _generate_bundle(bank_key="nab", statements=1)
         for name, filename in (("payslip", "payslip_01.pdf"),
                                ("super", "super_statement.pdf"),
                                ("credit", "credit_report.pdf")):
@@ -264,15 +294,38 @@ def check_geometry(_args):
             p = Path(td) / f"{name}.pdf"
             p.write_bytes(files[filename])
             d = ld.compare_baseline(str(p), base)
-            for msg in _geometry_failures(name, d, DOC_THRESHOLDS):
+            _geometry_artifact(args, ld, base, str(p), name)
+            for msg in _geometry_failures(name, d, _baseline_thresholds(base)):
                 problems.append(f"{name}: {msg}")
     if problems:
         return "FAIL", "; ".join(problems)
     return "PASS", f"{len(banks)} bank profiles + 3 document baselines within thresholds"
 
 
+def _check_baseline_entry(label: str, entry: dict, problems: list) -> None:
+    required = ("schema", "dpi", "page_size", "created", "source",
+                "source_sha256", "source_url", "thresholds", "measured",
+                "page_aspect")
+    missing = [f for f in required if f not in entry]
+    if missing:
+        problems.append(f"{label} missing {missing}")
+        return
+    if entry["schema"] < 3:
+        problems.append(f"{label} schema {entry['schema']} < 3")
+    src = REFS / "source" / entry["source"]
+    if not src.exists():
+        problems.append(f"{label} vendored reference missing: {src.name}")
+    elif entry["source_sha256"] != hashlib.sha256(src.read_bytes()).hexdigest():
+        problems.append(f"{label} sha256 does not match vendored {src.name}")
+    w, h = entry["page_size"]
+    if abs((w / h) - (827 / 1170)) > 0.03:
+        problems.append(f"{label} page aspect {w}/{h} not A4")
+    th = entry["thresholds"]
+    if not all(k in th for k in ("band", "corr", "ink", "score")):
+        problems.append(f"{label} thresholds incomplete")
+
+
 def check_baselines(_args):
-    required = ("schema", "dpi", "page_size", "created", "source")
     problems = []
     files = list(REFS.glob("*_baseline.json"))
     for path in files:
@@ -280,14 +333,39 @@ def check_baselines(_args):
         entries = data.items() if path.name == "layout_baseline.json" else [("", data)]
         for key, entry in entries:
             label = f"{path.name}:{key}" if key else path.name
-            missing = [f for f in required if f not in entry]
-            if missing:
-                problems.append(f"{label} missing {missing}")
+            _check_baseline_entry(label, entry, problems)
     if not files:
         return "FAIL", "no baseline files found"
     if problems:
         return "FAIL", "; ".join(problems)
-    return "PASS", f"{len(files)} baseline files with provenance"
+    return "PASS", f"{len(files)} baseline files, provenance + sha256 verified"
+
+
+def check_js(_args):
+    node = shutil.which("node")
+    if not node:
+        return "SKIP", "node not installed"
+    rc, out = _run([node, str(SCRIPTS / "test_js_behavior.mjs")], env=_script_env())
+    return ("PASS" if rc == 0 else "FAIL"), _tail(out)
+
+
+def check_ui(_args):
+    node = shutil.which("node")
+    if not node:
+        return "SKIP", "node not installed"
+    rc, out = _run([node, str(SCRIPTS / "test_ui_browser.mjs")],
+                   env=_script_env(), timeout=180)
+    if rc == 0 and "SKIP" in out:
+        return "SKIP", _tail(out)
+    return ("PASS" if rc == 0 else "FAIL"), _tail(out)
+
+
+def check_perf(_args):
+    start = time.monotonic()
+    _generate_bundle(bank_key="nab", statements=1)
+    elapsed = time.monotonic() - start
+    status = "PASS" if elapsed <= PERF_BUDGET_S else "FAIL"
+    return status, f"bundle generated in {elapsed:.2f}s (budget {PERF_BUDGET_S:.0f}s)"
 
 
 def _http(url, auth, data=None, timeout=30):
@@ -355,6 +433,9 @@ CHECKS = [
     ("pdf-audit", check_pdf_audit),
     ("geometry", check_geometry),
     ("baselines", check_baselines),
+    ("js-behavior", check_js),
+    ("ui-browser", check_ui),
+    ("perf", check_perf),
     ("prod", check_prod),
 ]
 
@@ -367,6 +448,8 @@ def main() -> int:
     ap.add_argument("--prod", action="store_true",
                     help="also verify the live deployment")
     ap.add_argument("--json", metavar="OUT", help="write the report as JSON")
+    ap.add_argument("--artifacts", metavar="DIR",
+                    help="write geometry visual-diff PNGs to DIR")
     args = ap.parse_args()
 
     rows = []
