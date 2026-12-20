@@ -1038,11 +1038,11 @@ def test_reference_sections_for_all_docs():
             "DISBURSEMENT DETAILS", "Bank", "BSB", "Account number",
         ],
         "bank_statement_01.pdf": [
-            "ACCOUNT BALANCE SUMMARY", "Account balance summary",
-            "Statement starts", "Statement ends", "Opening balance",
-            "Total credits", "Total debits", "Closing balance",
-            "Brought forward", "Totals for this statement",
-            "Please retain this statement for taxation purposes",
+            "NAB", "Account Balance Summary", "Statement starts",
+            "Statement ends", "Opening balance", "Total credits",
+            "Total debits", "Closing balance", "Outlet Details",
+            "Account Details", "BSB number", "Account number",
+            "Transaction Details", "Brought forward",
         ],
         "super_statement.pdf": [
             "SUPER STATEMENT", "Statement no.", "Member", "Opening balance",

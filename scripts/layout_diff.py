@@ -43,7 +43,9 @@ def _render(pdf: str, dpi: int, outdir: str) -> list[Image.Image]:
     """
     sub = tempfile.mkdtemp(dir=outdir)
     prefix = str(Path(sub) / "page")
-    subprocess.run(["pdftoppm", "-png", "-r", str(dpi), pdf, prefix],
+    # -cropbox: render the visible CropBox (some genuine statements carry a
+    # wider MediaBox, e.g. Up/Bendigo 560x792 inside a 612x792 MediaBox).
+    subprocess.run(["pdftoppm", "-png", "-r", str(dpi), "-cropbox", pdf, prefix],
                    check=True, capture_output=True)
     imgs = []
     for p in sorted(Path(sub).glob("page*.png")):
