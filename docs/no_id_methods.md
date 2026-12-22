@@ -10,7 +10,7 @@
 | **Identity number match (DVS)** | Document number + name + DOB | **No** | BNPL and finance sign-ups that verify against government records |
 | **Photo / biometric check** | Scan or photo of licence/passport, selfie/liveness | **Yes** | Higher-assurance BNPL flows (Zip biometrics, Klarna app), manual reviews |
 
-This guide covers the first two only: everything is typed as numbers or plain text.
+This guide covers the first two only: everything is typed as numbers or plain text. Beyond BNPL it lists **DVS-only providers** (§3.1), telco Schedule 1 methods (§3.2), card-number-only checkouts (§4), no-KYC cards (§5) and other number identifiers (§6).
 
 ---
 
@@ -24,6 +24,11 @@ This guide covers the first two only: everything is typed as numbers or plain te
 | **Klarna AU** | Email/phone, or bank login, or licence/passport/Medicare number | **Yes** — app asks for a selfie and a scan of photo ID | No | Treat Klarna as photo-gated when the app asks; alternatives are OTP or bank login |
 | **PayPal Pay in 4** | PayPal login | No at checkout, **but** the PayPal account itself needed KYC setup | No (account gate) | Not a no-ID method if you are creating the PayPal account from scratch |
 | **Gift-card / app-credit / 2DS checkout** | Card PAN, expiry, CVV; optional postcode | No — and **no ID at all** | Yes — no identity gate | See [Headless Carding Guide](/guide-headless.html) §4.6 and §5 |
+| **Telstra / Boost Mobile prepaid** | Driver licence, passport or Medicare **number** via DVS (or ConnectID / card authorisation) | No on DVS path | Usually — DVS number match | Schedule 1 methods; see §3.1 and §3.2 |
+| **ALDI Mobile prepaid** | Card/PayPal recharge (primary) or DVS document number (secondary) | No | Yes — numbers-only | Card must be debit/credit, not prepaid; see §3.2 |
+| **EnergyAustralia account** | Name, DOB, ID details — DVS match | No on DVS path | Usually | DVS participation agreement; see §3.1 |
+| **USI / myID** | Passport, licence or Medicare number | No | Yes | myID photo verification is a separate step |
+| **Micro-deposit bank link** | BSB + account number, then deposit amounts | No | Yes — no identity check | Proves account control only; see §6.1 |
 
 ---
 
@@ -110,6 +115,42 @@ Rules for entering them:
 - **Biometric / OCR labs** (Zip, Klarna app) capture the document image and face — that is the photo gate.
 - **Digital ID** (ConnectID / myID / myVicRoads) shares verified attributes from a government app — no photo upload, but requires the app and the document; see [myVicRoads guide](/guide-myvicroads.html) and [per-provider guide](/guide-applications.html).
 
+### 3.1 DVS-only providers (numbers, no photo)
+
+Providers that publicly document a **Document Verification Service** match (document number + biographic data against the issuing agency's record) — the flow is numbers-only unless it escalates.
+
+| Provider | Where the DVS check applies | Numbers you type | Photo / biometric? |
+|---|---|---|---|
+| **Telstra** | Prepaid mobile activation and identity checks; uses verification partners (e.g. GBG) to reach DVS | Name, DOB, and a driver licence / passport / Medicare number | No on the DVS path; in-store checks can sight documents |
+| **Boost Mobile (Telstra network)** | Prepaid SIM/eSIM activation online | Driver licence, AU or international passport, Medicare card; or ConnectID | Online ID entry; in-store may sight |
+| **ALDI Mobile** | Prepaid activation — **DVS is the secondary method** after a successful card/PayPal recharge | Full name, address, contact, DOB, and a driver licence / Medicare / passport number | No |
+| **EnergyAustralia** | Online energy account application — DVS participation agreement | Name, DOB and ID details (driver licence/passport/Medicare) | No on the online DVS path |
+| **USI (Unique Student Identifier)** | Creating a USI — DVS check against passport / driver licence / Medicare | Document number, name, DOB | No |
+| **myID (Digital ID app)** | Building a Digital ID — DVS match for licence/passport/Medicare | Licence: state, licence number, card number, name, DOB; passport: name, DOB, gender, number | Photo verification is a **separate** step to reach Strong strength |
+| **Afterpay / humm / Zip Pay** | BNPL sign-up (see §2) | Licence / passport / Medicare number | Afterpay/humm: no; Zip: OCR Labs biometric may be forced |
+| **myGov / Centrelink linking** | Linking Centrelink to myGov | CRN + identity questions (payment history, bank details) | No |
+
+**How to tell a provider is DVS-only:** its privacy/identity page names the **Document Verification Service**, **DVS**, **IDMatch**, or a verification partner (GBG, Equifax, etc.) that does a 1:1 match; the sign-up asks for a **document number** field, not an upload widget.
+
+**How to tell it is photo-gated:** the page says *scan*, *take a photo of your ID*, *selfie*, *liveness*, *facial recognition* (Zip/OCR Labs, Klarna app, bank apps).
+
+### 3.2 Telco Schedule 1 — other numbers-only activation methods
+
+Australian prepaid mobile activation must use a method in **Schedule 1 of the Prepaid Determination 2017**. Besides DVS, these are numbers/data-only:
+
+| Schedule 1 method | What it needs | Numbers-only? |
+|---|---|---|
+| **Government online verification service (DVS)** | Document number, issuer, required dates matched to the agency record | Yes |
+| **Real-time financial transaction** | A debit/credit card (not prepaid) or PayPal in the customer's name — a small authorisation returns a transaction code | Yes — card/PayPal numbers |
+| **Time-delayed financial transaction** | Bank transfer from the customer's account; one service, temporarily activated, confirmed within two business days | Yes — BSB + account number |
+| **Existing eligible prepaid account** | Account details for a service the provider already verified (no direct debit: service ≤ 24 months old, < 5 services activated this way) | Yes — account number |
+| **White-listed email service** | Active `.edu.au` or `.gov.au` email address confirmed by a code | Yes — email + code |
+| **Existing post-paid account** | Account details plus proof you hold it (e.g. password) | Yes |
+| **Visual identity document check** | 1 category A or 2 category B documents shown (in store/video) | No — visual |
+| **Government-accredited Digital ID** (since 16 Dec 2025) | Consent + verification through an accredited Digital ID provider (ConnectID etc.) | App-based, no upload |
+
+Practical upshot: **ALDI Mobile** verifies a new prepaid activation first by a **real-time card/PayPal recharge**, falling back to **DVS by document number** — both numbers-only. Telstra/Boost accept **DVS by document number** or **ConnectID**. A `.edu.au`/`.gov.au` email is a numbers-only gate for some telco activations.
+
 ---
 
 ## 4. Card-number-only checkouts (no identity check at all)
@@ -168,7 +209,46 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 
 ---
 
-## 6. Step-by-step: BNPL with only ID numbers
+## 6. Other numbers-only identifiers (obscure but real)
+
+These are identifiers a provider may accept as a *number* without an image. None of them is a universal ID; each works only where the provider's form asks for it.
+
+| Identifier | Format | Where it is used | Notes |
+|---|---|---|---|
+| **Medicare number + IRN** | 10-digit Medicare number + 1-digit Individual Reference Number (IRN) | DVS checks, Medicare linking, some BNPL (Afterpay/humm), telco | IRN identifies the person on a shared card; expiry `MM/YYYY` (or `DD/MM/YYYY` for interim/reciprocal cards) |
+| **Centrelink CRN** | 9 digits + letter, e.g. `123 456 789A` | myGov linking, Centrelink services, some lenders | Not a DVS document; used with identity questions (payment history, bank details) |
+| **TFN** | 9 digits | Employer payroll, super, ATO, some lenders | Not an ID document; a TFN check is not a DVS match |
+| **ABN** | 11 digits | Business/self-employed applications, invoicing | Business identifier, not a personal ID |
+| **BSB + account number** | 6-digit BSB (`XXX-XXX`) + account number | Bank transfers, direct debit, micro-deposit verification, telco time-delayed activation | Validated against the AusPayNet BSB directory; not an identity check |
+| **PayID** | Phone number, email, or ABN | Real-time payments (NPP/Osko) | Resolves to an account name; not an ID check |
+| **Card PAN + expiry + CVV** | 16 digits (Amex 15) | Card checkouts | Luhn + BIN; see Headless guide §2 |
+| **VIN / rego / policy number** | varies | Vehicle, insurance, toll accounts | Account-linking identifiers, not ID |
+| **Student/education email** | `.edu.au` | Some telco/student activations | Schedule 1 white-listed email method |
+| **myID document fields** | Licence: state, licence number, card number, name, DOB. Passport: name, DOB, gender, number | myID app | Photo verification is separate |
+
+### 6.1 Micro-deposit / bank-number verification
+
+Some payment platforms verify a bank account without any ID document:
+
+1. You type **BSB + account number** (numbers only).
+2. The platform sends **one or two small deposits** (cents) to the account.
+3. You type the **amounts** back to confirm ownership.
+
+This is account-ownership verification, not identity verification — it proves control of the account, not who you are. Examples: Pay.com.au "Get Paid" linking, payroll and direct-debit platforms. Prepaid cards generally cannot be used for the real-time financial transaction method.
+
+### 6.2 Sign-up gates that look like ID but are numbers-only
+
+- **Email one-time code** — a number, not a document.
+- **SMS one-time code** to an Australian mobile — a number.
+- **Bank login / Open Banking consent** — no photo, but you need online-banking credentials.
+- **Card authorisation (real-time financial transaction)** — a small charge on a debit/credit card in your name; ALDI Mobile's primary method.
+- **White-listed `.edu.au` / `.gov.au` email** — a code to an institutional address (telco Schedule 1).
+- **Micro-deposit amounts** — bank account ownership.
+- **myGov / Centrelink identity questions** — CRN + payment history + bank details, no photo.
+
+---
+
+## 7. Step-by-step: BNPL with only ID numbers
 
 1. **Pick the provider** — 1st choice Afterpay (Pay in 4) or humm for Medicare acceptance; Zip Pay if you have an AU driver licence or passport and the flow stays on DVS.
 2. **Prepare the identity numbers** — exact legal name, DOB, address, AU mobile, email, and the document numbers from §3.
@@ -190,7 +270,7 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 
 ---
 
-## 7. Failure modes and fixes
+## 8. Failure modes and fixes
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -206,7 +286,7 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 
 ---
 
-## 8. Checklist
+## 9. Checklist
 
 - [ ] Chosen gate: card checkout, DVS BNPL, or no-KYC card
 - [ ] Exact name, DOB and document number from §3 ready
@@ -219,7 +299,7 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 
 ---
 
-## 9. Glossary
+## 10. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -236,7 +316,7 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 
 ---
 
-## 10. Sources
+## 11. Sources
 
 - Zip — Applying for a Zip Pay account: ID verification: https://help.zip.co/hc/en-us/articles/4413894883343-Applying-for-a-Zip-Pay-account-ID-Verification
 - Zip — Who can apply: https://help.zip.co/hc/en-us/articles/360001595076-Who-can-apply-for-a-Zip-account
@@ -256,5 +336,20 @@ Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test wit
 - CardoraPay — Australian reloadable card: https://cardorapay.com/virtual-cards/australian-reloadable-card
 - HodlGiftCards — Prepaid Visa AUD: https://hodlgiftcards.com/gift-cards/prepaid-cards/prepaid-visa-au
 - ASIC / National Credit Code — BNPL regulation from 10 June 2025 (via Afterpay BNPL regulation notice): https://help.business.afterpay.com/hc/en-au/articles/47396555515033-Afterpay-BNPL-Regulation-Information
+- Telstra — Identity verification services (DVS, partners, ConnectID): https://www.telstra.com.au/consumer-advice/your-information/identity-verification-services
+- Telstra — Valid forms of ID for verification: https://www.telstra.com.au/support/account-payment/id-verification
+- Telstra — ConnectID verification: https://www.telstra.com.au/support/account-payment/connect-id
+- Boost Mobile — ID verification: https://boost.com.au/help/getting-started/id-verification
+- Boost Mobile — Where to find ID numbers: https://boost.com.au/help/getting-started/id-document-numbers
+- ALDI Mobile — Identity Verification Policy (DVS secondary, card/PayPal primary): https://m3.aldimobile.com.au/docs/identity_verification_policy.pdf
+- ACMA — Digital ID verification for prepaid telcos (Dec 2025): https://www.acma.gov.au/articles/2025-12/acma-strengthens-consumer-protections-digital-id-verification
+- Identomat — Australian telecom compliance guide (Schedule 1 methods): http://www.identomat.com/compliance-guide/guide/telecom-mobile-services-compliance-in-australia
+- EnergyAustralia — Identity verification services collection notice (DVS): https://www.energyaustralia.com.au/Identity-verification-services
+- myID — Verifying your ID (licence/passport/Medicare fields): https://www.myid.gov.au/verifying-your-id-in-myid
+- USI — Verifying your identity (DVS): https://www.usi.gov.au/students/create-your-usi/verifying-your-identity
+- Services Australia — Centrelink CRN: https://www.servicesaustralia.gov.au/centrelink-customer-reference-number-crn
+- Services Australia — Link Centrelink to myGov with CRN: https://www.servicesaustralia.gov.au/mygov-help-link-centrelink-to-mygov-if-you-have-customer-reference-number
+- Pay.com.au — Micro-deposits and sub-$1 transactions: https://help.pay.com.au/hc/en-au/articles/16074640861199-Understanding-micro-deposits-and-sub-1-00-transactions
+- Service NSW — Document examples (licence number vs card number): https://www.service.nsw.gov.au/verifying-your-identity/document-examples
 
 Related: [Headless Carding Guide](/guide-headless.html) · [BNPL Approval Guide](/guide-loans.html) · [Per-Provider Application Guide](/guide-applications.html) · [myVicRoads Source-ID Reference](/guide-myvicroads.html)
