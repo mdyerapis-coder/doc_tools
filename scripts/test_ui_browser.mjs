@@ -110,7 +110,7 @@ async function main() {
     window.__calls = [];
     const bundles = [
       { id: "b1", name: "Alpha Person", kind: "bundle", bytes: 2048, created: "2026-12-20T00:00:00Z", params: { name: "Alpha Person" }, archive_key: "doc_tools/bundles/alpha.zip" },
-      { id: "b2", name: "Beta Person", kind: "combined", bytes: 1024, created: "2026-12-20T00:01:00Z", params: { name: "Beta Person" } }
+      { id: "b2", name: "Beta Person", kind: "combined", bytes: 1024, created: "2026-12-20T00:01:00Z", params: { name: "Beta Person", bank_key: "retired-bank", layout_bank: "retired-style" } }
     ];
     const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } });
     window.fetch = async function (url, opts) {
@@ -141,6 +141,29 @@ async function main() {
   // 1. History list + R2 key + filter request
   const listText = await evalJs(`document.getElementById("bundle-list").textContent`);
   check(listText.includes("Alpha Person") && listText.includes("R2:"), "history renders with archive key: " + listText.slice(0, 120));
+  const stale = await evalJs(`(function () {
+    const load = Array.from(document.querySelectorAll("#bundle-list button"))
+      .filter(b => b.textContent === "Load persona");
+    load[1].click();
+    const bank = document.getElementById("bank_key");
+    const style = document.getElementById("layout_bank");
+    const save = document.getElementById("profile-save");
+    document.getElementById("profile-name").value = "replacement";
+    const saves = () => window.__calls.filter(c => c.url.endsWith("/profiles/replacement"));
+    save.click();
+    const invalid = bank.selectedIndex < 0 && style.selectedIndex < 0 && !saves().length;
+    bank.value = "nab";
+    bank.dispatchEvent(new Event("change"));
+    save.click();
+    const blocked = !saves().length;
+    style.value = "";
+    style.dispatchEvent(new Event("change"));
+    save.click();
+    return { invalid, blocked, saved: saves().map(c => JSON.parse(c.body)) };
+  })()`);
+  check(stale.invalid && stale.blocked, "retired bank and style must be explicitly replaced");
+  check(stale.saved.length === 1 && stale.saved[0].bank_key === "nab" && stale.saved[0].layout_bank === "",
+        "Same as bank is a valid explicit replacement");
   await evalJs(`(function(){var f=document.getElementById("bundle-filter"); f.value="Alpha"; f.dispatchEvent(new Event("input")); return true;})()`);
   await sleep(300);
   const calls1 = await evalJs(`window.__calls.map(c => c.url).join("\\n")`);

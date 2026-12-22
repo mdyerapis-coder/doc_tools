@@ -87,15 +87,12 @@ Alex has one $850 default from 18 months ago (paid 6 months ago), score 560, net
 | LVR | Loan-to-value ratio — loan amount divided by the property or vehicle value. |
 | LMI | Lenders Mortgage Insurance — charged when the home-loan LVR is above 80%. |
 | Genuine savings | Deposit funds held for 3–6 months, not gifted or borrowed. |
-| Hard enquiry | A credit check that appears on the bureau file for 12 months. |
+| Hard enquiry | A credit check that appears on the bureau file for up to 5 years. |
 | Alt-doc / low-doc | Verification using accountant letters/BAS instead of payslips. |
 | Non-conforming | A lender that accepts past credit problems at a higher rate. |
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
-| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
-| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
-| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
 | NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
 
 

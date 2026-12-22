@@ -1,5 +1,5 @@
 """Per-bank account statement renderers modelled on genuine Australian bank
-statements (Westpac, CommBank, ANZ, NAB, ING, Suncorp, Macquarie, Bendigo/Up).
+statements (Westpac, CommBank, ANZ, NAB, ING, Bendigo/Up).
 
 Each renderer reproduces the bank's real structure and typography measured from
 the genuine reference: page margins, letterhead, holder block, balance summary
@@ -463,13 +463,7 @@ def _render_anz(ctx):
 
 
 
-# ── Westpac ───────────────────────────────────────────────────────────────────
 
-# ── ING ───────────────────────────────────────────────────────────────────────
-
-# ── Suncorp ───────────────────────────────────────────────────────────────────
-
-# ── Macquarie ─────────────────────────────────────────────────────────────────
 
 # ── Bendigo / Up ──────────────────────────────────────────────────────────────
 def _bendigo_row_data(items, opening):
@@ -692,8 +686,7 @@ _RENDERERS = {
     "anz": _render_anz,
     "westpac": _canvas_bank("westpac"),
     "ing": _canvas_bank("ing"),
-    "suncorp": _canvas_bank("suncorp"),
-    "macquarie": _canvas_bank("macquarie"),
+    "generic": _render_generic,
     "bendigo": _render_bendigo,
 }
 
@@ -724,5 +717,4 @@ def render_statement(transactions, bank_key, bank, account_name, bsb,
                statement_date=statement_date, doc_title=doc_title,
                watermark=watermark, watermark_text=watermark_text,
                stmt_no=stmt_no)
-    fn = _RENDERERS.get(bank_key, _render_generic)
-    return fn(ctx)
+    return _RENDERERS[bank_key](ctx)

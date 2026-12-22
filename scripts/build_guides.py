@@ -379,7 +379,7 @@ def _source_rev(md_path: str) -> str:
         return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
-REVIEW_DATE = "2026-12-20"   # bump when guides are reviewed
+REVIEW_DATE = "2026-12-22"   # bump when guides are reviewed
 
 
 def _reviewed(md_path: str) -> str:

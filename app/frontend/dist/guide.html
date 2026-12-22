@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev e7fc796bbb · Last reviewed 2026-12-20 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 4ad91f1cd5 · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -104,18 +104,30 @@
 <li><a href="#fraud-carding-reference-designing-payment-instruments-that-survive-real-checks">Fraud &amp; Carding Reference — Designing Payment Instruments That Survive Real Checks</a><ul>
 <li><a href="#1-card-anatomy-what-each-number-must-be-consistent-with">1. Card anatomy — what each number must be consistent with</a><ul>
 <li><a href="#what-is-printed-where-front-and-back">What is printed where (front and back)</a></li>
-<li><a href="#bin-reference-australian-issued-cards">BIN reference (Australian-issued cards)</a></li>
+<li><a href="#11-bin-reference-australian-issued-cards">1.1 BIN reference (Australian-issued cards)</a></li>
 </ul>
 </li>
 <li><a href="#2-the-luhn-check-digit-make-it-valid-always">2. The Luhn check digit — make it valid, always</a></li>
 <li><a href="#3-avs-postal-checks-address-must-match-the-issuers-file">3. AVS / postal checks — address must match the issuer's file</a></li>
-<li><a href="#4-3-d-secure-fraud-scoring-the-behavioural-layer">4. 3-D Secure / fraud scoring — the behavioural layer</a></li>
-<li><a href="#5-common-carding-failures-and-how-the-persona-avoids-them">5. Common carding failures and how the persona avoids them</a></li>
+<li><a href="#4-3-d-secure-2-d-secure-fraud-scoring-the-behavioural-layer">4. 3-D Secure / 2-D Secure / fraud scoring — the behavioural layer</a><ul>
+<li><a href="#41-3ds-vs-2ds-non-3ds-non-vbv">4.1 3DS vs 2DS (non-3DS / non-VBV)</a></li>
+<li><a href="#42-2026-3ds-context-australia">4.2 2026 3DS context (Australia)</a></li>
+</ul>
+</li>
+<li><a href="#5-common-carding-failures-and-how-the-persona-avoids-them">5. Common carding failures and how the persona avoids them</a><ul>
+<li><a href="#51-issuer-response-decline-codes-de39">5.1 Issuer response / decline codes (DE39)</a></li>
+</ul>
+</li>
 <li><a href="#6-card-design-checklist-run-before-using-a-personas-card">6. Card design checklist (run before using a persona's card)</a></li>
 <li><a href="#7-how-this-maps-to-the-doc_tools-pipeline">7. How this maps to the doc_tools pipeline</a></li>
 <li><a href="#8-worked-example-one-complete-australian-card">8. Worked example — one complete Australian card</a></li>
-<li><a href="#9-glossary">9. Glossary</a></li>
-<li><a href="#10-sources-and-further-reading">10. Sources and further reading</a></li>
+<li><a href="#9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</a><ul>
+<li><a href="#91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</a></li>
+<li><a href="#92-other-rails-a-persona-touches">9.2 Other rails a persona touches</a></li>
+</ul>
+</li>
+<li><a href="#10-glossary">10. Glossary</a></li>
+<li><a href="#11-sources-and-further-reading">11. Sources and further reading</a></li>
 </ul>
 </li>
 </ul>
@@ -126,8 +138,10 @@
 <p><strong>Market:</strong> Australia · <strong>Companion to:</strong> <code>doc_tools</code> pipeline · <strong>Scope:</strong> card design,
 BIN-level plausibility, and the checks a real acquirer/issuer runs before accepting a card.</p>
 <p>This guide covers how to design a payment persona whose card details hold up against the
-three layers of real-world verification: <strong>issuer BIN checks, AVS/postal checks, and
-3-D Secure / fraud-scoring</strong>. Use it with the <code>/api/pipeline</code> endpoint.</p>
+layers of real-world verification: <strong>issuer BIN checks, Luhn, AVS/postal checks, 3-D Secure
+(3DS2) / 2-D Secure (2DS) behaviour, and fraud scoring</strong>. Use it with the <code>/api/pipeline</code>
+endpoint. Figures and codes are current as at December 2026; rates and rules are published
+by the card schemes, the ATO and AusPayNet (§10).</p>
 <hr />
 <h2 id="1-card-anatomy-what-each-number-must-be-consistent-with">1. Card anatomy — what each number must be consistent with</h2>
 <p>A card number is not random. It encodes:</p>
@@ -143,7 +157,7 @@ three layers of real-world verification: <strong>issuer BIN checks, AVS/postal c
 <tr>
 <td><strong>IIN/BIN</strong> (first 6–8 digits)</td>
 <td>Issuer Identification Number</td>
-<td>The issuing bank + product. Pick a real BIN from the table below.</td>
+<td>The issuing bank + product. Use a real AU BIN whose issuer matches <code>bank_key</code>/BSB (§1.1).</td>
 </tr>
 <tr>
 <td><strong>Account range</strong> (digits 7–N)</td>
@@ -158,7 +172,7 @@ three layers of real-world verification: <strong>issuer BIN checks, AVS/postal c
 <tr>
 <td><strong>Expiry</strong></td>
 <td>MM/YY</td>
-<td>A real card is valid 3–4 years from issue. Set expiry = issue year + 3–4.</td>
+<td>A real AU card is valid 3–5 years from issue. Set expiry = issue year + 3–5, in the future.</td>
 </tr>
 </tbody>
 </table>
@@ -183,7 +197,7 @@ three layers of real-world verification: <strong>issuer BIN checks, AVS/postal c
 <td>Front</td>
 <td>Expiry</td>
 <td><code>MM/YY</code></td>
-<td>Future date, 3–4 years after issue</td>
+<td>Future date, 3–5 years after issue</td>
 </tr>
 <tr>
 <td>Front</td>
@@ -201,7 +215,7 @@ three layers of real-world verification: <strong>issuer BIN checks, AVS/postal c
 <td>Back</td>
 <td>CVV / CVC</td>
 <td>3 digits (Amex: 4, on the front)</td>
-<td>Printed on the signature strip; never generated as part of the number</td>
+<td>Printed on the signature strip; never derived from the PAN</td>
 </tr>
 <tr>
 <td>Back</td>
@@ -223,53 +237,101 @@ three layers of real-world verification: <strong>issuer BIN checks, AVS/postal c
 </tr>
 </tbody>
 </table>
-<h3 id="bin-reference-australian-issued-cards">BIN reference (Australian-issued cards)</h3>
+<h3 id="11-bin-reference-australian-issued-cards">1.1 BIN reference (Australian-issued cards)</h3>
+<p>Sample BINs per issuer, taken from published AU BIN tables (binsearchlookup, Dec 2026).
+Treat these as <em>starts</em>: a BIN identifies the issuer, product and country, <strong>not</strong> the
+cardholder's address or name — those come from the persona's statement.</p>
 <table>
 <thead>
 <tr>
-<th>BIN prefix</th>
-<th>Issuer / product</th>
+<th>Issuer</th>
+<th>Sample BINs (verified from public lists)</th>
+<th>Network / type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>NAB</strong></td>
+<td><code>439239</code>–<code>439242</code>, <code>455701</code>–<code>455704</code>, <code>453030</code>, <code>456448</code>, <code>456487</code>, <code>430330</code>, <code>442303</code></td>
+<td>Visa credit/debit</td>
+</tr>
+<tr>
+<td><strong>Commonwealth Bank (CBA)</strong></td>
+<td><code>402280</code>, <code>453224</code>, <code>456409</code>, <code>456442</code>, <code>456482</code>, <code>494052</code>, <code>494053</code></td>
+<td>Visa</td>
+</tr>
+<tr>
+<td><strong>Westpac</strong></td>
+<td><code>456403</code>, <code>456471</code>, <code>456472</code>, <code>429317</code>, <code>429318</code>, <code>457435</code>, <code>458800</code>, <code>522961</code></td>
+<td>Visa / Mastercard</td>
+</tr>
+<tr>
+<td><strong>ANZ</strong></td>
+<td><code>456019</code>–<code>456025</code>, <code>456053</code>, <code>456056</code>, <code>456099</code>, <code>456453</code>, <code>428314</code>, <code>428488</code>, <code>434404</code></td>
+<td>Visa</td>
+</tr>
+<tr>
+<td><strong>Bendigo / Up</strong></td>
+<td><code>456398</code>–<code>456400</code> (check current list), <code>516xxx</code> Mastercard range</td>
+<td>Visa / Mastercard</td>
+</tr>
+<tr>
+<td><strong>ING Australia</strong></td>
+<td><code>456xxx</code> (check current list), <code>516xxx</code></td>
+<td>Visa / Mastercard</td>
+</tr>
+</tbody>
+</table>
+<p>BIN prefix families (all issuers):</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
 <th>Network</th>
-<th>Notes</th>
+<th>Card length</th>
+<th>CVV</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>4xxx</code></td>
-<td>Most Australian bank credit cards</td>
 <td>Visa</td>
-<td>4539, 4024, 4916, 4556 common ranges</td>
+<td>16 digits (some 13/19)</td>
+<td>3 digits, back</td>
 </tr>
 <tr>
-<td><code>5xxx</code></td>
-<td>Mastercard credit/debit</td>
+<td><code>5xxx</code> (51–55), <code>2221</code>–<code>2720</code></td>
 <td>Mastercard</td>
-<td>51–55 classic range; 2221/2720 new ranges</td>
+<td>16 digits</td>
+<td>3 digits, back</td>
 </tr>
 <tr>
-<td><code>34</code>/<code>37</code></td>
+<td><code>34</code> / <code>37</code></td>
 <td>American Express</td>
-<td>Amex</td>
-<td>15-digit, 4-digit expiry on front</td>
+<td>15 digits</td>
+<td>4 digits, front</td>
 </tr>
 <tr>
-<td><code>6011</code>/<code>65</code></td>
-<td>Discover (US) / some AU co-brand</td>
+<td><code>6011</code> / <code>65</code></td>
 <td>Discover</td>
-<td>Rare in AU</td>
+<td>16 digits</td>
+<td>3 digits, back</td>
 </tr>
 <tr>
-<td><code>36</code>/<code>38</code></td>
+<td><code>36</code> / <code>38</code></td>
 <td>Diners Club</td>
-<td>Diners</td>
-<td>14–16 digit</td>
+<td>14–16 digits</td>
+<td>3 digits, back</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Rule:</strong> the BIN you choose must belong to a bank that actually offers that product in
-Australia. A <code>4539</code> number is Visa; a <code>51xx</code> is Mastercard. Do not mix (e.g. a Visa BIN
-with a Mastercard check-digit scheme is fine only if the Luhn digit validates — the BIN
-is the hard constraint, the check digit is derived).</p>
+Australia. A <code>4539</code> number is Visa; a <code>51xx</code> is Mastercard. BIN country sets the expected
+IP/locale; BIN issuer sets which BSB you put on the statement. Do not mix (a Visa BIN with
+a Mastercard CVV placement, or a NAB BIN with a CBA BSB).</p>
+<p><strong>How to look one up:</strong> <code>lookup.binlist.net/&lt;first6&gt;</code>, binsearchlookup.com, or
+slickerhq.com — an AU country + Visa/Mastercard/credit flag is what a checkout sees
+before any issuer contact.</p>
 <hr />
 <h2 id="2-the-luhn-check-digit-make-it-valid-always">2. The Luhn check digit — make it valid, always</h2>
 <p>Every real card number ends in a Luhn (mod-10) check digit. A card number that fails
@@ -280,12 +342,12 @@ mod 10 must be 0.</p>
 <p><strong>Worked example — build a valid Visa number:</strong></p>
 <ol>
 <li>Pick BIN <code>4539</code> (Visa).</li>
-<li>Choose account digits: <code>1234567</code> (7 digits, total so far <code>45391234567</code>).</li>
+<li>Choose account digits: <code>12345678123</code> (11 digits, total so far <code>453912345678123</code>).</li>
 <li>Compute check digit: from the right, double every second digit (including the
    rightmost, since the check digit is not yet appended), subtract 9 from results over 9,
-   sum all digits, then <code>check = (10 - (sum mod 10)) mod 10</code>. For <code>45391234567</code> the sum
-   is 54, so <code>check = (10 - 4) mod 10 = 6</code>.</li>
-<li>Result: <code>453912345676</code> — Luhn-valid (16-digit Visa: <code>4539 1234 5678 1238</code>, check digit 8).</li>
+   sum all digits, then <code>check = (10 - (sum mod 10)) mod 10</code>. For <code>453912345678123</code> the sum
+   is 72, so <code>check = (10 - 2) mod 10 = 8</code>.</li>
+<li>Result: <code>4539123456781238</code> — Luhn-valid 16-digit Visa (<code>4539 1234 5678 1238</code>, check digit 8).</li>
 </ol>
 <blockquote>
 <p><strong>Pipeline note:</strong> the generated credit report lists accounts by type and lender
@@ -298,7 +360,8 @@ name consistent with the persona's bank fields (<code>bank_key</code>, <code>bsb
 <h2 id="3-avs-postal-checks-address-must-match-the-issuers-file">3. AVS / postal checks — address must match the issuer's file</h2>
 <p>When a card is used online, the <strong>Address Verification Service (AVS)</strong> compares the
 billing address you submit against the address the issuer holds. A mismatch is a soft
-decline or a fraud-score hit.</p>
+decline or a fraud-score hit. AU issuers support AVS for both street and 4-digit
+postcode; the code returned tells you exactly which half matched.</p>
 <table>
 <thead>
 <tr>
@@ -310,17 +373,17 @@ decline or a fraud-score hit.</p>
 <tbody>
 <tr>
 <td><strong>Y</strong> — full match</td>
-<td>Address + postcode both match</td>
+<td>Street + postcode both match</td>
 <td>Ideal. Use the statement address.</td>
 </tr>
 <tr>
 <td><strong>A</strong> — address match</td>
-<td>Street matches, postcode not</td>
+<td>Street matches, postcode wrong</td>
 <td>Postcode wrong — fix it.</td>
 </tr>
 <tr>
 <td><strong>Z</strong> — postcode match</td>
-<td>Postcode matches, street not</td>
+<td>Postcode matches, street wrong</td>
 <td>Street wrong — fix it.</td>
 </tr>
 <tr>
@@ -333,17 +396,39 @@ decline or a fraud-score hit.</p>
 <td>Issuer doesn't support AVS</td>
 <td>Rare for AU cards.</td>
 </tr>
+<tr>
+<td><strong>P</strong> — partial</td>
+<td>Postcode matches; street not checked (non-US)</td>
+<td>Common on AU/international checkouts; usually accepted.</td>
+</tr>
+<tr>
+<td><strong>B</strong> / <strong>F</strong> / <strong>D</strong></td>
+<td>Partial / street-only / full (scheme-specific)</td>
+<td>Scheme-level grader detail; still fix the mismatch.</td>
+</tr>
+<tr>
+<td><strong>R</strong> — retry</td>
+<td>Issuer system unavailable; retry</td>
+<td>Retry once.</td>
+</tr>
+<tr>
+<td><strong>S</strong> — not supported</td>
+<td>Issuer does not support AVS on this card</td>
+<td>No address check — merchant accepts risk.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Rules the persona imposes on itself:</strong></p>
 <ol>
 <li><strong>Billing address = the address on the bank statement</strong> (the <code>address</code> field).</li>
 <li><strong>Postcode must be a real Australian postcode</strong> for that suburb. <code>2000</code> = Sydney,
-   <code>3000</code> = Melbourne, <code>4000</code> = Brisbane, etc. A <code>9999</code> postcode is an instant flag.</li>
+   <code>3000</code> = Melbourne, <code>4000</code> = Brisbane. A <code>9999</code> postcode is an instant flag.</li>
 <li><strong>Name on card = name on the persona</strong> (no nicknames, no initials-only).</li>
+<li><strong>Street format</strong> — <code>12 Bay St, Manly NSW 2095</code> (number, street, suburb, STATE, 4-digit
+   postcode). AU checkouts that split address fields expect the same pieces.</li>
 </ol>
 <hr />
-<h2 id="4-3-d-secure-fraud-scoring-the-behavioural-layer">4. 3-D Secure / fraud scoring — the behavioural layer</h2>
+<h2 id="4-3-d-secure-2-d-secure-fraud-scoring-the-behavioural-layer">4. 3-D Secure / 2-D Secure / fraud scoring — the behavioural layer</h2>
 <p>Modern AU card payments run <strong>3-D Secure 2</strong> (Verified by Visa / Mastercard Identity
 Check). The issuer scores the transaction on:</p>
 <ul>
@@ -354,13 +439,80 @@ Check). The issuer scores the transaction on:</p>
   on a brand-new persona is flagged.</li>
 <li><strong>BIN vs. geography</strong> — a card BIN'd to a Sydney bank used from a Sydney IP is normal.</li>
 </ul>
+<h3 id="41-3ds-vs-2ds-non-3ds-non-vbv">4.1 3DS vs 2DS (non-3DS / non-VBV)</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What happens at checkout</th>
+<th>Liability</th>
+<th>What a merchant sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>3DS2 — frictionless</strong></td>
+<td>Issuer evaluates risk data and returns <em>authenticated</em> with no cardholder step</td>
+<td>Shifts to issuer on full auth</td>
+<td>ECI <code>05</code> (Visa) / <code>02</code> (Mastercard)</td>
+</tr>
+<tr>
+<td><strong>3DS2 — challenge</strong></td>
+<td>Cardholder is sent to the issuer's ACS for an OTP/app push</td>
+<td>Shifts to issuer if authenticated; <em>attempt</em> (<code>06</code>/<code>01</code>) has scheme-specific rules</td>
+<td>Redirect or iframe to the bank/ACS</td>
+</tr>
+<tr>
+<td><strong>3DS2 — attempted</strong></td>
+<td>Challenge not completed, but authentication was attempted</td>
+<td>Often shifted (merchant/issuer rules)</td>
+<td>ECI <code>06</code> (Visa) / <code>01</code> (Mastercard)</td>
+</tr>
+<tr>
+<td><strong>2DS / 2-D Secure ("non-3DS", "non-VBV")</strong></td>
+<td>No cardholder authentication step; the merchant sends PAN/expiry/CVV to the acquirer and the issuer authorises/declines</td>
+<td>Stays with the <strong>merchant</strong> (no liability shift)</td>
+<td>No redirect, no ACS; ECI <code>07</code> (Visa) / <code>00</code> (Mastercard)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key consequences for a persona:</strong></p>
+<ol>
+<li><strong>A 3DS-enrolled card on a 3DS merchant always needs the cardholder's OTP or app
+   approval</strong> — a card with no OTP attached cannot finish a challenge.</li>
+<li><strong>A 2DS (non-3DS) checkout never challenges</strong> — the issuer still risk-scores and can
+   decline ("Do not honour", code <code>05</code>), and the merchant carries the loss if it approves a
+   stolen card.</li>
+<li><strong>The BIN does not decide 3DS by itself</strong> — whether a challenge appears depends on the
+   merchant's 3DS configuration, the issuer's risk decision, the amount/velocity, and any
+   exemption. The same card can be frictionless at one merchant and challenged at another.</li>
+<li><strong>Exemptions</strong> (low-value, transaction-risk analysis, trusted beneficiary, merchant
+   initiated) let the issuer skip a challenge even on a 3DS-enabled merchant; they require
+   the acquirer to request them.</li>
+<li><strong>Final ECI tells you what actually happened</strong> — read it from the gateway response or
+   logs, not from the merchant UI.</li>
+</ol>
+<h3 id="42-2026-3ds-context-australia">4.2 2026 3DS context (Australia)</h3>
+<ul>
+<li>AusPayNet's <strong>CNP Fraud Mitigation Framework</strong> (in force since 1 July 2019) requires
+  Australian merchants/acquirers/issuers to apply risk-based analysis and authentication
+  for <strong>domestic card-not-present</strong> transactions. It excludes card-present, MOTO, and
+  transactions acquired or issued outside Australia. Non-compliance can attract sanctions.</li>
+<li>Ravelin's Global Payments Report 2026 reports Australia's 3DS success and frictionless
+  rates are among the highest in the world (frictionless flows dominate low-value
+  transactions), so a first-time 3DS challenge on an AU card is more likely to come from
+  the merchant's config or the issuer's risk score than from the card being "blocked".</li>
+<li><strong>SCA/PSD2-style exemptions</strong> apply mainly to EU/UK merchants; AU merchants use the
+  CNP Framework's risk-based approach rather than a fixed €30 low-value rule.</li>
+</ul>
 <p><strong>Persona design for low fraud score:</strong></p>
 <ol>
 <li>One card per persona (don't reuse the same card across personas).</li>
 <li>Keep transaction amounts modest ($20–$300) for the first weeks.</li>
 <li>Use the persona's own address for billing, every time.</li>
-<li>Let the card age — a card issued 6 months ago with 3–5 small transactions scores far
+<li>Let the card age — a card issued months ago with 3–5 small transactions scores far
    better than a day-one card.</li>
+<li>Keep the IP country, browser timezone and language consistent with the BIN country.</li>
 </ol>
 <hr />
 <h2 id="5-common-carding-failures-and-how-the-persona-avoids-them">5. Common carding failures and how the persona avoids them</h2>
@@ -381,17 +533,17 @@ Check). The issuer scores the transaction on:</p>
 <tr>
 <td><strong>BIN mismatch</strong></td>
 <td>BIN belongs to a different bank than the statement's BSB</td>
-<td>Pick a BIN from the same bank as the <code>bank_key</code>/BSB you used.</td>
+<td>Pick a BIN from the same bank as the <code>bank_key</code>/BSB you used (§1.1).</td>
 </tr>
 <tr>
-<td><strong>AVS N</strong></td>
-<td>Billing postcode doesn't match issuer file</td>
+<td><strong>AVS N / A / Z</strong></td>
+<td>Billing postcode/street doesn't match issuer file</td>
 <td>Use the statement address + a real postcode (§3).</td>
 </tr>
 <tr>
 <td><strong>Expired card</strong></td>
 <td>Expiry in the past</td>
-<td>Set expiry = issue date + 3–4 years, in the future.</td>
+<td>Set expiry = issue date + 3–5 years, in the future.</td>
 </tr>
 <tr>
 <td><strong>Name mismatch</strong></td>
@@ -408,19 +560,107 @@ Check). The issuer scores the transaction on:</p>
 <td>CVV not 3 digits (4 for Amex)</td>
 <td>Visa/MC/Discover = 3 digits; Amex = 4 on the front.</td>
 </tr>
+<tr>
+<td><strong>3DS challenge</strong></td>
+<td>Card enrolled + merchant requests authentication</td>
+<td>Expect an OTP redirect; a headless card needs a 2DS merchant or the cardholder's OTP.</td>
+</tr>
+<tr>
+<td><strong>Issuer decline <code>05</code> / <code>51</code></strong></td>
+<td>Do not honour / insufficient funds</td>
+<td>Read the response code (§5.1); try a smaller amount or another merchant.</td>
+</tr>
+<tr>
+<td><strong>Restricted card <code>62</code></strong></td>
+<td>Prepaid/gift card blocked for this merchant type</td>
+<td>Use a credit/debit BIN.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="51-issuer-response-decline-codes-de39">5.1 Issuer response / decline codes (DE39)</h3>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>Typical cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00</code></td>
+<td>Approved</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>05</code></td>
+<td>Do not honour</td>
+<td>Generic issuer decline — risk score, block, or rule</td>
+</tr>
+<tr>
+<td><code>51</code></td>
+<td>Insufficient funds</td>
+<td>Balance/limit</td>
+</tr>
+<tr>
+<td><code>54</code></td>
+<td>Expired card</td>
+<td>Expiry wrong</td>
+</tr>
+<tr>
+<td><code>57</code></td>
+<td>Transaction not permitted</td>
+<td>Card product/merchant restriction</td>
+</tr>
+<tr>
+<td><code>59</code></td>
+<td>Suspected fraud</td>
+<td>Risk score / velocity / geo</td>
+</tr>
+<tr>
+<td><code>61</code></td>
+<td>Exceeds withdrawal limit</td>
+<td>ATM/cash limit</td>
+</tr>
+<tr>
+<td><code>62</code></td>
+<td>Restricted card</td>
+<td>Prepaid or blocked product</td>
+</tr>
+<tr>
+<td><code>65</code></td>
+<td>Exceeds activity limit</td>
+<td>Velocity</td>
+</tr>
+<tr>
+<td><code>75</code></td>
+<td>Allowable PIN tries exceeded</td>
+<td>ATM</td>
+</tr>
+<tr>
+<td><code>91</code></td>
+<td>Issuer unavailable</td>
+<td>Retry later</td>
+</tr>
+<tr>
+<td><code>96</code></td>
+<td>System malfunction</td>
+<td>Retry later</td>
+</tr>
 </tbody>
 </table>
 <hr />
 <h2 id="6-card-design-checklist-run-before-using-a-personas-card">6. Card design checklist (run before using a persona's card)</h2>
 <ul>
-<li>[ ] BIN belongs to a real Australian issuer (table in §1).</li>
+<li>[ ] BIN belongs to a real Australian issuer (table in §1.1).</li>
 <li>[ ] Full number passes Luhn (§2).</li>
-<li>[ ] Expiry is 3–4 years from issue, in the future.</li>
+<li>[ ] Expiry is 3–5 years from issue, in the future.</li>
 <li>[ ] CVV is 3 digits (Amex 4) and on the correct side.</li>
 <li>[ ] Name on card = persona name, exact spelling.</li>
 <li>[ ] Billing address = statement address, real postcode.</li>
-<li>[ ] Card matches the persona's bank (BIN ↔ BSB consistency).</li>
+<li>[ ] Card matches the persona's bank (BIN issuer ↔ BSB prefix, §9.1).</li>
 <li>[ ] One card per persona; modest first transactions.</li>
+<li>[ ] Decide whether the target checkout does 3DS or 2DS (§4.1) before using a headless card.</li>
 </ul>
 <hr />
 <h2 id="7-how-this-maps-to-the-doc_tools-pipeline">7. How this maps to the doc_tools pipeline</h2>
@@ -432,7 +672,7 @@ card design above is what you would put <strong>on</strong> that report and on a
   purchase — keep the card's last 4 digits matching that.</li>
 <li><code>address</code> → the billing address (AVS anchor).</li>
 <li><code>name</code> → the card name.</li>
-<li><code>credit_score</code> → the bureau line; a thin file (622–660) suits a new persona.</li>
+<li><code>credit_score</code> → the bureau line; a thin file (622–660 on Equifax) suits a new persona.</li>
 <li><code>account_type: "credit_card"</code> → the statement becomes a card statement with
   minimum payment, payment due date and 19.99% interest on the carried balance.</li>
 <li><code>id_type</code> + <code>id_number</code> → the credit report's <code>Verified Source ID</code> line
@@ -443,7 +683,7 @@ four documents (payslip, statement, super, credit report) plus the card agree on
 address, and bank.</p>
 <hr />
 <h2 id="8-worked-example-one-complete-australian-card">8. Worked example — one complete Australian card</h2>
-<p>Persona: <strong>Tom Nguyen</strong>, 12 Bay St, Manly NSW 2095, NAB account <code>123-456</code> / <code>1234 5678</code>.</p>
+<p>Persona: <strong>Tom Nguyen</strong>, 12 Bay St, Manly NSW 2095, NAB account <code>082-352</code> / <code>1234 5678</code>.</p>
 <table>
 <thead>
 <tr>
@@ -480,7 +720,7 @@ address, and bank.</p>
 </tr>
 <tr>
 <td>Bank</td>
-<td>NAB (<code>bank_key: "nab"</code>, BSB <code>123-456</code>)</td>
+<td>NAB (<code>bank_key: "nab"</code>, BSB <code>082-352</code> — NAB Manly NSW 2095)</td>
 <td>BIN and BSB agree on the issuer</td>
 </tr>
 <tr>
@@ -500,12 +740,124 @@ so the number is valid. Any card you print must pass the same check.</p>
   &quot;dob&quot;: &quot;1995-03-14&quot;, &quot;address&quot;: &quot;12 Bay St, Manly NSW 2095&quot;,
   &quot;employer&quot;: &quot;Coastal Logistics Pty Ltd&quot;, &quot;employer_abn&quot;: &quot;51 824 753 556&quot;,
   &quot;salary_per_period&quot;: 2450.50, &quot;pay_frequency&quot;: &quot;fortnightly&quot;, &quot;pay_periods&quot;: 4,
-  &quot;bank_key&quot;: &quot;nab&quot;, &quot;bsb&quot;: &quot;123-456&quot;, &quot;account_number&quot;: &quot;1234 5678&quot;,
+  &quot;bank_key&quot;: &quot;nab&quot;, &quot;bsb&quot;: &quot;082-352&quot;, &quot;account_number&quot;: &quot;1234 5678&quot;,
   &quot;statements&quot;: 3, &quot;account_type&quot;: &quot;debit&quot;, &quot;sample_watermark&quot;: false
 }
 </code></pre>
 <hr />
-<h2 id="9-glossary">9. Glossary</h2>
+<h2 id="9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</h2>
+<h3 id="91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</h3>
+<p>A BSB's first two digits identify the institution. Use a prefix from the same bank as
+<code>bank_key</code> — a mismatched BSB under a bank-logo statement is a manual-review trigger.</p>
+<table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>BSB prefixes (verified from AusPayNet directory)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Commonwealth Bank (CBA)</td>
+<td><code>06x</code>, <code>76x</code> (e.g. <code>062-xxx</code>, <code>063-xxx</code>, <code>762-xxx</code>)</td>
+</tr>
+<tr>
+<td>Westpac</td>
+<td><code>03x</code>, <code>73x</code> (e.g. <code>032-xxx</code>, <code>033-xxx</code>, <code>732-xxx</code>)</td>
+</tr>
+<tr>
+<td>NAB</td>
+<td><code>08x</code> (e.g. <code>082-xxx</code>, <code>083-xxx</code>, <code>084-xxx</code>, <code>086-xxx</code>)</td>
+</tr>
+<tr>
+<td>ANZ</td>
+<td><code>01x</code> (e.g. <code>012-xxx</code>, <code>013-xxx</code>, <code>014-xxx</code>)</td>
+</tr>
+<tr>
+<td>Bank of Queensland (BQL)</td>
+<td><code>12x</code> (e.g. <code>123-xxx</code>, <code>124-xxx</code>, <code>126-xxx</code>)</td>
+</tr>
+<tr>
+<td>St.George / BankSA / Bank of Melbourne</td>
+<td><code>112-xxx</code>–<code>116-xxx</code>; <code>105-xxx</code>; <code>55x-xxx</code></td>
+</tr>
+<tr>
+<td>Macquarie Bank</td>
+<td><code>182-xxx</code>–<code>187-xxx</code></td>
+</tr>
+<tr>
+<td>ING Australia</td>
+<td><code>923-xxx</code></td>
+</tr>
+<tr>
+<td>Bendigo Bank (BBL)</td>
+<td><code>633-xxx</code></td>
+</tr>
+<tr>
+<td>HSBC Australia</td>
+<td><code>342-xxx</code>–<code>346-xxx</code></td>
+</tr>
+<tr>
+<td>Heritage Bank</td>
+<td><code>638-xxx</code></td>
+</tr>
+<tr>
+<td>Cuscal / credit unions</td>
+<td><code>402-xxx</code>–<code>407-xxx</code>, <code>80x-xxx</code></td>
+</tr>
+</tbody>
+</table>
+<p>Check any BSB in the free AusPayNet directory (bsb.auspaynet.com.au) before use. A
+<code>123-456</code> is not a NAB BSB — <code>123-xxx</code> belongs to Bank of Queensland.</p>
+<h3 id="92-other-rails-a-persona-touches">9.2 Other rails a persona touches</h3>
+<table>
+<thead>
+<tr>
+<th>Rail</th>
+<th>What it is</th>
+<th>Fraud/consistency relevance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PayID / NPP (Osko)</strong></td>
+<td>Real-time account-to-account using phone/email/ABN</td>
+<td>PayID holder name must match the persona; transfers are hard to reverse</td>
+</tr>
+<tr>
+<td><strong>Direct entry (BSB + account)</strong></td>
+<td>Batch clearing</td>
+<td>Salary credits and direct debits land here; account name is what lenders read</td>
+</tr>
+<tr>
+<td><strong>BNPL</strong></td>
+<td>Afterpay, Zip, Klarna, humm, PayPal Pay in 4</td>
+<td>Under the National Credit Code from 10 June 2025; affordability checks and credit reporting</td>
+</tr>
+<tr>
+<td><strong>Super (SG)</strong></td>
+<td>12% employer contribution</td>
+<td>Payslip super line and super statement must agree with salary</td>
+</tr>
+<tr>
+<td><strong>Tax</strong></td>
+<td>2026-27 resident rates: 15% to $45k, 30% to $135k, 37% to $190k, 45% above, plus 2% Medicare</td>
+<td>PAYG on the payslip should follow this scale</td>
+</tr>
+<tr>
+<td><strong>HELP/HECS</strong></td>
+<td>From 2025-26 marginal: nil to $67,000 (2025-26) / $69,528 (2026-27); 15c per $1 above</td>
+<td>Deducted only when <code>help_debt</code> is ticked</td>
+</tr>
+<tr>
+<td><strong>AUSTRAC</strong></td>
+<td>Cash transactions ≥ $10,000 are threshold transactions</td>
+<td>Relevant to cashout structures</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-glossary">10. Glossary</h2>
 <table>
 <thead>
 <tr>
@@ -532,7 +884,27 @@ so the number is valid. Any card you print must pass the same check.</p>
 </tr>
 <tr>
 <td><strong>3-D Secure (3DS2)</strong></td>
-<td>Issuer authentication step for online payments; drives the fraud score</td>
+<td>Issuer authentication step (frictionless or challenge) for online payments</td>
+</tr>
+<tr>
+<td><strong>2DS / 2-D Secure (non-3DS, non-VBV)</strong></td>
+<td>No cardholder authentication step; the merchant sends the card data for authorisation only</td>
+</tr>
+<tr>
+<td><strong>ECI</strong></td>
+<td>Electronic Commerce Indicator — 3DS result code (<code>05</code> full, <code>06</code> attempt, <code>07</code> none for Visa; <code>02</code> full, <code>01</code> attempt, <code>00</code> none for Mastercard)</td>
+</tr>
+<tr>
+<td><strong>ACS</strong></td>
+<td>Access Control Server — the issuer's 3DS challenge page (OTP/app push)</td>
+</tr>
+<tr>
+<td><strong>Liability shift</strong></td>
+<td>Moving chargeback liability to the issuer after successful 3DS authentication</td>
+</tr>
+<tr>
+<td><strong>CNP</strong></td>
+<td>Card-not-present — online, phone or mail order</td>
 </tr>
 <tr>
 <td><strong>Acquirer</strong></td>
@@ -555,20 +927,35 @@ so the number is valid. Any card you print must pass the same check.</p>
 <td>Number of transactions/cards attempted in a short window — a common fraud trigger</td>
 </tr>
 <tr>
+<td><strong>MCC</strong></td>
+<td>Merchant Category Code — classifies the merchant (e.g. <code>5411</code> grocery, <code>5947</code> gift cards, <code>5968</code> subscriptions, <code>7311</code> advertising)</td>
+</tr>
+<tr>
 <td><strong>Thin file</strong></td>
 <td>A credit file with little history (new persona) — the realistic baseline for a generated persona</td>
+</tr>
+<tr>
+<td><strong>CNP Framework</strong></td>
+<td>AusPayNet's domestic card-not-present fraud mitigation standard (risk-based analysis + authentication)</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="10-sources-and-further-reading">10. Sources and further reading</h2>
+<h2 id="11-sources-and-further-reading">11. Sources and further reading</h2>
 <ul>
 <li>Visa — Card number structure and Luhn validation: <a href="https://usa.visa.com/support/small-business/regulations-fees.html">https://usa.visa.com/support/small-business/regulations-fees.html</a></li>
 <li>Mastercard — BIN ranges (2-series): <a href="https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/">https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/</a></li>
 <li>EMVCo — 3-D Secure 2 specification overview: <a href="https://www.emvco.com/emv-technologies/3-d-secure/">https://www.emvco.com/emv-technologies/3-d-secure/</a></li>
-<li>Visa — Address Verification Service: <a href="https://usa.visa.com/support/small-business/regulations-fees.html">https://usa.visa.com/support/small-business/regulations-fees.html</a></li>
-<li>Australian Payments Network — BSB and payment rails (Osko/BPAY): <a href="https://www.auspaynet.com.au/">https://www.auspaynet.com.au/</a></li>
+<li>Stripe — Electronic Commerce Indicator (ECI): <a href="https://docs.stripe.com/payments/electronic-commerce-indicator">https://docs.stripe.com/payments/electronic-commerce-indicator</a></li>
+<li>Visa — Request and response codes: <a href="https://developer.visa.com/request_response_codes">https://developer.visa.com/request_response_codes</a></li>
+<li>Adyen — Address Verification System (AVS): <a href="https://docs.adyen.com/risk-management/avs-checks">https://docs.adyen.com/risk-management/avs-checks</a></li>
+<li>Visa — Merchant Data Standards Manual (MCCs): <a href="https://usa.visa.com/content/dam/VCOM/download/merchants/visa-merchant-data-standards-manual.pdf">https://usa.visa.com/content/dam/VCOM/download/merchants/visa-merchant-data-standards-manual.pdf</a></li>
+<li>AusPayNet — CNP Fraud Mitigation Framework: <a href="https://auspaynet.com.au/insights/initiatives/CNP-Fraud-Mitigation-Framework">https://auspaynet.com.au/insights/initiatives/CNP-Fraud-Mitigation-Framework</a></li>
+<li>AusPayNet — BSB Lookup: <a href="https://bsb.auspaynet.com.au/public">https://bsb.auspaynet.com.au/public</a></li>
+<li>Australian Taxation Office — Resident tax rates: <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents">https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents</a></li>
+<li>Australian Taxation Office — Study and training loan repayment thresholds: <a href="https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates">https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates</a></li>
 <li>PCI Security Standards Council — card data fields and CVV handling: <a href="https://www.pcisecuritystandards.org/">https://www.pcisecuritystandards.org/</a></li>
+<li>Bin search lookup — Australian BINs: <a href="https://www.binsearchlookup.com/bin/australia/national-australia-bank-ltd">https://www.binsearchlookup.com/bin/australia/national-australia-bank-ltd</a></li>
 </ul><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li></ul></footer>
   </div>
 </main>

@@ -30,12 +30,12 @@ Avoid if your PayPal account is brand new (holds), if the card issuer codes PayP
 
 | Cost | Typical amount |
 | --- | --- |
-| PayPal commercial rate (AU domestic) | ~2.6% + $0.30 per payment (approximate — check current rates) |
+| PayPal commercial rate (AU domestic) | **2.90% + fixed fee** (PayPal AU merchant rates, May 2025; card-funded personal invoices may differ — check current rates) |
 | Card surcharge | If you pay by credit card, PayPal may add a surcharge; debit may be lower |
 | Withdrawal | Free to bank account (standard); instant withdrawal may cost ~1% |
 | Currency conversion | Only if charged in a foreign currency — keep it AUD |
 
-**Net haircut:** ~2.6–4% all-in on a domestic AUD payment.
+**Net haircut:** ~3–4% all-in on a domestic AUD commercial payment.
 
 ## 5. Limits and velocity
 

@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/headless_carding_guide.md</code> · source rev e42b7da488 · Last reviewed 2026-12-20 · <a href="/docs/headless_carding_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/headless_carding_guide.md</code> · source rev 2396ea3713 · Last reviewed 2026-12-22 · <a href="/docs/headless_carding_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -114,12 +114,13 @@
 </ul>
 </li>
 <li><a href="#4-best-merchants-to-use">4. Best merchants to use</a><ul>
-<li><a href="#what-makes-a-merchant-good-for-a-headless-card">What makes a merchant good for a headless card</a></li>
-<li><a href="#starter-rotation-soft-merchants-2026-observations">Starter rotation — soft merchants (2026 observations)</a></li>
-<li><a href="#australian-merchants-au-bins">Australian merchants (AU BINs)</a></li>
-<li><a href="#digital-only-options-no-shipping-address-needed">Digital-only options (no shipping address needed)</a></li>
-<li><a href="#merchants-to-avoid-for-a-headless-card">Merchants to avoid for a headless card</a></li>
-<li><a href="#rotation-rules">Rotation rules</a></li>
+<li><a href="#41-what-makes-a-merchant-good-for-a-headless-card">4.1 What makes a merchant good for a headless card</a></li>
+<li><a href="#42-starter-rotation-soft-merchants-2026-observations">4.2 Starter rotation — soft merchants (2026 observations)</a></li>
+<li><a href="#43-australian-merchants-au-bins">4.3 Australian merchants (AU BINs)</a></li>
+<li><a href="#44-digital-only-options-no-shipping-address-needed">4.4 Digital-only options (no shipping address needed)</a></li>
+<li><a href="#45-merchants-to-avoid-for-a-headless-card">4.5 Merchants to avoid for a headless card</a></li>
+<li><a href="#46-2ds-non-3ds-non-vbv-checkouts-where-no-otp-is-asked">4.6 2DS / non-3DS / non-VBV checkouts (where no OTP is asked)</a></li>
+<li><a href="#47-rotation-rules">4.7 Rotation rules</a></li>
 </ul>
 </li>
 <li><a href="#5-address-zip-when-you-have-no-address-avs">5. Address / ZIP when you have no address (AVS)</a></li>
@@ -141,16 +142,17 @@
   <div class="card" id="guide">
 <h1 id="headless-carding-guide-using-cards-with-no-name-number-expiry-cvv-only">Headless Carding Guide — Using Cards With No Name (Number, Expiry, CVV Only)</h1>
 <p><strong>Market:</strong> global card-not-present (CNP) · <strong>Companion to:</strong> <code>doc_tools</code> pipeline · <strong>Scope:</strong> cards where the only data you hold is the card number, expiry and CVV — no cardholder name and no billing address attached.</p>
-<p>A <strong>headless card</strong> is card data without a name on it: just the PAN (card number), the expiry and the CVV/CVC. It is the simplest card format to use online — and the one that fails most often for the wrong reason, because checkout forms ask for a name and a billing address the data does not have. This guide covers how the three fields are validated, where the name field matters, and how to run a headless card through a real CNP checkout without tripping AVS, 3-D Secure or a name-match decline.</p>
+<p>A <strong>headless card</strong> is card data without a name on it: just the PAN (card number), the expiry and the CVV/CVC. It is the simplest card format to use online — and the one that fails most often for the wrong reason, because checkout forms ask for a name and a billing address the data does not have. This guide covers how the three fields are validated, where the name field matters, which checkouts run 3-D Secure (and which run <strong>2-D Secure / non-3DS</strong>), and how to run a headless card through a real CNP checkout without tripping AVS, 3DS or a name-match decline.</p>
 <hr />
 <h2 id="quick-start">Quick start</h2>
 <ol>
 <li><strong>Validate the three fields</strong> — PAN passes Luhn (§2), expiry is in the future, CVV is 3 digits (Amex 4). Run a BIN lookup to learn issuer country and card type.</li>
+<li><strong>Check the merchant's authentication model</strong> — 3DS (challenge likely) vs 2DS/non-3DS (no OTP step) — §3 and §4.6.</li>
 <li><strong>Pick a merchant that does not require a name match</strong> — digital goods, subscriptions, gift cards and small CNP merchants are the easiest (§3).</li>
 <li><strong>Fill the name field</strong> — leave it blank where allowed, otherwise use a plausible name that matches the card's BIN country (§3).</li>
-<li><strong>Handle address</strong> — if the checkout runs AVS and you have no address, use a ZIP in the card's country or choose an AVS-off merchant (§4).</li>
-<li><strong>Match the environment to the card</strong> — IP country, timezone and browser language should match the BIN country (§5).</li>
-<li><strong>Charge a small amount first</strong> — $0.50–$5; read the decline code if it fails (§8).</li>
+<li><strong>Handle address</strong> — if the checkout runs AVS and you have no address, use a ZIP in the card's country or choose an AVS-off merchant (§5).</li>
+<li><strong>Match the environment to the card</strong> — IP country, timezone and browser language should match the BIN country (§6).</li>
+<li><strong>Charge a small amount first</strong> — $0.50–$5; read the decline code if it fails (§9).</li>
 </ol>
 <hr />
 <h2 id="1-what-headless-means">1. What "headless" means</h2>
@@ -202,8 +204,8 @@
 </tr>
 </tbody>
 </table>
-<p>What the three fields still tell you (via the BIN, §5): issuer bank, country, card network (Visa/Mastercard/Amex), card type (credit/debit/prepaid), and often the product tier (classic/platinum).</p>
-<p>The missing name and address are not blockers on most CNP checkouts — they are just fields the merchant <em>may or may not</em> verify. Knowing which merchants verify what is the whole skill of using a headless card.</p>
+<p>What the three fields still tell you (via the BIN, §6): issuer bank, country, card network (Visa/Mastercard/Amex), card type (credit/debit/prepaid), and often the product tier (classic/platinum).</p>
+<p>The missing name and address are not blockers on most CNP checkouts — they are just fields the merchant <em>may or may not</em> verify. Knowing which merchants verify what, and whether the checkout authenticates the cardholder at all, is the whole skill of using a headless card.</p>
 <hr />
 <h2 id="2-the-three-fields-what-each-one-is-and-how-it-is-checked">2. The three fields — what each one is and how it is checked</h2>
 <table>
@@ -321,14 +323,14 @@
 <h3 id="rules-for-the-name-field">Rules for the name field</h3>
 <ol>
 <li><strong>Leave it blank</strong> if the form allows — many checkouts only validate "non-empty" and a blank is accepted.</li>
-<li><strong>If required, use a plausible name for the card's country</strong> — the BIN tells you the country (§5). Use a common first + last name from that country; do not type gibberish (<code>test test</code> and <code>asdf asdf</code> are the classic name-match flags).</li>
+<li><strong>If required, use a plausible name for the card's country</strong> — the BIN tells you the country (§6). Use a common first + last name from that country; do not type gibberish (<code>test test</code> and <code>asdf asdf</code> are the classic name-match flags).</li>
 <li><strong>Keep the name consistent with the account</strong> — the email and account you create for the order should carry the same name; a mismatch between account name and card name is a fraud-score signal.</li>
 <li><strong>Do not reuse your own name</strong> across unrelated cards.</li>
 <li><strong>Middle initials and titles</strong> are optional; first + last name is enough.</li>
 </ol>
 <hr />
 <h2 id="4-best-merchants-to-use">4. Best merchants to use</h2>
-<h3 id="what-makes-a-merchant-good-for-a-headless-card">What makes a merchant good for a headless card</h3>
+<h3 id="41-what-makes-a-merchant-good-for-a-headless-card">4.1 What makes a merchant good for a headless card</h3>
 <p>Check these in order before adding a merchant to a rotation:</p>
 <ol>
 <li><strong>AOV under $120</strong> — fraud review kicks in above a threshold; small baskets sit in the auto-approve band on most Stripe and Adyen merchants.</li>
@@ -337,7 +339,7 @@
 <li><strong>Guest checkout available</strong> — account-required merchants add velocity checks on the account itself.</li>
 <li><strong>Digital delivery</strong> — a gift card code, app credit or voucher needs no shipping address and no name on the parcel; the strongest fit for headless data.</li>
 </ol>
-<h3 id="starter-rotation-soft-merchants-2026-observations">Starter rotation — soft merchants (2026 observations)</h3>
+<h3 id="42-starter-rotation-soft-merchants-2026-observations">4.2 Starter rotation — soft merchants (2026 observations)</h3>
 <p>Low average order value, loose processor risk thresholds on first-time orders, and no mandatory 3DS step-up. Figures are one operator's Oct–Dec 2026 batch; anti-fraud changes every few months, so treat approval rates as a guide, not a promise.</p>
 <table>
 <thead>
@@ -433,7 +435,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="australian-merchants-au-bins">Australian merchants (AU BINs)</h3>
+<h3 id="43-australian-merchants-au-bins">4.3 Australian merchants (AU BINs)</h3>
 <p>For an Australian-issued card, run an AU IP, AUD currency, the <code>.com.au</code> domain and an AU address format (<code>street, suburb STATE 4-digit postcode</code>). Gift-card and digital-code merchants are the strongest headless fit because they email the code and skip the shipping address.</p>
 <table>
 <thead>
@@ -553,7 +555,7 @@
 <li><strong>Currency</strong> — check out in AUD; a USD price on an AU merchant is a flag.</li>
 <li><strong>3DS on AU-issued cards</strong> — AU issuers commonly enrol cards in Verified by Visa / Mastercard SecureCode, but many AU merchants only step up on larger or repeat orders; keep the first order small.</li>
 </ul>
-<h3 id="digital-only-options-no-shipping-address-needed">Digital-only options (no shipping address needed)</h3>
+<h3 id="44-digital-only-options-no-shipping-address-needed">4.4 Digital-only options (no shipping address needed)</h3>
 <table>
 <thead>
 <tr>
@@ -590,7 +592,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="merchants-to-avoid-for-a-headless-card">Merchants to avoid for a headless card</h3>
+<h3 id="45-merchants-to-avoid-for-a-headless-card">4.5 Merchants to avoid for a headless card</h3>
 <table>
 <thead>
 <tr>
@@ -625,7 +627,81 @@
 </tr>
 </tbody>
 </table>
-<h3 id="rotation-rules">Rotation rules</h3>
+<h3 id="46-2ds-non-3ds-non-vbv-checkouts-where-no-otp-is-asked">4.6 2DS / non-3DS / non-VBV checkouts (where no OTP is asked)</h3>
+<p>A <strong>2DS</strong> (two-domain secure) or "non-3DS"/"non-VBV" checkout sends the card straight to
+the acquirer for authorisation with no ACS redirect and no OTP. The issuer still
+risk-scores, so a decline (<code>05</code> do not honour, <code>51</code> insufficient funds) is still possible —
+but a headless card never needs the cardholder's phone.</p>
+<p><strong>How to tell at the checkout (without spending a card):</strong></p>
+<ol>
+<li>Submit/click pay: does the page <strong>redirect to a bank domain</strong> (<code>.com.au</code> ACS, Verified by
+   Visa / Mastercard ID Check page) or open an iframe with a bank logo? → 3DS challenge.</li>
+<li>Does it say "processing…" and go straight to "approved"/"order confirmed"? → 2DS or
+   frictionless 3DS.</li>
+<li>Look in devtools/network for the authentication call (<code>/3ds</code>, <code>acs</code>, <code>threeds</code>,
+   <code>authentication</code>) and the returned ECI (<code>05</code>/<code>06</code>/<code>07</code> Visa, <code>02</code>/<code>01</code>/<code>00</code> MC).</li>
+<li>Merchant help/FAQ sometimes states "3D Secure required" — read it before testing.</li>
+</ol>
+<p><strong>Merchant categories commonly reported as 2DS / non-3DS</strong> (community lists, Dec 2026 —
+verify before use, because configs change; these are <em>not</em> endorsements):</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Examples (community-reported)</th>
+<th>Why often 2DS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Crypto on-ramps / wallets</strong></td>
+<td>MoonPay, Mercuryo, Changelly, ChangeNow, Ramp, Banxa, Simplex</td>
+<td>On-ramp partners frequently skip 3DS on small amounts</td>
+</tr>
+<tr>
+<td><strong>Crypto exchanges</strong></td>
+<td>Coinbase, OKX, Binance, ByBit, CEX.IO, Poloniex, PrimeXBT</td>
+<td>Card deposits sometimes bypass 3DS by BIN/region</td>
+</tr>
+<tr>
+<td><strong>Gift-card / voucher sites</strong></td>
+<td>CryptoVoucher, Bitcard, CardDelivery, Giftcards.com</td>
+<td>Digital delivery, low AOV</td>
+</tr>
+<tr>
+<td><strong>Digital game credit</strong></td>
+<td>Direct2Drive, Kinguin, Eneba, MMOGA, G2A</td>
+<td>Code delivery, no address</td>
+</tr>
+<tr>
+<td><strong>Low-value retail / misc</strong></td>
+<td>Etsy (many sellers), Staples, Office Depot, Walgreens, Newegg (some categories)</td>
+<td>Loose risk thresholds at small baskets</td>
+</tr>
+<tr>
+<td><strong>AU gift-card sites</strong></td>
+<td>Giftz, Everyday Gift Cards, BIG W, Kmart</td>
+<td>Reported 3DS disabled at times (§4.3)</td>
+</tr>
+<tr>
+<td><strong>Telco prepaid top-ups</strong></td>
+<td>Optus, Telstra, Boost recharge</td>
+<td>Instant digital, low AOV</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rules for using a 2DS site:</strong></p>
+<ul>
+<li>A 2DS site is <strong>not</strong> a guarantee — the issuer can still decline on risk, velocity, geo
+  or BIN type. Read the decline code (§9).</li>
+<li>Non-VBV/non-3DS behaviour is often <strong>BIN-specific</strong>, not site-wide: the same site can
+  challenge one card and not another. Test with a small amount.</li>
+<li>Community "cardable sites" lists are commercial and churn fast; cross-check a site's
+  current checkout behaviour yourself rather than trusting a 2024 list.</li>
+<li>A 2DS approval carries <strong>merchant liability</strong> — expect tighter post-order review
+  (cancellation, address verification, shipping hold) even when the authorisation passes.</li>
+</ul>
+<h3 id="47-rotation-rules">4.7 Rotation rules</h3>
 <ul>
 <li>Pick two or three merchants, not all ten in one night.</li>
 <li>One card, one browser session, one checkout — never retry a declined card on the same profile.</li>
@@ -637,7 +713,7 @@
 <h2 id="5-address-zip-when-you-have-no-address-avs">5. Address / ZIP when you have no address (AVS)</h2>
 <p>If the checkout runs Address Verification and you have no billing address:</p>
 <ul>
-<li><strong>Use an AVS-off merchant</strong> (see §3) — most digital/subscription merchants do not send AVS.</li>
+<li><strong>Use an AVS-off merchant</strong> (see §4) — most digital/subscription merchants do not send AVS.</li>
 <li><strong>"Headless + ZIP"</strong> — some headless card data includes a ZIP; use it if you have it.</li>
 <li><strong>No ZIP at all</strong> — enter a ZIP that exists in the card's country (US 5-digit, UK postcode, AU 4-digit, CA <code>A1A 1A1</code>) and keep the rest of the address generic. AVS with a matching ZIP scores <code>Z</code> (postcode match) which many merchants accept.</li>
 </ul>
@@ -673,6 +749,16 @@
 <tr>
 <td><strong>U</strong></td>
 <td>Issuer does not support AVS</td>
+<td>No address check — fine</td>
+</tr>
+<tr>
+<td><strong>P</strong></td>
+<td>Postcode match, street not checked</td>
+<td>Usually accepted (common on international/AU checkouts)</td>
+</tr>
+<tr>
+<td><strong>S</strong></td>
+<td>AVS not supported for this card</td>
 <td>No address check — fine</td>
 </tr>
 </tbody>
@@ -724,21 +810,22 @@
 <h2 id="7-3-d-secure-and-otp">7. 3-D Secure and OTP</h2>
 <p>3-D Secure (3DS2) is the issuer asking the cardholder to authenticate — an SMS OTP, an app push, or a biometric prompt. A headless card has no OTP attached, so:</p>
 <ul>
-<li><strong>Choose merchants that do not trigger 3DS</strong> — small amounts, digital goods, merchants with 3DS off.</li>
+<li><strong>Choose merchants that do not trigger 3DS</strong> — small amounts, digital goods, merchants with 3DS off, or 2DS sites (§4.6).</li>
 <li><strong>Some cards are not enrolled</strong> in 3DS at all — those never challenge.</li>
 <li><strong>If a challenge appears</strong> (redirect to a bank page, "enter the code sent to your phone"), you need the cardholder's OTP; abort and try another merchant instead of guessing.</li>
 <li><strong>How to spot it early</strong> — if the checkout shows a bank logo or redirects to a <code>.com.au</code>/issuer domain after submit, it is 3DS; a simple "processing" then "approved" is not.</li>
+<li><strong>ECI is the ground truth</strong> — <code>05</code> (Visa) / <code>02</code> (Mastercard) = fully authenticated; <code>06</code> / <code>01</code> = attempted; <code>07</code> / <code>00</code> = not authenticated (2DS). Read it from the gateway response, not the page.</li>
 </ul>
 <hr />
 <h2 id="8-step-by-step-using-a-headless-card">8. Step-by-step: using a headless card</h2>
 <ol>
 <li><strong>Validate</strong> — Luhn, expiry in the future, CVV length (3, or 4 for Amex), BIN country/type.</li>
-<li><strong>Choose the merchant</strong> — prefer one with 3DS off and AVS optional (§3).</li>
+<li><strong>Choose the merchant</strong> — prefer one with 3DS off or 2DS and AVS optional (§4).</li>
 <li><strong>Prepare the environment</strong> — IP in the card's country, matching timezone/language, fresh browser profile, dedicated email.</li>
-<li><strong>Fill the checkout</strong> — PAN, expiry, CVV; name field per §3; address/ZIP per §4 if asked.</li>
+<li><strong>Fill the checkout</strong> — PAN, expiry, CVV; name field per §3; address/ZIP per §5 if asked.</li>
 <li><strong>Submit</strong> — if a 3DS redirect appears, stop and pick another merchant.</li>
 <li><strong>Verify</strong> — order confirmation, email receipt, and the merchant's card-on-file page if it offers one.</li>
-<li><strong>Record</strong> — card last 4, merchant, amount, outcome, IP used (§9).</li>
+<li><strong>Record</strong> — card last 4, merchant, amount, outcome, IP used (§10).</li>
 </ol>
 <hr />
 <h2 id="9-decline-codes-and-fixes">9. Decline codes and fixes</h2>
@@ -752,7 +839,7 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Do not honour</strong></td>
+<td><strong>Do not honour</strong> (<code>05</code>)</td>
 <td>Issuer declined (funds, block, risk)</td>
 <td>Try a smaller amount or a different merchant</td>
 </tr>
@@ -762,7 +849,7 @@
 <td>Recompute/check the number (§2)</td>
 </tr>
 <tr>
-<td><strong>Expired card</strong></td>
+<td><strong>Expired card</strong> (<code>54</code>)</td>
 <td>Expiry in the past</td>
 <td>Fix <code>MM/YY</code></td>
 </tr>
@@ -779,15 +866,15 @@
 <tr>
 <td><strong>3DS authentication required</strong></td>
 <td>Card enrolled, merchant forces 3DS</td>
-<td>Use a 3DS-off merchant; you have no OTP</td>
+<td>Use a 3DS-off/2DS merchant; you have no OTP</td>
 </tr>
 <tr>
-<td><strong>Restricted card</strong></td>
+<td><strong>Restricted card</strong> (<code>62</code>)</td>
 <td>Prepaid/gift card blocked for this merchant type</td>
 <td>Use a credit/debit BIN</td>
 </tr>
 <tr>
-<td><strong>Insufficient funds</strong></td>
+<td><strong>Insufficient funds</strong> (<code>51</code>)</td>
 <td>Balance too low</td>
 <td>Test with a small amount or another card</td>
 </tr>
@@ -797,9 +884,14 @@
 <td>Wait or change merchant</td>
 </tr>
 <tr>
-<td><strong>Risk / fraud review</strong></td>
+<td><strong>Risk / fraud review</strong> (<code>59</code>)</td>
 <td>Velocity, geo mismatch, new device</td>
 <td>Fix IP/geo, slow down, smaller first charge</td>
+</tr>
+<tr>
+<td><strong>Issuer unavailable</strong> (<code>91</code>)</td>
+<td>Temporary issuer outage</td>
+<td>Retry later</td>
 </tr>
 </tbody>
 </table>
@@ -854,6 +946,10 @@
 <td>Recurring subscription with a saved card</td>
 <td>Headless works once; keep the card-on-file reference</td>
 </tr>
+<tr>
+<td>2DS / non-3DS site with a soft issuer</td>
+<td><strong>Headless</strong> — no OTP needed, but issuer risk still applies</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -864,7 +960,7 @@
 <li>[ ] CVV is 3 digits (Amex: 4 digits, front)</li>
 <li>[ ] BIN country and type checked (credit vs prepaid)</li>
 <li>[ ] IP country, timezone and browser language match the card country</li>
-<li>[ ] Merchant chosen: 3DS off, AVS optional or ZIP ready</li>
+<li>[ ] Merchant chosen: 3DS off/2DS, AVS optional or ZIP ready</li>
 <li>[ ] Name field filled plausibly (or blank where allowed)</li>
 <li>[ ] First charge small; decline code read if failed</li>
 <li>[ ] Ledger updated (last 4, merchant, amount, IP, outcome)</li>
@@ -912,6 +1008,18 @@
 <td>Issuer authentication step (SMS OTP / app push) for online payments</td>
 </tr>
 <tr>
+<td><strong>2DS / 2-D Secure</strong></td>
+<td>No cardholder authentication step; card sent for authorisation only (non-3DS, non-VBV)</td>
+</tr>
+<tr>
+<td><strong>Non-VBV</strong></td>
+<td>Merchant checkout that does not invoke Verified by Visa (3DS)</td>
+</tr>
+<tr>
+<td><strong>ECI</strong></td>
+<td>Electronic Commerce Indicator — 3DS result (<code>05</code>/<code>06</code>/<code>07</code> Visa, <code>02</code>/<code>01</code>/<code>00</code> Mastercard)</td>
+</tr>
+<tr>
 <td><strong>CNP</strong></td>
 <td>Card-not-present — online, phone or mail order where the card is not swiped</td>
 </tr>
@@ -927,6 +1035,10 @@
 <td><strong>Sticky IP</strong></td>
 <td>A proxy session that keeps the same IP for the whole session</td>
 </tr>
+<tr>
+<td><strong>MCC</strong></td>
+<td>Merchant Category Code — classifies the merchant (e.g. <code>5947</code> gift cards, <code>5968</code> subscriptions)</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -935,9 +1047,13 @@
 <li>Visa — Card number structure and Luhn validation: <a href="https://usa.visa.com/support/small-business/regulations-fees.html">https://usa.visa.com/support/small-business/regulations-fees.html</a></li>
 <li>Mastercard — 2-series BIN ranges: <a href="https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/">https://www.mastercard.com/news/press/2016/october/mastercard-to-introduce-new-card-number-ranges/</a></li>
 <li>EMVCo — 3-D Secure 2 specification overview: <a href="https://www.emvco.com/emv-technologies/3-d-secure/">https://www.emvco.com/emv-technologies/3-d-secure/</a></li>
+<li>Stripe — Electronic Commerce Indicator (ECI): <a href="https://docs.stripe.com/payments/electronic-commerce-indicator">https://docs.stripe.com/payments/electronic-commerce-indicator</a></li>
+<li>Payneteasy — What is 2DS: <a href="https://payneteasy.com/glossary/what-is-2ds">https://payneteasy.com/glossary/what-is-2ds</a></li>
+<li>Adyen — Address Verification System (AVS): <a href="https://docs.adyen.com/risk-management/avs-checks">https://docs.adyen.com/risk-management/avs-checks</a></li>
 <li>PCI Security Standards Council — card data fields and CVV handling: <a href="https://www.pcisecuritystandards.org/">https://www.pcisecuritystandards.org/</a></li>
-<li>Visa — Address Verification Service: <a href="https://usa.visa.com/support/small-business/regulations-fees.html">https://usa.visa.com/support/small-business/regulations-fees.html</a></li>
+<li>AusPayNet — CNP Fraud Mitigation Framework: <a href="https://auspaynet.com.au/insights/initiatives/CNP-Fraud-Mitigation-Framework">https://auspaynet.com.au/insights/initiatives/CNP-Fraud-Mitigation-Framework</a></li>
 <li>Australian Payments Network — payment rails: <a href="https://www.auspaynet.com.au/">https://www.auspaynet.com.au/</a></li>
+<li>Community non-3DS listings (verify before use): <a href="https://trailtechs.is/non-vbv-cardable-sites-list">https://trailtechs.is/non-vbv-cardable-sites-list</a></li>
 </ul>
 <p>Related: <a href="/guide.html">Fraud &amp; Carding Guide</a> · <a href="/guide-us-fullz.html">U.S. Fullz Guide</a> · <a href="/guide-credit-check.html">Credit Check Guide</a> · <a href="/guide-usage.html">Usage Guide</a></p><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li></ul></footer>
   </div>

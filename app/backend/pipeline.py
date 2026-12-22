@@ -20,13 +20,16 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from payslip_generator import PayslipData, EarningItem, DeductionItem, generate_payslip_bytes
-from statement_exporter import (bank_display_name, generate_statement_pdf,
+from statement_exporter import (BANKS, bank_display_name, generate_statement_pdf,
                                 generate_credit_card_statement_pdf)
 from super_generator import generate_super_pdf
 from credit_report_generator import generate_credit_report_pdf
 import spend_router
 
-_AU_POSTCODE_RE = re.compile(r"\b(0[289]\d{2|[1-7]\d{3})\b")
+# AU postcodes: 0200–0299 ACT, 0800–0899 NT, 1000–7999 states/territories,
+# 8000–9999 PO-box ranges. The previous pattern's `0[289]\d{2|…}` branch also
+# missed 08xx (Darwin) and 0300–0799.
+_AU_POSTCODE_RE = re.compile(r"\b(0[0-9]\d{2}|[1-7]\d{3}|[89]\d{3})\b")
 
 
 def _postcode_from_address(address: str) -> str | None:
@@ -95,9 +98,17 @@ class PersonaSpec:
     include_apk:     bool = True         # ship the myVicRoads APK in the bundle
     employer_address: str = ""           # resolved from ABN Lookup when blank
 
+    def bank_errors(self) -> list[str]:
+        errs = []
+        if self.bank_key not in BANKS:
+            errs.append("bank_key: choose a supported bank")
+        if self.layout_bank and self.layout_bank not in BANKS:
+            errs.append("layout_bank: choose a supported style or leave it blank")
+        return errs
+
     def validate(self) -> list[str]:
         """Return a list of human-readable problems; empty list == valid."""
-        errs: list[str] = []
+        errs = self.bank_errors()
         if not self.name.strip():
             errs.append("name is required")
         if self.id_type not in _ID_TYPES:
@@ -272,26 +283,33 @@ def _make_payslips(spec: PersonaSpec) -> list[PayslipData]:
 
 
 def _help_repayment(annual_income: float) -> float:
-    """HELP/HECS annual repayment on repayment income (2024-25 thresholds)."""
-    bands = [(100_174, 0.10), (94_503, 0.09), (89_154, 0.08), (84_107, 0.07),
-             (79_346, 0.06), (74_855, 0.05), (70_618, 0.04), (66_620, 0.03),
-             (62_850, 0.02), (54_435, 0.01)]
-    for floor, rate in bands:
-        if annual_income > floor:
-            return annual_income * rate
-    return 0.0
+    """HELP/HECS annual repayment, 2026-27 marginal scale (ATO).
+
+    From 2025-26 repayments are marginal: nil to $69,528; 15c per $1 above
+    $69,528 up to $129,717; then $9,028 + 17c per $1 above $129,717 up to
+    $186,050; 10% of total repayment income above $186,050.
+    """
+    if annual_income <= 69_528:
+        return 0.0
+    if annual_income <= 129_717:
+        return (annual_income - 69_528) * 0.15
+    if annual_income <= 186_050:
+        return 9_028 + (annual_income - 129_717) * 0.17
+    return annual_income * 0.10
 
 
 def _payg_withholding(period_gross: float, pay_frequency: str,
                       tax_free_threshold: bool = True,
                       help_debt: bool = False) -> float:
-    """PAYG withholding per period using the 2024-25 resident tax scale
-    (stage-3 rates from 1 Jul 2024) plus the 2% Medicare levy, with
-    optional no-tax-free-threshold scale and HELP/HECS repayment.
+    """PAYG withholding per period using the 2026-27 resident tax scale
+    plus the 2% Medicare levy, with optional no-tax-free-threshold scale
+    and HELP/HECS repayment.
 
     Annualises the period gross, applies the bracket scale, then divides
     back across the year's pay periods — the same approach as ATO
-    withholding schedules."""
+    withholding schedules. 2026-27 rates (ATO, tax rates — Australian
+    residents): 0% to $18,200; 15% to $45,000; $4,020 + 30% to $135,000;
+    $31,020 + 37% to $190,000; $51,370 + 45% above $190,000."""
     periods = {"weekly": 52, "fortnightly": 26, "fortnight": 26,
                "monthly": 12, "quarterly": 4, "annual": 1}.get(pay_frequency, 26)
     annual = period_gross * periods
@@ -299,23 +317,23 @@ def _payg_withholding(period_gross: float, pay_frequency: str,
         if annual <= 18_200:
             tax = 0.0
         elif annual <= 45_000:
-            tax = (annual - 18_200) * 0.16
+            tax = (annual - 18_200) * 0.15
         elif annual <= 135_000:
-            tax = 4_288 + (annual - 45_000) * 0.30
+            tax = 4_020 + (annual - 45_000) * 0.30
         elif annual <= 190_000:
-            tax = 31_288 + (annual - 135_000) * 0.37
+            tax = 31_020 + (annual - 135_000) * 0.37
         else:
-            tax = 51_638 + (annual - 190_000) * 0.45
+            tax = 51_370 + (annual - 190_000) * 0.45
     else:
         # No tax-free threshold claimed — tax from the first dollar.
         if annual <= 45_000:
-            tax = annual * 0.16
+            tax = annual * 0.15
         elif annual <= 135_000:
-            tax = 7_200 + (annual - 45_000) * 0.30
+            tax = 6_750 + (annual - 45_000) * 0.30
         elif annual <= 190_000:
-            tax = 34_200 + (annual - 135_000) * 0.37
+            tax = 33_750 + (annual - 135_000) * 0.37
         else:
-            tax = 54_550 + (annual - 190_000) * 0.45
+            tax = 54_100 + (annual - 190_000) * 0.45
     medicare = annual * 0.02
     help_rep = _help_repayment(annual) if help_debt else 0.0
     return round((tax + medicare + help_rep) / periods, 2)
@@ -332,6 +350,27 @@ def _suburb_from_address(address: str) -> str:
     return tail
 
 
+def _net_pay_per_period(spec: PersonaSpec) -> float:
+    """Net pay for one period — the amount a real statement credits.
+
+    Mirrors the payslip maths: gross (salary + overtime + allowances), minus
+    pre-tax salary sacrifice and PAYG withholding. A statement that credits
+    gross instead of net fails the first consistency check a lender runs.
+    """
+    overtime_amt = 0.0
+    if spec.overtime_hours > 0:
+        rate = spec.overtime_rate or round(spec.salary_per_period / 38, 2) * 1.5
+        overtime_amt = round(spec.overtime_hours * rate, 2)
+    allowance_total = sum(
+        round(float(a.get("amount", 0)), 2)
+        for a in spec.allowances if a.get("amount"))
+    sacrifice = round(spec.employee_contribution, 2)
+    gross = round(spec.salary_per_period + overtime_amt + allowance_total, 2)
+    payg = _payg_withholding(round(gross - sacrifice, 2), spec.pay_frequency,
+                             spec.tax_free_threshold, spec.help_debt)
+    return round(gross - sacrifice - payg, 2)
+
+
 def _make_transactions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
     """Salary credits + plausible living-cost debits across the period.
 
@@ -343,11 +382,12 @@ def _make_transactions(spec: PersonaSpec, start: str, end: str) -> list[dict]:
     d0 = datetime.strptime(start, "%Y-%m-%d")
     d1 = datetime.strptime(end, "%Y-%m-%d")
     txns: list[dict] = []
-    # Salary — direct credit from the employer
+    # Salary — direct credit of net pay from the employer
+    net_pay = _net_pay_per_period(spec)
     pay = d0
     while pay <= d1:
         txns.append({"date": pay.strftime("%Y-%m-%d"), "name": "Salary",
-                     "amount": round(spec.salary_per_period, 2), "type": "income",
+                     "amount": net_pay, "type": "income",
                      "ref": "Salary", "counterparty": spec.employer,
                      "method": "transfer"})
         pay += timedelta(days=freq_days)
@@ -400,12 +440,13 @@ def _tailored_statement_transactions(spec: PersonaSpec, start: str,
     txns: list[dict] = []
     suburb = _suburb_from_address(spec.address)
 
-    # Salary credits (same as generic)
+    # Salary credits — net pay, matching the payslips
     freq_days = _FREQ_DAYS.get(spec.pay_frequency, 14)
+    net_pay = _net_pay_per_period(spec)
     pay = d0
     while pay <= d1:
         txns.append({"date": pay.strftime("%Y-%m-%d"), "name": "Salary",
-                     "amount": round(spec.salary_per_period, 2), "type": "income",
+                     "amount": net_pay, "type": "income",
                      "ref": "Salary", "counterparty": spec.employer,
                      "method": "transfer"})
         pay += timedelta(days=freq_days)

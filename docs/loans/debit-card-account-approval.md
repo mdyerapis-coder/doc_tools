@@ -53,7 +53,7 @@
 
 ## Worked example — Alex Morgan
 
-Alex opens a transaction account + debit card with NAB (BSB 123-456, account 1234 5678 from the bundle). ID: NSW licence 12345678, DOB 14/03/1992, address 12 Bay St, Manly NSW 2095. The statement header is uploaded as proof of address. Approved same day; overdraft of $500 is assessed separately on payslips.
+Alex opens a transaction account + debit card with NAB (BSB 082-352, account 1234 5678 from the bundle). ID: NSW licence 12345678, DOB 14/03/1992, address 12 Bay St, Manly NSW 2095. The statement header is uploaded as proof of address. Approved same day; overdraft of $500 is assessed separately on payslips.
 
 ## Checklist
 
@@ -73,15 +73,12 @@ Alex opens a transaction account + debit card with NAB (BSB 123-456, account 123
 | LVR | Loan-to-value ratio — loan amount divided by the property or vehicle value. |
 | LMI | Lenders Mortgage Insurance — charged when the home-loan LVR is above 80%. |
 | Genuine savings | Deposit funds held for 3–6 months, not gifted or borrowed. |
-| Hard enquiry | A credit check that appears on the bureau file for 12 months. |
+| Hard enquiry | A credit check that appears on the bureau file for up to 5 years. |
 | Alt-doc / low-doc | Verification using accountant letters/BAS instead of payslips. |
 | Non-conforming | A lender that accepts past credit problems at a higher rate. |
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
 | Protected earnings | The minimum income a payday lender must leave after repayments. |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
-| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
-| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
-| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
 | NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
 
 

@@ -7,7 +7,7 @@
 | Check | What they look for |
 |---|---|
 | Bank history | 90 days of statements; regular income, no dishonours |
-| Protected earnings | Net income after rent/board ≥ 80% left (lenders must leave ~20%) |
+| Protected earnings | Total SACC repayments ≤ **10% of net income** in each repayment period (s133CC; reg 28LCA), 20% for Centrelink recipients |
 | Income | Salary or Centrelink (often up to 50% allowed) |
 | Affordability | Expenses vs income over 90 days |
 | Credit history | Defaults tolerated; unpaid defaults may still pass |
@@ -33,7 +33,7 @@
 
 ## Step-by-step application
 
-1. Check protected earnings: net income minus rent leaves ≥ 20% after the repayment.
+1. Check protected earnings: total SACC repayments across all lenders must be ≤ 10% of net income per repayment period (20% if 50%+ is Centrelink).
 2. Generate 3 statements (`statements: 3`) with salary credits and normal spending.
 3. Fill the online form from `manifest.json`; upload statements + payslips.
 4. Lender verifies 90-day history and affordability.
@@ -55,21 +55,21 @@
 | Decline | Cause | Fix |
 |---|---|---|
 | "Not enough bank history" | < 90 days | Use 3 monthly statements covering 90 days |
-| "Protected earnings" | Repayment leaves < 20% | Smaller amount / longer term |
+| "Protected earnings" | Total repayments exceed 10% of net income (20% Centrelink) | Smaller amount / longer term |
 | "No regular income" | Irregular credits | Show salary or Centrelink |
 | "Too many payday loans" | 2+ open SACC | Close one first |
 | "Dishonours" | Failed direct debits | Clean statements, no overdrawn days |
 
 ## Worked example — Alex Morgan
 
-Alex nets $1,430/week, rent $520/week → $910 left. A $1,000 loan over 6 months costs ~$200 establishment + $240 fees ≈ $240/month. Monthly net ≈ $6,197, rent ≈ $2,253, HEM ≈ $2,100 → surplus ≈ $1,844; repayment $240 leaves well over 20% → **approved**. Centrelink-only applicant with $700/fortnight and $300 rent also passes for $500.
+Alex nets $1,430/week → $6,197/month net. A $1,000 SACC over 6 months costs ~$200 establishment + 4% monthly (≈$40/month) → total repayments ≈ $240/month. The 10% net-income cap is ≈ $620/month, so $240 passes → **approved**. Centrelink-only applicant on $700/fortnight ($1,517/month) has a 20% cap of ≈ $303/month — a $500 SACC at ~$120/month passes.
 
 ## Checklist
 
 - [ ] 3 monthly statements covering 90 days
 - [ ] Salary credits visible each pay cycle
 - [ ] Rent and expenses visible, no dishonours
-- [ ] Repayment leaves ≥ 20% of net income
+- [ ] Total repayments ≤ 10% of net income (20% Centrelink)
 - [ ] No other open payday loans
 - [ ] Payslip/Centrelink statement ready
 
@@ -83,15 +83,12 @@ Alex nets $1,430/week, rent $520/week → $910 left. A $1,000 loan over 6 months
 | LVR | Loan-to-value ratio — loan amount divided by the property or vehicle value. |
 | LMI | Lenders Mortgage Insurance — charged when the home-loan LVR is above 80%. |
 | Genuine savings | Deposit funds held for 3–6 months, not gifted or borrowed. |
-| Hard enquiry | A credit check that appears on the bureau file for 12 months. |
+| Hard enquiry | A credit check that appears on the bureau file for up to 5 years. |
 | Alt-doc / low-doc | Verification using accountant letters/BAS instead of payslips. |
 | Non-conforming | A lender that accepts past credit problems at a higher rate. |
 | SACC | Small Amount Credit Contract — payday loan up to $2,000. |
-| Protected earnings | The minimum income a payday lender must leave after repayments. |
+| Protected earnings | Cap on total SACC repayments: 10% of net income per repayment period (20% if 50%+ is Centrelink income). |
 | PPSR | Personal Property Securities Register — where vehicle/asset finance is recorded. |
-| Serviceability | A lender's calculation of how much you can borrow given income, expenses and existing debts. |
-| HEM | Household Expenditure Measure — benchmark living costs lenders apply in serviceability checks. |
-| LVR | Loan-to-value ratio — loan amount divided by the property or asset value. |
 | NCCP | National Consumer Credit Protection Act — the responsible-lending framework lenders must follow. |
 
 

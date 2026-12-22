@@ -50,7 +50,7 @@ real ID before any account activity.
 
 | Bureau | Owner | What it reports |
 |---|---|---|
-| **Equifax** | Equifax Australia | Credit report + score (0–1,200), from member lender data |
+| **Equifax** | Equifax Australia | Credit report + score (0–1,200), from member lender data. Retention: enquiries 5 yrs; repayment history 2 yrs; defaults 5 yrs; serious credit infringement 7 yrs; hardship info 1 yr |
 | **Experian** | Experian Australia (completed its A$820m acquisition of illion in 2024; illion is now Experian) | Credit report + score (0–1,200), incl. the former illion dataset |
 
 Key point for a new person: **a lender may pull either bureau.** A file that looks
@@ -249,7 +249,7 @@ effective persona, `tailoring_degraded` and the file list.
 - [ ] No identical metadata fingerprints across "different" banks
 - [ ] File checked on **both** Equifax and Experian views
 - [ ] `sample_watermark` is `false` in `manifest.json`
-- [ ] PAYG on the payslip matches the resident Stage 3 brackets (2024-25 onward) + 2% Medicare math for the declared gross
+- [ ] PAYG on the payslip matches the resident 2026-27 brackets (0% to $18,200; 15% to $45,000; $4,020 + 30% to $135,000; $31,020 + 37% to $190,000; $51,370 + 45% above) + 2% Medicare for the declared gross
 - [ ] Salary credit on the statement equals the payslip's net pay
 - [ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)
 
@@ -263,7 +263,9 @@ effective persona, `tailoring_degraded` and the file list.
 - Experian — acquisition of illion (completed 2024): https://www.experian.com.au/about-us/newsroom
 - MoneySmart (ASIC) — Credit reports and scores: https://moneysmart.gov.au/credit-cards
 - OAIC — Privacy Act and credit reporting: https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/credit-reporting
-- Australian Government — Stage 3 tax cuts (2024-25 onward): https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents
+- Australian Taxation Office — Resident tax rates 2026-27: https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents
+- Australian Taxation Office — Study and training loan repayment thresholds: https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates
+- Equifax — How long information stays on a credit file: https://www.equifax.com.au/personal/how-long-does-information-stay-my-credit-file-0
 
 ---
 
@@ -297,7 +299,7 @@ No — a thin file scores in the Average–Good range. Claiming Excellent with n
 Repayment history is generated backwards from today (one row per month) so nothing is future-dated.
 
 **Do enquiries affect the score?**
-Yes — Equifax weights enquiries at 40% of the score. Keep the number and recency plausible (a few over the last 12 months, not ten in a week).
+Yes — Equifax weights credit applications/enquiries at 40% of the score, and each enquiry stays on the file for up to 5 years. Keep the number and recency plausible (a few over the last 12 months, not ten in a week).
 
 **Should the credit report be submitted with every application?**
 Only where the lender asks for it. For card and loan applications the payslips and statements are the usual upload; the credit report is supporting evidence.

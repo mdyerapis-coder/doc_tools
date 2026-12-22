@@ -77,13 +77,6 @@ BANKS: dict[str, dict] = {
         "col_labels": ("Date", "Transaction", "Debit", "Credit", "Balance"),
         "accent": "#C8102E",
     },
-    "suncorp": {
-        "name": "Suncorp Bank", "full_name": "Suncorp Bank (Suncorp-Metway Limited)",
-        "abn": "66 010 831 722", "address": "Level 28, 266 George Street, Brisbane QLD 4000",
-        "phone": "13 11 75", "website": "suncorp.com.au/banking",
-        "col_labels": ("Date", "Description", "Debit", "Credit", "Balance"),
-        "accent": "#006838",
-    },
     "bendigo": {
         "name": "Bendigo Bank", "full_name": "Bendigo and Adelaide Bank Limited",
         "abn": "11 068 049 178", "address": "The Bendigo Centre, Bendigo VIC 3550",
@@ -98,13 +91,6 @@ BANKS: dict[str, dict] = {
         "col_labels": ("Date", "Description", "Debit", "Credit", "Balance"),
         "accent": "#FF6600",
     },
-    "macquarie": {
-        "name": "Macquarie Bank", "full_name": "Macquarie Bank Limited",
-        "abn": "46 008 583 542", "address": "Level 6, 50 Martin Place, Sydney NSW 2000",
-        "phone": "1800 806 310", "website": "macquarie.com.au",
-        "col_labels": ("Date", "Transaction Details", "Debits", "Credits", "Balance"),
-        "accent": "#00B2A9",
-    },
     "generic": {
         "name": "Account Statement", "full_name": "Financial Statement",
         "abn": "", "address": "", "phone": "", "website": "",
@@ -117,7 +103,7 @@ BANKS: dict[str, dict] = {
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def bank_display_name(bank_key: str) -> str:
     """Map a bank key to its display name (used by payslip disbursement block)."""
-    return BANKS.get(bank_key, BANKS["generic"]).get("name", bank_key or "Bank")
+    return BANKS[bank_key]["name"]
 
 def _fmt_date(iso: str) -> str:
     """YYYY-MM-DD → DD/MM/YYYY"""
@@ -174,26 +160,12 @@ _BANK_PROFILES = {
         "title": "STATEMENT OF ACCOUNT",
         "col_fracs": (0.115, 0.495, 0.125, 0.13, 0.135),
     },
-    "suncorp": {
-        "balance_suffix": "", "signed_balances": False, "date_style": "short",
-        "summary_labels": ("Opening balance", "Total deposits",
-                           "Total withdrawals", "Closing balance"),
-        "title": "STATEMENT OF ACCOUNT",
-        "col_fracs": (0.11, 0.48, 0.13, 0.13, 0.15),
-    },
     "bendigo": {
         "balance_suffix": "", "signed_balances": False, "date_style": "short",
         "summary_labels": ("Opening balance", "Total credits",
                            "Total debits", "Closing balance"),
         "title": "STATEMENT OF ACCOUNT",
         "col_fracs": (0.12, 0.475, 0.13, 0.125, 0.15),
-    },
-    "macquarie": {
-        "balance_suffix": "", "signed_balances": False, "date_style": "short",
-        "summary_labels": ("Opening balance", "Total credits",
-                           "Total debits", "Closing balance"),
-        "title": "STATEMENT OF ACCOUNT",
-        "col_fracs": (0.105, 0.50, 0.125, 0.13, 0.14),
     },
 }
 
@@ -325,7 +297,7 @@ def generate_statement_pdf(
     column set, date format, opening-row wording, notation and footer).
     """
     import statement_render
-    bank = BANKS.get(bank_key, BANKS["generic"])
+    bank = BANKS[bank_key]
     key_src = f"{bank_key}{account_number}{period_start}".replace("-", "").replace(" ", "")
     stmt_no = ("ST" + str(int(key_src[:9], 36) % 10**8).zfill(8)
                if key_src else "ST00000000")
@@ -356,7 +328,7 @@ def generate_credit_card_statement_pdf(
     Adds the elements debit statements don't have — minimum repayment, payment
     due date, interest charged. All passed transactions are shown: purchases
     increase the debt and credits/payments reduce it."""
-    bank = BANKS.get(bank_key, BANKS["generic"])
+    bank = BANKS[bank_key]
     buf = io.BytesIO()
 
     rows = sorted(transactions, key=lambda t: t.get("date", ""))

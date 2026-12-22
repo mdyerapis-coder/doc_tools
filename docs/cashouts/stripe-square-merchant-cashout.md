@@ -10,8 +10,8 @@ This is the "merchant cashout" — slightly more setup than PayPal but often che
 
 | Processor | AU card rate (approx.) | Payout | Notes |
 | --- | --- | --- | --- |
-| **Stripe** | ~1.7% + $0.30 domestic cards | ~2 business days | Payment links, invoices, no monthly fee |
-| **Square** | ~1.6% in-person / ~1.9% online + $0.30 | 1–2 business days | Free reader; invoicing included |
+| **Stripe** | **1.65% + $0.30** domestic cards (incl. GST, Oct 2026) | ~2 business days | Payment links, invoices, no monthly fee |
+| **Square** | **1.6%** in-person / **2.2%** online (Visa/MC/eftpos) | 1–2 business days | Free reader; invoicing included |
 | **Zeller** | ~1.4% + $0.30 (negotiated) | Next business day | Australian business account + terminal |
 | **Tyro** | ~1.5–2% + $0.30 | 1–2 business days | Australian merchant acquirer |
 

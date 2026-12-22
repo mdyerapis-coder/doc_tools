@@ -406,7 +406,7 @@ def generate(req: PayslipRequest):
 _DOC_TYPES = {
     "payslip":   ["payslip", "pay_slip", "payroll", "wage", "salary", "earnings"],
     "statement": ["statement", "bank", "anz", "westpac", "cba", "nab",
-                  "commbank", "bendigo", "suncorp", "ing", "macquarie"],
+                  "commbank", "bendigo", "ing"],
 }
 
 def _classify_doc(name: str) -> str:
@@ -523,7 +523,7 @@ _IMPORT_CATEGORY_KEYWORDS: dict[str, list[str]] = {
                           "internode", "iinet", "dodo ", "superloop"],
     # ── Insurance ──
     "insurance":         ["nrma insur", "aami ", "racv ", "racq ", "rac insur",
-                          "budget direct", "allianz", "comminsure", "suncorp insur",
+                          "budget direct", "allianz", "comminsure",
                           "medibank", "bupa ", "hcf ", "nib ", "ahm health",
                           "teachers health", "defense health", "qantas assure",
                           "cgu ", "youi ", "real insurance"],
@@ -704,7 +704,9 @@ class ExportStatementRequest(BaseModel):
 
 @app.post("/api/export-statement")
 def export_statement(req: ExportStatementRequest):
-    from statement_exporter import generate_statement_pdf
+    from statement_exporter import BANKS, generate_statement_pdf
+    if req.bank not in BANKS:
+        raise HTTPException(422, "bank: choose a supported bank")
     try:
         wm = _global_watermark() if req.sample_watermark is None else req.sample_watermark
         pdf_bytes = generate_statement_pdf(
@@ -1208,13 +1210,14 @@ def _slim_zip(data: bytes) -> bytes:
 def _build_batch_zip(reqs: List[PipelineRequest]):
     """Build the batch archive on disk and save each child bundle to history."""
     import zipfile
+    specs = [_to_spec(req) for req in reqs]
     fd, path = tempfile.mkstemp(prefix="doc_tools_batch_", suffix=".zip")
     os.close(fd)
     names = []
     try:
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            for req in reqs:
-                result = _run(_to_spec(req))
+            for req, spec in zip(reqs, specs):
+                result = _run(spec)
                 slug = re.sub(r"[^\w\-]", "_", req.name).strip("_").lower() or "persona"
                 data = result.as_zip(include_apk=req.include_apk)
                 key = archive.archive_bundle(slug, data)
@@ -1370,6 +1373,9 @@ def get_profile(name: str, request: Request):
 @app.post("/api/profiles/{name}")
 def save_profile(name: str, req: PipelineRequest, request: Request):
     user, _role = _req_user(request)
+    errs = _spec_from_req(req).bank_errors()
+    if errs:
+        raise HTTPException(422, "; ".join(errs))
     profiles = _load_profiles()
     payload = req.model_dump()
     payload["_owner"] = user

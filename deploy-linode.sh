@@ -30,6 +30,7 @@ rsync -a -e "ssh -o ConnectTimeout=10" \
   --exclude='.venv' --exclude='__pycache__' \
   --exclude='profiles.json' \
   --exclude='*.pyc' --exclude='.spend_cache' --exclude='.~lock.*' \
+  --exclude='app/backend/test_refs' \
   --delete --delete-excluded \
   "$SRC/" "$HOST:/opt/doc_tools/"
 

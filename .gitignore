@@ -6,6 +6,7 @@ __pycache__/
 .~lock.*
 .pytest_cache/
 assets/
+.ripwire-rs_quality_baseline
 profiles.json
 profiles.json.key
 bundles/

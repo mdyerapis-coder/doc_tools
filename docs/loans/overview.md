@@ -42,7 +42,7 @@
 2. **Salary credit on the bank statement equals net pay on the payslip.** This is the single most-checked number.
 3. **Statements must cover the pay dates.** 3 months (90 days) is the standard ask; 6–12 months for home, business and self-employed.
 4. **Recency matters.** Most lenders want a payslip dated within 30 days and a statement credit within 30 days.
-5. **Credit bureau consent.** Every credit application (not a debit account) lodges a hard enquiry with Equifax/Experian and stays on the file for 12 months (enquiry) and 2 years (defaults).
+5. **Credit bureau consent.** Every credit application (not a debit account) lodges a hard enquiry with Equifax/Experian. Enquiries stay on the file up to **5 years**; repayment history **2 years**; defaults **5 years** (paid or not); serious credit infringements **7 years** (Equifax retention, Nov 2025).
 6. **Serviceability uses buffers.** Credit cards are assessed on the full limit (typically at 3.0–3.8% + buffer), personal loans on the actual repayment, home loans at the assessment rate plus a 3.0% APRA buffer.
 7. **Verify the bundle before submitting.** `manifest.json` carries the persona; `sample_watermark: false`; submit the original PDFs from the zip, never scans or screenshots.
 
@@ -88,7 +88,7 @@ Generate the bundle with the matching persona settings:
 
 **Why does my card application ask for the limit I want?** Lenders assess serviceability on the full limit at the assessment rate, not on what you plan to spend.
 
-**Will multiple applications hurt?** Yes — each is a hard enquiry. Space applications 30+ days apart; enquiries stay visible for 12 months.
+**Will multiple applications hurt?** Yes — each is a hard enquiry. Space applications 30+ days apart; enquiries stay visible for up to 5 years.
 
 **Can I apply with a credit report from the bundle?** Yes — the report matches the persona's score. Lenders also run their own bureau check, so the declared score must match what they see.
 

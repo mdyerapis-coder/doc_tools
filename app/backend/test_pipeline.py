@@ -85,8 +85,8 @@ def test_payg_thresholds(period, expected):
     if expected is not None:
         assert amt == expected
     else:
-        # $63,713/yr: tax 4288 + 18713*.30 = 9901.9; medicare 1274.26
-        assert amt == round((9901.90 + 1274.26) / 26, 2)
+        # $63,713/yr (2026-27): tax 4020 + 18713*.30 = 9633.9; medicare 1274.26
+        assert amt == round((9633.90 + 1274.26) / 26, 2)
 
 
 def test_payg_zero_gross():
@@ -94,9 +94,9 @@ def test_payg_zero_gross():
 
 
 def test_payg_top_bracket():
-    # $260k/yr: 51638 + 70000*.45 = 83138; medicare 5200
+    # $260k/yr (2026-27): 51370 + 70000*.45 = 82870; medicare 5200
     assert _payg_withholding(10000.0, "fortnightly") == round(
-        (83138.0 + 5200.0) / 26, 2)
+        (82870.0 + 5200.0) / 26, 2)
 
 
 def test_no_tax_free_threshold_is_higher():
@@ -109,6 +109,9 @@ def test_help_debt_adds_repayment():
     with_help = _payg_withholding(3000.0, "fortnightly", help_debt=True)
     assert with_help == round(base + _help_repayment(78000.0) / 26, 2)
     assert _help_repayment(50000.0) == 0.0
+    assert _help_repayment(69_528) == 0.0
+    assert _help_repayment(78_000) == round((78_000 - 69_528) * 0.15, 6)
+    assert _help_repayment(200_000) == 20_000.0
 
 
 def test_salary_sacrifice_reduces_payg():
@@ -156,6 +159,9 @@ def test_statement_balance_chaining():
 
 def test_postcode_extraction():
     assert _postcode_from_address("12 Bay St, Manly NSW 2095") == "2095"
+    # Leading-zero postcodes (NT 08xx, ACT 02xx) are real and were previously missed.
+    assert _postcode_from_address("Darwin NT 0800") == "0800"
+    assert _postcode_from_address("Canberra ACT 2600") == "2600"
     assert _postcode_from_address("no postcode here") is None
 
 
@@ -244,6 +250,31 @@ def test_single_document_endpoint():
                      json=_payload(), headers=AUTH)
     assert r2.status_code == 200
     assert r2.content.startswith(b"%PDF")
+
+
+@pytest.mark.parametrize("field", ["bank_key", "layout_bank"])
+def test_unsupported_bank_selection_rejected_before_generation(field, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "_PROFILES_FILE", str(tmp_path / "profiles"))
+    client = TestClient(main.app)
+    invalid = _payload(**{field: "retired-bank"})
+    for url in ("/api/pipeline", "/api/profiles/invalid"):
+        response = client.post(url, json=invalid, headers=AUTH)
+        assert response.status_code == 422
+        assert field in response.json()["detail"]
+    rows = [_payload(), invalid]
+    result = client.post("/api/pipeline/batch/validate", json=rows, headers=AUTH)
+    good, bad = result.json()["rows"]
+    assert good["ok"] and not bad["ok"] and field in bad["errors"][0]
+    assert client.post("/api/pipeline/batch", json=rows, headers=AUTH).status_code == 422
+    assert not os.path.exists(main._BUNDLE_INDEX)
+
+
+def test_unsupported_bank_cannot_export_generic_statement():
+    client = TestClient(main.app)
+    result = client.post("/api/export-statement", headers=AUTH,
+                         json={"bank": "retired-bank", "transactions": []})
+    assert result.status_code == 422
+    assert "bank" in result.json()["detail"]
 
 
 def test_batch_endpoint():
@@ -360,6 +391,23 @@ def _overlapping_words(pdf_path: str) -> list:
     return _load_script("review")._overlapping_words(pdf_path)
 
 
+def test_ing_sample_does_not_reuse_postal_identifiers():
+    import fitz
+    from statement_exporter import generate_statement_pdf
+
+    pdf = generate_statement_pdf([], bank_key="ing", account_name="Test Person",
+                                 period_start="2026-11-01", period_end="2026-11-30",
+                                 watermark=False)
+    with fitz.open(stream=pdf, filetype="pdf") as doc:
+        blocks = doc[0].get_text("dict")["blocks"]
+        postal = [b for b in blocks if b["bbox"][0] < 330 and 105 < b["bbox"][1] < 141]
+        assert not any(b["type"] == 1 for b in postal)
+        text = " ".join(s["text"] for b in postal for line in b["lines"]
+                        for s in line["spans"])
+        assert "NOT SCANNABLE" not in text
+        assert not any(ch.isdigit() for ch in text)
+
+
 def test_statements_have_no_overlapping_text(tmp_path):
     """Regression: the holder address collided with the balance summary
     ('Opening' / 'NSW' overlapped) until the inner table widths were fixed."""
@@ -370,7 +418,7 @@ def test_statements_have_no_overlapping_text(tmp_path):
             {"date": "2026-11-03", "name": "WOOLWORTHS", "amount": 86.40,
              "type": "expense", "method": "card",
              "counterparty": "Woolworths, Manly, AUS"}]
-    for bank in ("cba", "westpac", "nab", "anz", "ing", "suncorp"):
+    for bank in ("cba", "westpac", "nab", "anz", "ing", "bendigo"):
         pdf = generate_statement_pdf(
             txns, bank_key=bank, account_name="Tom Nguyen",
             account_address="12 Bay St, Manly NSW 2095", bsb="123-456",
@@ -947,7 +995,8 @@ def test_layout_similarity_baseline(tmp_path):
     from pipeline import run_pipeline
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
     baseline = json.load(open(os.path.join(refdir, "layout_baseline.json")))
-    assert set(baseline) >= {"anz", "cba", "nab", "westpac", "ing"}
+    from statement_exporter import BANKS
+    assert set(baseline) == BANKS.keys() - {"generic"}
     for bank, base in baseline.items():
         s = _spec()
         s.bank_key = bank
@@ -1020,9 +1069,7 @@ def test_anz_and_bendigo_match_reference_bbox(tmp_path):
 
 
 def test_remaining_banks_match_reference_bbox(tmp_path):
-    """CommBank, NAB, Westpac, ING, Suncorp and Macquarie headers, summary
-    blocks and table headings reproduce their genuine reference positions and
-    font sizes (baseline origin within 1.5pt, size within 0.2pt)."""
+    """Check header, summary and table labels for CommBank, NAB, Westpac and ING."""
     from pipeline import run_pipeline
     refdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_refs")
     anchors = {
@@ -1047,18 +1094,6 @@ def test_remaining_banks_match_reference_bbox(tmp_path):
                         "Total money in", "Total money out", "Closing balance",
                         "Transactions", "Account name:", "Details", "Money out $",
                         "Money in $", "Balance $", "Statement continued over"]),
-        "suncorp": ("suncorp", ["SUNCORP", "Everyday Basics Account", "Account Summary",
-                                "BSB Number", "Account Number", "Statement Period",
-                                "Opening Balance", "Total Withdrawals",
-                                "Total Deposits", "Closing Balance",
-                                "Account Transactions", "TRANSACTION DETAILS",
-                                "WITHDRAWAL", "DEPOSIT"]),
-        "macquarie": ("macquarie", ["MACQUARIE", "Offset Account Transaction Listing Report",
-                                    "Account Name:", "Opening balance",
-                                    "- Total debits", "+ Total credits",
-                                    "Closing balance", "YOUR TRANSACTIONS", "DATE",
-                                    "TRANSACTION", "DESCRIPTION", "DEBITS", "CREDITS",
-                                    "BALANCE", "End of transaction listing report"]),
     }
     for refname, (bank, wanted) in anchors.items():
         s = _spec()

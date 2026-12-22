@@ -282,7 +282,8 @@ same body and renders one document.
 | `allowances` | list of `{name, amount}` (≤10) | `[]` | Itemised allowance lines on the payslip |
 | `statements` | integer (1–24) | `3` | Consecutive monthly statements, ending today |
 | `employee_contribution` | number (0–100,000) | `0` | Salary-sacrifice super per pay period (pre-tax) |
-| `bank_key` | `anz` / `cba` / `westpac` / `nab` / `suncorp` / `bendigo` / `ing` / `macquarie` / `generic` | `generic` | Bank statement layout profile |
+| `bank_key` | `anz` / `cba` / `westpac` / `nab` / `bendigo` / `ing` / `generic` | `generic` | Bank profile. Unsupported selections are rejected. |
+| `layout_bank` | A supported bank key or blank | `""` | Statement style override. Leave blank to use the selected bank. Update retired selections before saving or generating. |
 | `bsb` | string (≤10) | `""` | 6 digits (`123-456` accepted) |
 | `account_number` | string (≤32) | `""` | Account number; last 4 become the statement's `Card NNNN` |
 | `opening_balance` | number (±100,000,000) | `1500` | First statement's opening balance; chains forward |
@@ -329,7 +330,7 @@ A validation failure returns **422** with a semicolon-joined reason (for example
 | **SAMPLE watermark** | Diagonal watermark on every page while `sample_watermark` is true; turn off for realism output |
 | **Tailoring** | Replacing generic statement merchants with real nearby businesses from OpenStreetMap for the persona's postcode |
 | **`tailoring_degraded`** | `true` when the OSM lookup failed or found fewer than 8 places, so the generic transaction set was used |
-| **PAYG** | Pay As You Go withholding: resident Stage 3 brackets (2024-25 onward) + 2% Medicare levy, plus optional HELP |
+| **PAYG** | Pay As You Go withholding: resident 2026-27 brackets (15% to $45k, 30% to $135k, 37% to $190k, 45% above) + 2% Medicare levy, plus optional HELP marginal scale |
 | **SG** | Superannuation Guarantee — employer contribution, 12% of gross pay (2025-26 rate) |
 | **YTD** | Year to date — running totals shown on payslips and super statements |
 | **BSB** | Bank–State–Branch: the 6-digit Australian bank identifier printed with the account number |

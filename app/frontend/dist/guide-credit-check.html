@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/credit_check_guide.md</code> · source rev 5dbee12ab8 · Last reviewed 2026-12-20 · <a href="/docs/credit_check_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/credit_check_guide.md</code> · source rev 60c11448ce · Last reviewed 2026-12-22 · <a href="/docs/credit_check_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -199,7 +199,7 @@ real ID before any account activity.</p>
 <tr>
 <td><strong>Equifax</strong></td>
 <td>Equifax Australia</td>
-<td>Credit report + score (0–1,200), from member lender data</td>
+<td>Credit report + score (0–1,200), from member lender data. Retention: enquiries 5 yrs; repayment history 2 yrs; defaults 5 yrs; serious credit infringement 7 yrs; hardship info 1 yr</td>
 </tr>
 <tr>
 <td><strong>Experian</strong></td>
@@ -537,7 +537,7 @@ effective persona, <code>tailoring_degraded</code> and the file list.</p>
 <li>[ ] No identical metadata fingerprints across "different" banks</li>
 <li>[ ] File checked on <strong>both</strong> Equifax and Experian views</li>
 <li>[ ] <code>sample_watermark</code> is <code>false</code> in <code>manifest.json</code></li>
-<li>[ ] PAYG on the payslip matches the resident Stage 3 brackets (2024-25 onward) + 2% Medicare math for the declared gross</li>
+<li>[ ] PAYG on the payslip matches the resident 2026-27 brackets (0% to $18,200; 15% to $45,000; $4,020 + 30% to $135,000; $31,020 + 37% to $190,000; $51,370 + 45% above) + 2% Medicare for the declared gross</li>
 <li>[ ] Salary credit on the statement equals the payslip's net pay</li>
 <li>[ ] Statement layout matches the chosen bank (ANZ "Particulars", CommBank "TRANSACTION SUMMARY", NAB "ACCOUNT BALANCE SUMMARY", Westpac signed balances)</li>
 </ul>
@@ -550,7 +550,9 @@ effective persona, <code>tailoring_degraded</code> and the file list.</p>
 <li>Experian — acquisition of illion (completed 2024): <a href="https://www.experian.com.au/about-us/newsroom">https://www.experian.com.au/about-us/newsroom</a></li>
 <li>MoneySmart (ASIC) — Credit reports and scores: <a href="https://moneysmart.gov.au/credit-cards">https://moneysmart.gov.au/credit-cards</a></li>
 <li>OAIC — Privacy Act and credit reporting: <a href="https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/credit-reporting">https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/credit-reporting</a></li>
-<li>Australian Government — Stage 3 tax cuts (2024-25 onward): <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents">https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents</a></li>
+<li>Australian Taxation Office — Resident tax rates 2026-27: <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents">https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents</a></li>
+<li>Australian Taxation Office — Study and training loan repayment thresholds: <a href="https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates">https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates</a></li>
+<li>Equifax — How long information stays on a credit file: <a href="https://www.equifax.com.au/personal/how-long-does-information-stay-my-credit-file-0">https://www.equifax.com.au/personal/how-long-does-information-stay-my-credit-file-0</a></li>
 </ul>
 <hr />
 <h2 id="11-glossary">11. Glossary</h2>
@@ -617,7 +619,7 @@ No — a thin file scores in the Average–Good range. Claiming Excellent with n
 <p><strong>Why does the report show past-dated repayments?</strong>
 Repayment history is generated backwards from today (one row per month) so nothing is future-dated.</p>
 <p><strong>Do enquiries affect the score?</strong>
-Yes — Equifax weights enquiries at 40% of the score. Keep the number and recency plausible (a few over the last 12 months, not ten in a week).</p>
+Yes — Equifax weights credit applications/enquiries at 40% of the score, and each enquiry stays on the file for up to 5 years. Keep the number and recency plausible (a few over the last 12 months, not ten in a week).</p>
 <p><strong>Should the credit report be submitted with every application?</strong>
 Only where the lender asks for it. For card and loan applications the payslips and statements are the usual upload; the credit report is supporting evidence.</p>
 <p><strong>What if a lender checks a different bureau?</strong>

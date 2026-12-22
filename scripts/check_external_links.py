@@ -60,6 +60,8 @@ def main() -> int:
     bad = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         for url, code in ex.map(_check, urls):
+            if code in (403, 405, 429, 503):
+                continue  # bot-blocked, not a dead link
             if code == 0 or code in (404, 410, 500, 502, 504) or code >= 520:
                 bad.append((url, code))
     print(f"checked {len(urls)} external link(s); {len(bad)} dead")

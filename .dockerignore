@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .git/
+app/backend/test_refs/
 docs/
 README-package.txt
 Dockerfile

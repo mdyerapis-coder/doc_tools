@@ -44,7 +44,7 @@ Avoid gift cards that exclude resale (some retailer T&Cs), cards with short expi
 | Gift card purchase | Face value (sometimes discounted at retailer promos) |
 | Resale discount | 5–20% of face value |
 | Marketplace fee | eBay ~13% final value fee; Facebook Marketplace local pickup free; Gumtree free |
-| Payment fee | Bank transfer free; PayPal ~2.6% + $0.30 if used |
+| Payment fee | Bank transfer free; PayPal ~2.9% + fixed fee if used |
 | Card surcharge | Debit ≤ ~1%, credit ~1–1.5% (if the retailer passes it on) |
 
 **Net haircut:** ~5–15% for major cards sold locally; up to ~25% if you pay marketplace fees and a big discount.
