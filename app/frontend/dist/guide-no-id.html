@@ -95,7 +95,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/no_id_methods.md</code> · source rev de31d03919 · Last reviewed 2026-12-22 · <a href="/docs/no_id_methods.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/no_id_methods.md</code> · source rev 5644f4bd6e · Last reviewed 2026-12-22 · <a href="/docs/no_id_methods.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -114,6 +114,7 @@
 <li><a href="#3-exact-numbers-a-dvs-check-compares">3. Exact numbers a DVS check compares</a><ul>
 <li><a href="#what-is-not-dvs">What is not DVS</a></li>
 <li><a href="#31-dvs-only-providers-numbers-no-photo">3.1 DVS-only providers (numbers, no photo)</a></li>
+<li><a href="#33-credit-cards-and-lines-of-credit-dvselectronic-verification-numbers-only">3.3 Credit cards and lines of credit — DVS/electronic verification (numbers only)</a></li>
 <li><a href="#32-telco-schedule-1-other-numbers-only-activation-methods">3.2 Telco Schedule 1 — other numbers-only activation methods</a></li>
 </ul>
 </li>
@@ -261,6 +262,20 @@
 <td>No</td>
 <td>Yes — no identity check</td>
 <td>Proves account control only; see §6.1</td>
+</tr>
+<tr>
+<td><strong>ANZ credit card</strong></td>
+<td>Two of: driver licence, Medicare, passport, visa — document numbers; DLCN mandatory</td>
+<td>No on online ID check</td>
+<td>Usually — electronic match</td>
+<td>Hard credit check still applies; see §3.3</td>
+</tr>
+<tr>
+<td><strong>CommBank / Coles / Qudos credit cards</strong></td>
+<td>Licence or passport details in-app/form; electronic verification</td>
+<td>No in base flow</td>
+<td>Usually</td>
+<td>Credit check + income docs; see §3.3</td>
 </tr>
 </tbody>
 </table>
@@ -425,6 +440,76 @@
 </tr>
 </tbody>
 </table>
+<h3 id="33-credit-cards-and-lines-of-credit-dvselectronic-verification-numbers-only">3.3 Credit cards and lines of credit — DVS/electronic verification (numbers only)</h3>
+<p>Card issuers are required under AML/CTF to verify identity, and the mainstream banks do it by an <strong>electronic 1:1 match</strong> against government records — document number, name, DOB. No photo upload in the base flow; a photo/scan only appears if the match fails or the customer is in a branch.</p>
+<table>
+<thead>
+<tr>
+<th>Issuer / product</th>
+<th>ID flow</th>
+<th>What you type</th>
+<th>Photo / scan?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ANZ credit card</strong> (and deposit accounts, personal loans)</td>
+<td><strong>Online ID check</strong> — enter details of <strong>any two</strong> of: Australian driver licence, Medicare card, Australian passport, Australian visa. Confirms against "registered external agencies". Reference number sent by SMS/email</td>
+<td>Two document numbers + name + DOB; <strong>Driver Licence Card Number (DLCN) is mandatory</strong> for a licence</td>
+<td>No — numbers only. Branch/other ID only if the match fails</td>
+</tr>
+<tr>
+<td><strong>CommBank credit card</strong> (new customer)</td>
+<td>ID check in the CommBank app / NetBank — "provide <strong>one</strong> of: Australian driver's licence, Passport"</td>
+<td>Licence or passport details in-app</td>
+<td>In-app check; branch if it cannot be completed</td>
+</tr>
+<tr>
+<td><strong>Coles Credit Card</strong></td>
+<td>Application form — identity verified from licence/passport details</td>
+<td>Australian driver's licence number, Australian passport or foreign passport (Flybuys number optional)</td>
+<td>No — numbers/entry; documents (payslips/statements) only for income</td>
+</tr>
+<tr>
+<td><strong>Qudos Bank credit card</strong></td>
+<td>Electronic identity verification "through a third party provider"</td>
+<td>Driver's licence or passport details</td>
+<td>No — third-party electronic check</td>
+</tr>
+<tr>
+<td><strong>Westpac</strong> (accounts/cards)</td>
+<td>Online verification via Westpac Online Banking; branch documents if online fails</td>
+<td>ID details entered online</td>
+<td>Online path no upload; branch path needs original/certified docs</td>
+</tr>
+<tr>
+<td><strong>Afterpay Pay Monthly</strong></td>
+<td>Existing Afterpay account + Experian hard check</td>
+<td>Uses the Afterpay ID already verified</td>
+<td>Same as Pay in 4 (§2.2) — no extra photo</td>
+</tr>
+<tr>
+<td><strong>Credit24 Line of Credit</strong></td>
+<td>Online application</td>
+<td>Mobile, email, <strong>driver's licence, Medicare or passport details</strong>, plus 90-day bank statement via online banking</td>
+<td>No photo ID documented; bank statement is a bank-feed/document step, not ID</td>
+</tr>
+<tr>
+<td><strong>humm / Latitude / BNPL-style credit lines</strong></td>
+<td>Same as BNPL (§2)</td>
+<td>Licence/passport/Medicare number</td>
+<td>Usually no; see §2 per provider</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What is still required even when ID is numbers-only:</strong></p>
+<ul>
+<li><strong>A hard credit enquiry</strong> — every credit card and line-of-credit application lodges one with Equifax/Experian (visible up to 5 years). ID numbers-only does not skip the credit check.</li>
+<li><strong>Income evidence</strong> — payslips and/or bank statements; the card issuer may ask for PDF uploads for these. That is income verification, not ID.</li>
+<li><strong>Address and phone</strong> — must match the bureau/statement; a mismatch sends the application to manual review (often a photo/upload request).</li>
+<li><strong>A visa check</strong> — non-citizens must give a passport number so the issuer can confirm visa status (CommBank, ANZ).</li>
+</ul>
+<p><strong>Lines of credit vs credit cards:</strong> both are credit products and both run a credit check. "Line of credit" covers cards, overdrafts, BNPL credit accounts and lender facilities (e.g. Credit24, IMB personal line of credit); the ID gate is the same DVS/electronic match. The <strong>no-credit-check</strong> options remain prepaid cards and no-KYC virtual cards (§5), which are not lines of credit.</p>
 <p><strong>How to tell a provider is DVS-only:</strong> its privacy/identity page names the <strong>Document Verification Service</strong>, <strong>DVS</strong>, <strong>IDMatch</strong>, or a verification partner (GBG, Equifax, etc.) that does a 1:1 match; the sign-up asks for a <strong>document number</strong> field, not an upload widget.</p>
 <p><strong>How to tell it is photo-gated:</strong> the page says <em>scan</em>, <em>take a photo of your ID</em>, <em>selfie</em>, <em>liveness</em>, <em>facial recognition</em> (Zip/OCR Labs, Klarna app, bank apps).</p>
 <h3 id="32-telco-schedule-1-other-numbers-only-activation-methods">3.2 Telco Schedule 1 — other numbers-only activation methods</h3>
@@ -895,6 +980,15 @@
 <li>Services Australia — Link Centrelink to myGov with CRN: <a href="https://www.servicesaustralia.gov.au/mygov-help-link-centrelink-to-mygov-if-you-have-customer-reference-number">https://www.servicesaustralia.gov.au/mygov-help-link-centrelink-to-mygov-if-you-have-customer-reference-number</a></li>
 <li>Pay.com.au — Micro-deposits and sub-$1 transactions: <a href="https://help.pay.com.au/hc/en-au/articles/16074640861199-Understanding-micro-deposits-and-sub-1-00-transactions">https://help.pay.com.au/hc/en-au/articles/16074640861199-Understanding-micro-deposits-and-sub-1-00-transactions</a></li>
 <li>Service NSW — Document examples (licence number vs card number): <a href="https://www.service.nsw.gov.au/verifying-your-identity/document-examples">https://www.service.nsw.gov.au/verifying-your-identity/document-examples</a></li>
+<li>ANZ — Online ID check (any two of licence/Medicare/passport/visa): <a href="https://www.anz.com.au/support/online-banking/account-management/online-id-check">https://www.anz.com.au/support/online-banking/account-management/online-id-check</a></li>
+<li>ANZ — ANZ eVerify (Driver Licence Card Number): <a href="https://www.anz.com.au/support/online-banking/account-management/anz-eVerify/">https://www.anz.com.au/support/online-banking/account-management/anz-eVerify/</a></li>
+<li>ANZ — How to get a credit card: <a href="https://www.anz.com.au/personal/credit-cards/credit-card-education/how-to-get-credit-card/">https://www.anz.com.au/personal/credit-cards/credit-card-education/how-to-get-credit-card/</a></li>
+<li>CommBank — What you'll need when applying for a CommBank credit card: <a href="https://www.commbank.com.au/credit-cards/what-you-need-to-apply.html">https://www.commbank.com.au/credit-cards/what-you-need-to-apply.html</a></li>
+<li>CommBank — ID check: <a href="https://www.commbank.com.au/banking/id-check/id-check-1.html">https://www.commbank.com.au/banking/id-check/id-check-1.html</a></li>
+<li>Coles — What information and documents do I need to apply for a Coles Credit Card: <a href="https://www.coles.com.au/credit-cards/help/apply/what-information-and-documents-do-i-need-to-apply-for-a-coles-credit-card">https://www.coles.com.au/credit-cards/help/apply/what-information-and-documents-do-i-need-to-apply-for-a-coles-credit-card</a></li>
+<li>Qudos Bank — Credit card application: <a href="https://apply.qudosbank.com.au/Apply/credit-card">https://apply.qudosbank.com.au/Apply/credit-card</a></li>
+<li>Westpac — What documentation do you need to open a bank account: <a href="https://www.westpac.com.au/bank-accounts/idverification">https://www.westpac.com.au/bank-accounts/idverification</a></li>
+<li>Credit24 — Line of Credit: <a href="https://www.credit24.com.au/line-of-credit">https://www.credit24.com.au/line-of-credit</a></li>
 </ul>
 <p>Related: <a href="/guide-headless.html">Headless Carding Guide</a> · <a href="/guide-loans.html">BNPL Approval Guide</a> · <a href="/guide-applications.html">Per-Provider Application Guide</a> · <a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></p><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li></ul></footer>
   </div>

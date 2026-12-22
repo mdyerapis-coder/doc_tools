@@ -29,6 +29,8 @@ This guide covers the first two only: everything is typed as numbers or plain te
 | **EnergyAustralia account** | Name, DOB, ID details — DVS match | No on DVS path | Usually | DVS participation agreement; see §3.1 |
 | **USI / myID** | Passport, licence or Medicare number | No | Yes | myID photo verification is a separate step |
 | **Micro-deposit bank link** | BSB + account number, then deposit amounts | No | Yes — no identity check | Proves account control only; see §6.1 |
+| **ANZ credit card** | Two of: driver licence, Medicare, passport, visa — document numbers; DLCN mandatory | No on online ID check | Usually — electronic match | Hard credit check still applies; see §3.3 |
+| **CommBank / Coles / Qudos credit cards** | Licence or passport details in-app/form; electronic verification | No in base flow | Usually | Credit check + income docs; see §3.3 |
 
 ---
 
@@ -129,6 +131,30 @@ Providers that publicly document a **Document Verification Service** match (docu
 | **myID (Digital ID app)** | Building a Digital ID — DVS match for licence/passport/Medicare | Licence: state, licence number, card number, name, DOB; passport: name, DOB, gender, number | Photo verification is a **separate** step to reach Strong strength |
 | **Afterpay / humm / Zip Pay** | BNPL sign-up (see §2) | Licence / passport / Medicare number | Afterpay/humm: no; Zip: OCR Labs biometric may be forced |
 | **myGov / Centrelink linking** | Linking Centrelink to myGov | CRN + identity questions (payment history, bank details) | No |
+
+### 3.3 Credit cards and lines of credit — DVS/electronic verification (numbers only)
+
+Card issuers are required under AML/CTF to verify identity, and the mainstream banks do it by an **electronic 1:1 match** against government records — document number, name, DOB. No photo upload in the base flow; a photo/scan only appears if the match fails or the customer is in a branch.
+
+| Issuer / product | ID flow | What you type | Photo / scan? |
+|---|---|---|---|
+| **ANZ credit card** (and deposit accounts, personal loans) | **Online ID check** — enter details of **any two** of: Australian driver licence, Medicare card, Australian passport, Australian visa. Confirms against "registered external agencies". Reference number sent by SMS/email | Two document numbers + name + DOB; **Driver Licence Card Number (DLCN) is mandatory** for a licence | No — numbers only. Branch/other ID only if the match fails |
+| **CommBank credit card** (new customer) | ID check in the CommBank app / NetBank — "provide **one** of: Australian driver's licence, Passport" | Licence or passport details in-app | In-app check; branch if it cannot be completed |
+| **Coles Credit Card** | Application form — identity verified from licence/passport details | Australian driver's licence number, Australian passport or foreign passport (Flybuys number optional) | No — numbers/entry; documents (payslips/statements) only for income |
+| **Qudos Bank credit card** | Electronic identity verification "through a third party provider" | Driver's licence or passport details | No — third-party electronic check |
+| **Westpac** (accounts/cards) | Online verification via Westpac Online Banking; branch documents if online fails | ID details entered online | Online path no upload; branch path needs original/certified docs |
+| **Afterpay Pay Monthly** | Existing Afterpay account + Experian hard check | Uses the Afterpay ID already verified | Same as Pay in 4 (§2.2) — no extra photo |
+| **Credit24 Line of Credit** | Online application | Mobile, email, **driver's licence, Medicare or passport details**, plus 90-day bank statement via online banking | No photo ID documented; bank statement is a bank-feed/document step, not ID |
+| **humm / Latitude / BNPL-style credit lines** | Same as BNPL (§2) | Licence/passport/Medicare number | Usually no; see §2 per provider |
+
+**What is still required even when ID is numbers-only:**
+
+- **A hard credit enquiry** — every credit card and line-of-credit application lodges one with Equifax/Experian (visible up to 5 years). ID numbers-only does not skip the credit check.
+- **Income evidence** — payslips and/or bank statements; the card issuer may ask for PDF uploads for these. That is income verification, not ID.
+- **Address and phone** — must match the bureau/statement; a mismatch sends the application to manual review (often a photo/upload request).
+- **A visa check** — non-citizens must give a passport number so the issuer can confirm visa status (CommBank, ANZ).
+
+**Lines of credit vs credit cards:** both are credit products and both run a credit check. "Line of credit" covers cards, overdrafts, BNPL credit accounts and lender facilities (e.g. Credit24, IMB personal line of credit); the ID gate is the same DVS/electronic match. The **no-credit-check** options remain prepaid cards and no-KYC virtual cards (§5), which are not lines of credit.
 
 **How to tell a provider is DVS-only:** its privacy/identity page names the **Document Verification Service**, **DVS**, **IDMatch**, or a verification partner (GBG, Equifax, etc.) that does a 1:1 match; the sign-up asks for a **document number** field, not an upload widget.
 
@@ -351,5 +377,14 @@ This is account-ownership verification, not identity verification — it proves 
 - Services Australia — Link Centrelink to myGov with CRN: https://www.servicesaustralia.gov.au/mygov-help-link-centrelink-to-mygov-if-you-have-customer-reference-number
 - Pay.com.au — Micro-deposits and sub-$1 transactions: https://help.pay.com.au/hc/en-au/articles/16074640861199-Understanding-micro-deposits-and-sub-1-00-transactions
 - Service NSW — Document examples (licence number vs card number): https://www.service.nsw.gov.au/verifying-your-identity/document-examples
+- ANZ — Online ID check (any two of licence/Medicare/passport/visa): https://www.anz.com.au/support/online-banking/account-management/online-id-check
+- ANZ — ANZ eVerify (Driver Licence Card Number): https://www.anz.com.au/support/online-banking/account-management/anz-eVerify/
+- ANZ — How to get a credit card: https://www.anz.com.au/personal/credit-cards/credit-card-education/how-to-get-credit-card/
+- CommBank — What you'll need when applying for a CommBank credit card: https://www.commbank.com.au/credit-cards/what-you-need-to-apply.html
+- CommBank — ID check: https://www.commbank.com.au/banking/id-check/id-check-1.html
+- Coles — What information and documents do I need to apply for a Coles Credit Card: https://www.coles.com.au/credit-cards/help/apply/what-information-and-documents-do-i-need-to-apply-for-a-coles-credit-card
+- Qudos Bank — Credit card application: https://apply.qudosbank.com.au/Apply/credit-card
+- Westpac — What documentation do you need to open a bank account: https://www.westpac.com.au/bank-accounts/idverification
+- Credit24 — Line of Credit: https://www.credit24.com.au/line-of-credit
 
 Related: [Headless Carding Guide](/guide-headless.html) · [BNPL Approval Guide](/guide-loans.html) · [Per-Provider Application Guide](/guide-applications.html) · [myVicRoads Source-ID Reference](/guide-myvicroads.html)
