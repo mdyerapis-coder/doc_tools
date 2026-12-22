@@ -41,6 +41,12 @@ Sample BINs per issuer, taken from published AU BIN tables (binsearchlookup, Dec
 Treat these as *starts*: a BIN identifies the issuer, product and country, **not** the
 cardholder's address or name — those come from the persona's statement.
 
+Spot-checked against `lookup.binlist.net` (22 Dec 2026): `453224` = CBA Visa credit,
+`456403` = Westpac Visa debit, `439239` = NAB Visa credit, `522961` = Westpac
+Mastercard credit. The rest of the table is public-list data and **not individually
+confirmed** — re-check a BIN before relying on its issuer, and note `4539` itself is
+only known to be a Visa prefix, not a confirmed issuer.
+
 | Issuer | Sample BINs (verified from public lists) | Network / type |
 |---|---|---|
 | **NAB** | `439239`–`439242`, `455701`–`455704`, `453030`, `456448`, `456487`, `430330`, `442303` | Visa credit/debit |

@@ -94,7 +94,7 @@
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
   </nav>
-  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 4ad91f1cd5 · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 492b07238c · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -241,6 +241,11 @@ by the card schemes, the ATO and AusPayNet (§10).</p>
 <p>Sample BINs per issuer, taken from published AU BIN tables (binsearchlookup, Dec 2026).
 Treat these as <em>starts</em>: a BIN identifies the issuer, product and country, <strong>not</strong> the
 cardholder's address or name — those come from the persona's statement.</p>
+<p>Spot-checked against <code>lookup.binlist.net</code> (22 Dec 2026): <code>453224</code> = CBA Visa credit,
+<code>456403</code> = Westpac Visa debit, <code>439239</code> = NAB Visa credit, <code>522961</code> = Westpac
+Mastercard credit. The rest of the table is public-list data and <strong>not individually
+confirmed</strong> — re-check a BIN before relying on its issuer, and note <code>4539</code> itself is
+only known to be a Visa prefix, not a confirmed issuer.</p>
 <table>
 <thead>
 <tr>
