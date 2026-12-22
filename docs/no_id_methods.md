@@ -1,0 +1,260 @@
+# No-ID Methods — Card Number Only (No Photo Upload, No Digital ID)
+
+**Market:** Australia · **Companion to:** `doc_tools` pipeline · **Scope:** ways to open a BNPL account or pay online by **typing numbers only** — card PAN, ID document number, DOB, mobile, email — with **no photo of an ID, no scan, no selfie and no digital-ID app**.
+
+"No ID required" is three different gates. Most confusion comes from mixing them:
+
+| Gate | What you provide | Photo / upload? | Where it applies |
+|---|---|---|---|
+| **Card checkout** | PAN, expiry, CVV, sometimes billing postcode | No | Gift cards, app-store credit, subscriptions, 2DS/non-3DS checkouts |
+| **Identity number match (DVS)** | Document number + name + DOB | **No** | BNPL and finance sign-ups that verify against government records |
+| **Photo / biometric check** | Scan or photo of licence/passport, selfie/liveness | **Yes** | Higher-assurance BNPL flows (Zip biometrics, Klarna app), manual reviews |
+
+This guide covers the first two only: everything is typed as numbers or plain text.
+
+---
+
+## 1. Quick-fit summary — BNPL and card checkouts
+
+| Method | What you type | Photo upload | Guaranteed numbers-only? | Notes |
+|---|---|---|---|---|
+| **Zip Pay** | Email, AU mobile, driver licence **or** AU passport number + name + DOB | No on the DVS path; Zip can switch to OCR Labs **biometric** verification | No — biometric may be forced | 2026 Finflags report: licence/passport/proof-of-age number goes to DVS. Zip help: facial recognition via OCR Labs, or verified PayPal/bank alternative |
+| **Afterpay (Pay in 4)** | Email, AU mobile, AU bank card, ID number (driver licence, Medicare or passport) | No on the standard DVS path; a copy of ID may be requested if verification fails | Usually — DVS number match | Mandatory ID verification; DVS named in Afterpay's privacy policy |
+| **humm** | Email, mobile, AU driver licence or passport number, income/expenses, debit card or bank account | No biometric documented | Usually — DVS number match | Some merchants accept Medicare + secondary ID (veteran/pensioner card) |
+| **Klarna AU** | Email/phone, or bank login, or licence/passport/Medicare number | **Yes** — app asks for a selfie and a scan of photo ID | No | Treat Klarna as photo-gated when the app asks; alternatives are OTP or bank login |
+| **PayPal Pay in 4** | PayPal login | No at checkout, **but** the PayPal account itself needed KYC setup | No (account gate) | Not a no-ID method if you are creating the PayPal account from scratch |
+| **Gift-card / app-credit / 2DS checkout** | Card PAN, expiry, CVV; optional postcode | No — and **no ID at all** | Yes — no identity gate | See [Headless Carding Guide](/guide-headless.html) §4.6 and §5 |
+
+---
+
+## 2. BNPL with numbers-only ID (detail)
+
+### 2.1 Zip Pay
+
+What the flow takes (reported 2026, confirm at sign-up):
+
+- Email address.
+- Australian mobile number (SMS verification — a number, not a document).
+- Australian **driver licence** or **Australian passport** number, plus name and date of birth.
+- The ID number is checked through the **Document Verification Service (DVS)** — a government 1:1 match, no image.
+
+Caveats:
+
+- Zip's own help centre describes **biometric verification via OCR Labs** — a photo of a government photo ID plus a face video. If Zip forces that step, the application is no longer numbers-only.
+- Zip's Pay alternative is a **verified PayPal or bank account** in your name — that skips the biometric only if you already have one.
+- Zip customer service (2026) says **only an Australian driver licence or Australian passport** is accepted — a proof-of-age or Medicare card has been refused. Treat those as not accepted for Zip.
+- Needs a job and regular income, a good credit history, and a credit check (Zip Pay is regulated credit since June 2025).
+
+### 2.2 Afterpay (Pay in 4)
+
+What the flow takes:
+
+- Email address and verifiable Australian mobile number.
+- Australian bank-issued debit or credit card for repayments.
+- ID verification: driver licence, Medicare card or passport. Afterpay's privacy policy names the **DVS** (and government record holders) for identity matching, and its terms reserve the right to verify identity for AML/CTF.
+- If the automated verification fails, Afterpay support "may ask you to provide a copy of your ID" — that is the fallback, not the base flow.
+
+Caveats:
+
+- Pay Monthly is a different product: it runs a **hard credit check through Experian** — still numbers, but it leaves an enquiry.
+- Afterpay says verification is mandatory and passing it does not guarantee approval.
+- The base flow is numbers-based; the photo-copy step only appears when DVS fails.
+
+### 2.3 humm
+
+What the flow takes:
+
+- Email address, mobile number.
+- **Australian driver's licence or Australian passport**; some merchants accept **Medicare plus secondary ID** (veteran's card, pensioner's card).
+- Proof of income; details of expenses, credit cards or loans; debit card or bank account.
+- Identity is matched against government records (DVS-class check) — no selfie flow documented by humm.
+
+Caveats:
+
+- humm runs a credit check, not just an ID check.
+- Income verification defaults to Bank Statements Online (illion BSO) with manual PDF upload as fallback — that is document upload for **income**, not for ID.
+- Limits start small and grow with repayment history.
+
+### 2.4 Klarna AU — usually photo-gated
+
+Klarna's own help page lists the ways it may verify:
+
+- email one-time code, phone one-time code, bank login, **or a selfie plus a photo-ID scan in the app**.
+
+If Klarna asks for the selfie/scan, it is not a numbers-only method. Use Zip/Afterpay/humm first; use Klarna only if the flow offers email/mobile/bank verification.
+
+---
+
+## 3. Exact numbers a DVS check compares
+
+A 1:1 DVS match compares the document number and biographic fields with the issuing agency's record. Have these exact values ready; even one mismatch fails the check.
+
+| Document | Fields typically required | Source |
+|---|---|---|
+| **Australian driver licence** | State/territory of issue; licence **number**; card number (where issued); surname; given name(s); date of birth | Service NSW document examples; Business Victoria DVS guide; USI DVS list |
+| **Australian passport** | Family name; given name(s); date of birth; gender; **document number** (expiry where asked) | USI "Verifying your identity" DVS fields |
+| **Medicare card** | Medicare card **number**; individual reference number (IRN); name; date of birth; expiry | Services Australia / DVS guidance |
+| **Proof of age card** | Card number; name; date of birth | State proof-of-age card record (accepted by some BNPL, not Zip) |
+
+Rules for entering them:
+
+1. **Exact spelling** — the DVS matches hyphens and apostrophes in names; copy the name from the document exactly. Put middle names where asked.
+2. **One issuer, one document** — do not mix a licence number with a different name or DOB.
+3. **Same identity everywhere** — the name/DOB/address on the BNPL application must match the card, bank account and any statements submitted.
+4. **State of issue matters** for a licence — a NSW licence number is not valid as a VIC licence.
+5. **No images needed** — DVS is a data match; the provider only needs an image if it escalates to biometrics or manual review.
+
+### What is *not* DVS
+
+- **100-point ID checks** at banks and telcos are a points checklist over document types; they may be done by number entry or by upload.
+- **Biometric / OCR labs** (Zip, Klarna app) capture the document image and face — that is the photo gate.
+- **Digital ID** (ConnectID / myID / myVicRoads) shares verified attributes from a government app — no photo upload, but requires the app and the document; see [myVicRoads guide](/guide-myvicroads.html) and [per-provider guide](/guide-applications.html).
+
+---
+
+## 4. Card-number-only checkouts (no identity check at all)
+
+If the goal is simply to pay with a card number and nothing else, BNPL is not required: many online checkouts only take the card fields.
+
+What a numbers-only checkout looks like:
+
+- Asks **PAN + expiry + CVV**, optional cardholder name, optional billing postcode.
+- **No account, no email verification, no ID** — guest checkout.
+- **2DS / non-3DS** — no OTP redirect; the card goes straight to authorisation.
+- **AVS off** — no address match; or AVS accepts postcode only (`Z`/`P`).
+
+Best categories for pure card-number entry:
+
+| Category | Examples | Why it works |
+|---|---|---|
+| Gift cards / e-vouchers | AU retail e-gift cards, Giftz, Everyday Gift Cards | Code delivered by email; no shipping address |
+| App-store credit | Apple, Google Play, Steam, PlayStation, Xbox, Nintendo eShop | Small denominations, no address |
+| Prepaid mobile top-up | Optus, Telstra, Boost recharge | Instant digital, low AOV |
+| Streaming / subscriptions | Netflix, Spotify, Disney+ | Small first charge; often no 3DS |
+| Crypto on-ramps / exchanges | MoonPay, Banxa, Coinbase and similar | Often no 3DS on small amounts; BIN-dependent |
+
+Worked flow:
+
+1. Choose a merchant in the card's country (AU BIN → AU site, AUD, AU IP).
+2. Add a digital item ≤ $50–$120.
+3. Checkout as guest; type PAN, expiry, CVV.
+4. If asked for a name, type any plausible name matching the card's country; if asked for a postcode, use one from that country.
+5. If the page redirects to a bank/3DS page, this merchant is 3DS for that card — abandon and pick another.
+
+Details on Luhn, AVS codes, 2DS detection, ECI values and decline codes are in the [Headless Carding Guide](/guide-headless.html) §2, §4.6, §5, §7 and §9.
+
+---
+
+## 5. No-KYC virtual cards and prepaid (number-only at purchase)
+
+These issue a card number without asking for a passport or ID. They are funded with crypto, so the purchase is numbers-only; creating the card is an email/Telegram sign-up, not an identity check.
+
+| Service | Sign-up | Funding | Card | Claimed terms (verify before relying) |
+|---|---|---|---|---|
+| **TrustVCC** | Email code or Telegram | USDT on TRON (TRC-20) | Prepaid Mastercard (Shopping) or Visa (Advertising) | "No KYC, no documents"; no verification at any top-up; identity confirmation optional for account recovery |
+| **CardoraPay** | Email | Crypto | Australian reloadable virtual card | Marketed as a no-KYC Australian reloadable card (listing ~$123); verify current KYC threshold |
+| **Bitsika** | Account | Crypto | Prepaid virtual card advertised for Australia | "No KYC needed to top up" (product page returned 404 on 2026-12-23 — verify) |
+| **HodlGiftCards** | Email | Crypto | Virtual prepaid **Visa (AUD)** | Reseller/denominations; check fees and limits |
+
+Why they are not bank cards:
+
+- Prepaid BINs are often declined for **subscriptions/recurring** charges and some merchants block prepaid origin.
+- No deposit insurance; balance risk sits with the issuer.
+- Fees: issuance + top-up + FX + inactivity — read the fee schedule before loading.
+- A card BIN still exposes the issuer country; keep IP/currency consistent.
+- No-KYC status can change without notice — the provider sets the threshold.
+
+Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test with a small purchase before loading a large balance.
+
+---
+
+## 6. Step-by-step: BNPL with only ID numbers
+
+1. **Pick the provider** — 1st choice Afterpay (Pay in 4) or humm for Medicare acceptance; Zip Pay if you have an AU driver licence or passport and the flow stays on DVS.
+2. **Prepare the identity numbers** — exact legal name, DOB, address, AU mobile, email, and the document numbers from §3.
+3. **Start the sign-up in the app or web** — type the ID number when asked; the provider runs the DVS match.
+4. **If a biometric prompt appears** — the provider has escalated to a photo/selfie gate. Stop and switch provider rather than uploading anything.
+5. **Complete affordability** — income and expenses; if a bank feed is required, connect or use the provider's statement fallback (90 days debit-account statements showing income and expenses).
+6. **Add a repayment card** — Australian debit or credit card in the same name.
+7. **First purchase small** — limits grow with on-time repayment; a low first limit is normal.
+8. **Pay on time** — since 10 June 2025 BNPL is under the National Credit Code; late fees and credit reporting apply.
+
+### Provider comparison for numbers-only
+
+| Provider | ID document accepted | DVS numbers-only | Biometric risk | Income check |
+|---|---|---|---|---|
+| **Afterpay** | Licence, Medicare, passport | Yes | Low (copy requested only if verification fails) | Credit check; Pay in 4 affordability |
+| **humm** | Licence, passport; Medicare at some merchants | Yes | Low | Income + expenses; credit check |
+| **Zip Pay** | AU driver licence or AU passport only | Reported | **High** — OCR Labs face + ID scan can be forced | Income + credit check |
+| **Klarna** | Licence, passport, Medicare | Possible | **High** — app selfie + ID scan | Credit check |
+
+---
+
+## 7. Failure modes and fixes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| **"We couldn't verify your identity"** | DVS mismatch — name spelling, DOB, doc number, state of issue | Re-enter exactly as on the document; check middle name handling |
+| **Flow demands a photo / selfie** | Provider using biometric verification (Zip OCR Labs, Klarna app) | Switch provider; do not upload |
+| **Medicare number rejected** | Provider only accepts licence/passport (Zip) | Use Afterpay/humm, or a licence/passport number |
+| **"Proof of age card not supported"** | Zip 2026 customer service reply | Use a licence or passport |
+| **Verified but limit is tiny** | New account, no repayment history | Buy small, repay on time, limit grows |
+| **"We need a copy of your ID"** | Manual review after failed DVS/quality check | Correct the number first; the copy request is the fallback |
+| **Phone/email code not received** | SMS/email verification gate | Use an AU mobile and working email; the code is numbers-only and fine |
+| **Bank feed can't find the bank** | Small/online bank not in the feed list | Use the provider's manual 90-day statement fallback |
+| **Card prepaid declined** | Prepaid BIN blocked for recurring/merchant type | Use a credit/debit BIN or another merchant |
+
+---
+
+## 8. Checklist
+
+- [ ] Chosen gate: card checkout, DVS BNPL, or no-KYC card
+- [ ] Exact name, DOB and document number from §3 ready
+- [ ] Provider accepts that document type (licence / passport / Medicare)
+- [ ] AU mobile and verifiable email for OTP (number-only)
+- [ ] If biometric prompt appears — flagged as photo gate, provider switched
+- [ ] Income/expense evidence ready (90-day statements if feed fails)
+- [ ] Repayment card in the same name
+- [ ] First purchase small; repayment on time
+
+---
+
+## 9. Glossary
+
+| Term | Meaning |
+|---|---|
+| **DVS** | Document Verification Service — government 1:1 match of a document number and biographic data against the issuing agency's record |
+| **1:1 match** | Checks a claimed identity against the document it names (as opposed to face matching) |
+| **OCR Labs** | Biometric verification vendor Zip uses: ID photo + face video |
+| **Biometric gate** | Verification that needs a photo/scan of an ID and a selfie/liveness check |
+| **100-point ID** | Australian identity standard combining document types to a points total |
+| **ConnectID / myID** | Digital ID services that share verified identity attributes without a photo upload |
+| **2DS / non-3DS** | Checkout with no cardholder authentication step (no OTP redirect) |
+| **AVS** | Address Verification Service — compares billing address/postcode with the issuer |
+| **No-KYC card** | Prepaid virtual card issued without an identity document; funded by crypto |
+| **BNPL** | Buy Now Pay Later — regulated under the National Credit Code since 10 June 2025 |
+
+---
+
+## 10. Sources
+
+- Zip — Applying for a Zip Pay account: ID verification: https://help.zip.co/hc/en-us/articles/4413894883343-Applying-for-a-Zip-Pay-account-ID-Verification
+- Zip — Who can apply: https://help.zip.co/hc/en-us/articles/360001595076-Who-can-apply-for-a-Zip-account
+- Zip — customer service reply on accepted ID (ProductReview, 2026): https://www.productreview.com.au/listings/zip-pay/q-and-a
+- Zip Pay flow summary (Finflags, 2026): https://finflags.com/zip-pay
+- Afterpay AU — How can I verify my account: https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account
+- Afterpay AU — Applying (Pay in 4 / Pay Monthly): https://www.afterpay.com/en-AU/help/218320403-I-want-to-use-Afterpay-how-do-I-apply
+- Afterpay AU — Customer Privacy Policy (DVS): https://www.afterpay.com/en-AU/privacy
+- humm — What do I need to apply: https://www.hummloan.com/help-and-support/what-do-i-need-to-apply-for-humm/
+- humm — Eligibility criteria: https://www.hummloan.com/eligibility-criteria/
+- Klarna AU — Why does Klarna ask me to verify my identity: https://www.klarna.com/au/help/fraud-and-security/why-do-i-need-to-verify-my-details-when-paying/
+- Klarna AU — Privacy Policy (ID numbers): https://www.klarna.com/au/privacy-policy
+- USI — Verifying your identity (DVS fields): https://www.usi.gov.au/students/identification
+- Service NSW — Document examples (licence card number and licence number): https://www.service.nsw.gov.au/verifying-your-identity/document-examples
+- IDMatch / Attorney-General's Department — Identity verification services: https://www.ag.gov.au/national-security/identity-security/identity-verification-services
+- TrustVCC — No-KYC virtual card: https://trustvcc.com/en/no-kyc-virtual-card
+- CardoraPay — Australian reloadable card: https://cardorapay.com/virtual-cards/australian-reloadable-card
+- HodlGiftCards — Prepaid Visa AUD: https://hodlgiftcards.com/gift-cards/prepaid-cards/prepaid-visa-au
+- ASIC / National Credit Code — BNPL regulation from 10 June 2025 (via Afterpay BNPL regulation notice): https://help.business.afterpay.com/hc/en-au/articles/47396555515033-Afterpay-BNPL-Regulation-Information
+
+Related: [Headless Carding Guide](/guide-headless.html) · [BNPL Approval Guide](/guide-loans.html) · [Per-Provider Application Guide](/guide-applications.html) · [myVicRoads Source-ID Reference](/guide-myvicroads.html)

@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>No-ID Methods Guide — doc_tools</title>
+<meta name="description" content="BNPL, card checkouts and no-KYC cards with numbers-only ID — no photo upload or digital ID." />
+<link rel="canonical" href="https://doctools.llmclouds.au/guide-no-id.html" />
+<meta property="og:title" content="No-ID Methods Guide — doc_tools" />
+<meta property="og:description" content="BNPL, card checkouts and no-KYC cards with numbers-only ID — no photo upload or digital ID." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/guide-no-id.html" />
+<style>
+  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  header { padding:28px 24px 12px; max-width:880px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header a { color:var(--accent); text-decoration:none; font-size:14px; }
+  header a:hover { text-decoration:underline; }
+  main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
+  h1,h2,h3 { line-height:1.3; }
+  h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:10px 0; }
+  ul { margin:10px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  code { background:#0d1226; border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
+  pre { background:#0d1226; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#1b2340; }
+  blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
+  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
+  .guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin:16px 0; }
+  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#0d1226; }
+  .guide-card p { margin:6px 0 10px; color:var(--muted); font-size:14px; }
+  .guide-card .docx { font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
+  .chips button { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .hidden-by-filter, .chip-hidden { display:none; }
+  .related { max-width:880px; margin:0 auto 40px; padding:0 24px; }
+  .related ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .related a { font-size:14px; }
+  .top { font-size:12px; margin-left:12px; }
+  h2, h3 { scroll-margin-top:16px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#ffffff; --card:#ffffff; --fg:#111827; --muted:#4b5563; --accent:#1d4ed8; --border:#d1d5db; }
+    code, pre, #toc, #guide-filter, .guide-card, .chips button { background:#f3f4f6; }
+    th { background:#e5e7eb; }
+  }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --fg:#000; --muted:#333; --accent:#000; --border:#999; }
+    body { background:#fff; color:#000; }
+    header nav, #guide-filter, #toc, .chips, .related, .top, .stamp { display:none; }
+    .card { border:0; padding:0; }
+    a { color:#000; text-decoration:underline; }
+    pre, code, th { background:#f2f2f2; }
+  }
+
+  .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
+  .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  .calc input { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&#8592; Back to doc_tools</a>
+  <a class="top" href="#guide">&#8593; Skip to content</a>
+  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+    <a href="/guides.html">All guides</a>
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
+    <a href="/guide-headless.html">Headless carding guide</a>
+    <a href="/guide-no-id.html">No-ID methods guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-cashouts.html">Cashout guides</a>
+    <a href="/guide-loans.html">Loan &amp; card approval guides</a>
+    <a href="/guide-usage.html">Usage guide</a>
+  </nav>
+  <div class="stamp">Built from <code>docs/no_id_methods.md</code> · source rev e220f77eca · Last reviewed 2026-12-22 · <a href="/docs/no_id_methods.docx">Download Word document (.docx)</a></div>
+</header>
+<main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="guide-no-match" class="hidden-by-filter">No matches for that search.</div>
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#no-id-methods-card-number-only-no-photo-upload-no-digital-id">No-ID Methods — Card Number Only (No Photo Upload, No Digital ID)</a><ul>
+<li><a href="#1-quick-fit-summary-bnpl-and-card-checkouts">1. Quick-fit summary — BNPL and card checkouts</a></li>
+<li><a href="#2-bnpl-with-numbers-only-id-detail">2. BNPL with numbers-only ID (detail)</a><ul>
+<li><a href="#21-zip-pay">2.1 Zip Pay</a></li>
+<li><a href="#22-afterpay-pay-in-4">2.2 Afterpay (Pay in 4)</a></li>
+<li><a href="#23-humm">2.3 humm</a></li>
+<li><a href="#24-klarna-au-usually-photo-gated">2.4 Klarna AU — usually photo-gated</a></li>
+</ul>
+</li>
+<li><a href="#3-exact-numbers-a-dvs-check-compares">3. Exact numbers a DVS check compares</a><ul>
+<li><a href="#what-is-not-dvs">What is not DVS</a></li>
+</ul>
+</li>
+<li><a href="#4-card-number-only-checkouts-no-identity-check-at-all">4. Card-number-only checkouts (no identity check at all)</a></li>
+<li><a href="#5-no-kyc-virtual-cards-and-prepaid-number-only-at-purchase">5. No-KYC virtual cards and prepaid (number-only at purchase)</a></li>
+<li><a href="#6-step-by-step-bnpl-with-only-id-numbers">6. Step-by-step: BNPL with only ID numbers</a><ul>
+<li><a href="#provider-comparison-for-numbers-only">Provider comparison for numbers-only</a></li>
+</ul>
+</li>
+<li><a href="#7-failure-modes-and-fixes">7. Failure modes and fixes</a></li>
+<li><a href="#8-checklist">8. Checklist</a></li>
+<li><a href="#9-glossary">9. Glossary</a></li>
+<li><a href="#10-sources">10. Sources</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+  <div class="card" id="guide">
+<h1 id="no-id-methods-card-number-only-no-photo-upload-no-digital-id">No-ID Methods — Card Number Only (No Photo Upload, No Digital ID)</h1>
+<p><strong>Market:</strong> Australia · <strong>Companion to:</strong> <code>doc_tools</code> pipeline · <strong>Scope:</strong> ways to open a BNPL account or pay online by <strong>typing numbers only</strong> — card PAN, ID document number, DOB, mobile, email — with <strong>no photo of an ID, no scan, no selfie and no digital-ID app</strong>.</p>
+<p>"No ID required" is three different gates. Most confusion comes from mixing them:</p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>What you provide</th>
+<th>Photo / upload?</th>
+<th>Where it applies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Card checkout</strong></td>
+<td>PAN, expiry, CVV, sometimes billing postcode</td>
+<td>No</td>
+<td>Gift cards, app-store credit, subscriptions, 2DS/non-3DS checkouts</td>
+</tr>
+<tr>
+<td><strong>Identity number match (DVS)</strong></td>
+<td>Document number + name + DOB</td>
+<td><strong>No</strong></td>
+<td>BNPL and finance sign-ups that verify against government records</td>
+</tr>
+<tr>
+<td><strong>Photo / biometric check</strong></td>
+<td>Scan or photo of licence/passport, selfie/liveness</td>
+<td><strong>Yes</strong></td>
+<td>Higher-assurance BNPL flows (Zip biometrics, Klarna app), manual reviews</td>
+</tr>
+</tbody>
+</table>
+<p>This guide covers the first two only: everything is typed as numbers or plain text.</p>
+<hr />
+<h2 id="1-quick-fit-summary-bnpl-and-card-checkouts">1. Quick-fit summary — BNPL and card checkouts</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What you type</th>
+<th>Photo upload</th>
+<th>Guaranteed numbers-only?</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Zip Pay</strong></td>
+<td>Email, AU mobile, driver licence <strong>or</strong> AU passport number + name + DOB</td>
+<td>No on the DVS path; Zip can switch to OCR Labs <strong>biometric</strong> verification</td>
+<td>No — biometric may be forced</td>
+<td>2026 Finflags report: licence/passport/proof-of-age number goes to DVS. Zip help: facial recognition via OCR Labs, or verified PayPal/bank alternative</td>
+</tr>
+<tr>
+<td><strong>Afterpay (Pay in 4)</strong></td>
+<td>Email, AU mobile, AU bank card, ID number (driver licence, Medicare or passport)</td>
+<td>No on the standard DVS path; a copy of ID may be requested if verification fails</td>
+<td>Usually — DVS number match</td>
+<td>Mandatory ID verification; DVS named in Afterpay's privacy policy</td>
+</tr>
+<tr>
+<td><strong>humm</strong></td>
+<td>Email, mobile, AU driver licence or passport number, income/expenses, debit card or bank account</td>
+<td>No biometric documented</td>
+<td>Usually — DVS number match</td>
+<td>Some merchants accept Medicare + secondary ID (veteran/pensioner card)</td>
+</tr>
+<tr>
+<td><strong>Klarna AU</strong></td>
+<td>Email/phone, or bank login, or licence/passport/Medicare number</td>
+<td><strong>Yes</strong> — app asks for a selfie and a scan of photo ID</td>
+<td>No</td>
+<td>Treat Klarna as photo-gated when the app asks; alternatives are OTP or bank login</td>
+</tr>
+<tr>
+<td><strong>PayPal Pay in 4</strong></td>
+<td>PayPal login</td>
+<td>No at checkout, <strong>but</strong> the PayPal account itself needed KYC setup</td>
+<td>No (account gate)</td>
+<td>Not a no-ID method if you are creating the PayPal account from scratch</td>
+</tr>
+<tr>
+<td><strong>Gift-card / app-credit / 2DS checkout</strong></td>
+<td>Card PAN, expiry, CVV; optional postcode</td>
+<td>No — and <strong>no ID at all</strong></td>
+<td>Yes — no identity gate</td>
+<td>See <a href="/guide-headless.html">Headless Carding Guide</a> §4.6 and §5</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-bnpl-with-numbers-only-id-detail">2. BNPL with numbers-only ID (detail)</h2>
+<h3 id="21-zip-pay">2.1 Zip Pay</h3>
+<p>What the flow takes (reported 2026, confirm at sign-up):</p>
+<ul>
+<li>Email address.</li>
+<li>Australian mobile number (SMS verification — a number, not a document).</li>
+<li>Australian <strong>driver licence</strong> or <strong>Australian passport</strong> number, plus name and date of birth.</li>
+<li>The ID number is checked through the <strong>Document Verification Service (DVS)</strong> — a government 1:1 match, no image.</li>
+</ul>
+<p>Caveats:</p>
+<ul>
+<li>Zip's own help centre describes <strong>biometric verification via OCR Labs</strong> — a photo of a government photo ID plus a face video. If Zip forces that step, the application is no longer numbers-only.</li>
+<li>Zip's Pay alternative is a <strong>verified PayPal or bank account</strong> in your name — that skips the biometric only if you already have one.</li>
+<li>Zip customer service (2026) says <strong>only an Australian driver licence or Australian passport</strong> is accepted — a proof-of-age or Medicare card has been refused. Treat those as not accepted for Zip.</li>
+<li>Needs a job and regular income, a good credit history, and a credit check (Zip Pay is regulated credit since June 2025).</li>
+</ul>
+<h3 id="22-afterpay-pay-in-4">2.2 Afterpay (Pay in 4)</h3>
+<p>What the flow takes:</p>
+<ul>
+<li>Email address and verifiable Australian mobile number.</li>
+<li>Australian bank-issued debit or credit card for repayments.</li>
+<li>ID verification: driver licence, Medicare card or passport. Afterpay's privacy policy names the <strong>DVS</strong> (and government record holders) for identity matching, and its terms reserve the right to verify identity for AML/CTF.</li>
+<li>If the automated verification fails, Afterpay support "may ask you to provide a copy of your ID" — that is the fallback, not the base flow.</li>
+</ul>
+<p>Caveats:</p>
+<ul>
+<li>Pay Monthly is a different product: it runs a <strong>hard credit check through Experian</strong> — still numbers, but it leaves an enquiry.</li>
+<li>Afterpay says verification is mandatory and passing it does not guarantee approval.</li>
+<li>The base flow is numbers-based; the photo-copy step only appears when DVS fails.</li>
+</ul>
+<h3 id="23-humm">2.3 humm</h3>
+<p>What the flow takes:</p>
+<ul>
+<li>Email address, mobile number.</li>
+<li><strong>Australian driver's licence or Australian passport</strong>; some merchants accept <strong>Medicare plus secondary ID</strong> (veteran's card, pensioner's card).</li>
+<li>Proof of income; details of expenses, credit cards or loans; debit card or bank account.</li>
+<li>Identity is matched against government records (DVS-class check) — no selfie flow documented by humm.</li>
+</ul>
+<p>Caveats:</p>
+<ul>
+<li>humm runs a credit check, not just an ID check.</li>
+<li>Income verification defaults to Bank Statements Online (illion BSO) with manual PDF upload as fallback — that is document upload for <strong>income</strong>, not for ID.</li>
+<li>Limits start small and grow with repayment history.</li>
+</ul>
+<h3 id="24-klarna-au-usually-photo-gated">2.4 Klarna AU — usually photo-gated</h3>
+<p>Klarna's own help page lists the ways it may verify:</p>
+<ul>
+<li>email one-time code, phone one-time code, bank login, <strong>or a selfie plus a photo-ID scan in the app</strong>.</li>
+</ul>
+<p>If Klarna asks for the selfie/scan, it is not a numbers-only method. Use Zip/Afterpay/humm first; use Klarna only if the flow offers email/mobile/bank verification.</p>
+<hr />
+<h2 id="3-exact-numbers-a-dvs-check-compares">3. Exact numbers a DVS check compares</h2>
+<p>A 1:1 DVS match compares the document number and biographic fields with the issuing agency's record. Have these exact values ready; even one mismatch fails the check.</p>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Fields typically required</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Australian driver licence</strong></td>
+<td>State/territory of issue; licence <strong>number</strong>; card number (where issued); surname; given name(s); date of birth</td>
+<td>Service NSW document examples; Business Victoria DVS guide; USI DVS list</td>
+</tr>
+<tr>
+<td><strong>Australian passport</strong></td>
+<td>Family name; given name(s); date of birth; gender; <strong>document number</strong> (expiry where asked)</td>
+<td>USI "Verifying your identity" DVS fields</td>
+</tr>
+<tr>
+<td><strong>Medicare card</strong></td>
+<td>Medicare card <strong>number</strong>; individual reference number (IRN); name; date of birth; expiry</td>
+<td>Services Australia / DVS guidance</td>
+</tr>
+<tr>
+<td><strong>Proof of age card</strong></td>
+<td>Card number; name; date of birth</td>
+<td>State proof-of-age card record (accepted by some BNPL, not Zip)</td>
+</tr>
+</tbody>
+</table>
+<p>Rules for entering them:</p>
+<ol>
+<li><strong>Exact spelling</strong> — the DVS matches hyphens and apostrophes in names; copy the name from the document exactly. Put middle names where asked.</li>
+<li><strong>One issuer, one document</strong> — do not mix a licence number with a different name or DOB.</li>
+<li><strong>Same identity everywhere</strong> — the name/DOB/address on the BNPL application must match the card, bank account and any statements submitted.</li>
+<li><strong>State of issue matters</strong> for a licence — a NSW licence number is not valid as a VIC licence.</li>
+<li><strong>No images needed</strong> — DVS is a data match; the provider only needs an image if it escalates to biometrics or manual review.</li>
+</ol>
+<h3 id="what-is-not-dvs">What is <em>not</em> DVS</h3>
+<ul>
+<li><strong>100-point ID checks</strong> at banks and telcos are a points checklist over document types; they may be done by number entry or by upload.</li>
+<li><strong>Biometric / OCR labs</strong> (Zip, Klarna app) capture the document image and face — that is the photo gate.</li>
+<li><strong>Digital ID</strong> (ConnectID / myID / myVicRoads) shares verified attributes from a government app — no photo upload, but requires the app and the document; see <a href="/guide-myvicroads.html">myVicRoads guide</a> and <a href="/guide-applications.html">per-provider guide</a>.</li>
+</ul>
+<hr />
+<h2 id="4-card-number-only-checkouts-no-identity-check-at-all">4. Card-number-only checkouts (no identity check at all)</h2>
+<p>If the goal is simply to pay with a card number and nothing else, BNPL is not required: many online checkouts only take the card fields.</p>
+<p>What a numbers-only checkout looks like:</p>
+<ul>
+<li>Asks <strong>PAN + expiry + CVV</strong>, optional cardholder name, optional billing postcode.</li>
+<li><strong>No account, no email verification, no ID</strong> — guest checkout.</li>
+<li><strong>2DS / non-3DS</strong> — no OTP redirect; the card goes straight to authorisation.</li>
+<li><strong>AVS off</strong> — no address match; or AVS accepts postcode only (<code>Z</code>/<code>P</code>).</li>
+</ul>
+<p>Best categories for pure card-number entry:</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Examples</th>
+<th>Why it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gift cards / e-vouchers</td>
+<td>AU retail e-gift cards, Giftz, Everyday Gift Cards</td>
+<td>Code delivered by email; no shipping address</td>
+</tr>
+<tr>
+<td>App-store credit</td>
+<td>Apple, Google Play, Steam, PlayStation, Xbox, Nintendo eShop</td>
+<td>Small denominations, no address</td>
+</tr>
+<tr>
+<td>Prepaid mobile top-up</td>
+<td>Optus, Telstra, Boost recharge</td>
+<td>Instant digital, low AOV</td>
+</tr>
+<tr>
+<td>Streaming / subscriptions</td>
+<td>Netflix, Spotify, Disney+</td>
+<td>Small first charge; often no 3DS</td>
+</tr>
+<tr>
+<td>Crypto on-ramps / exchanges</td>
+<td>MoonPay, Banxa, Coinbase and similar</td>
+<td>Often no 3DS on small amounts; BIN-dependent</td>
+</tr>
+</tbody>
+</table>
+<p>Worked flow:</p>
+<ol>
+<li>Choose a merchant in the card's country (AU BIN → AU site, AUD, AU IP).</li>
+<li>Add a digital item ≤ $50–$120.</li>
+<li>Checkout as guest; type PAN, expiry, CVV.</li>
+<li>If asked for a name, type any plausible name matching the card's country; if asked for a postcode, use one from that country.</li>
+<li>If the page redirects to a bank/3DS page, this merchant is 3DS for that card — abandon and pick another.</li>
+</ol>
+<p>Details on Luhn, AVS codes, 2DS detection, ECI values and decline codes are in the <a href="/guide-headless.html">Headless Carding Guide</a> §2, §4.6, §5, §7 and §9.</p>
+<hr />
+<h2 id="5-no-kyc-virtual-cards-and-prepaid-number-only-at-purchase">5. No-KYC virtual cards and prepaid (number-only at purchase)</h2>
+<p>These issue a card number without asking for a passport or ID. They are funded with crypto, so the purchase is numbers-only; creating the card is an email/Telegram sign-up, not an identity check.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Sign-up</th>
+<th>Funding</th>
+<th>Card</th>
+<th>Claimed terms (verify before relying)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TrustVCC</strong></td>
+<td>Email code or Telegram</td>
+<td>USDT on TRON (TRC-20)</td>
+<td>Prepaid Mastercard (Shopping) or Visa (Advertising)</td>
+<td>"No KYC, no documents"; no verification at any top-up; identity confirmation optional for account recovery</td>
+</tr>
+<tr>
+<td><strong>CardoraPay</strong></td>
+<td>Email</td>
+<td>Crypto</td>
+<td>Australian reloadable virtual card</td>
+<td>Marketed as a no-KYC Australian reloadable card (listing ~$123); verify current KYC threshold</td>
+</tr>
+<tr>
+<td><strong>Bitsika</strong></td>
+<td>Account</td>
+<td>Crypto</td>
+<td>Prepaid virtual card advertised for Australia</td>
+<td>"No KYC needed to top up" (product page returned 404 on 2026-12-23 — verify)</td>
+</tr>
+<tr>
+<td><strong>HodlGiftCards</strong></td>
+<td>Email</td>
+<td>Crypto</td>
+<td>Virtual prepaid <strong>Visa (AUD)</strong></td>
+<td>Reseller/denominations; check fees and limits</td>
+</tr>
+</tbody>
+</table>
+<p>Why they are not bank cards:</p>
+<ul>
+<li>Prepaid BINs are often declined for <strong>subscriptions/recurring</strong> charges and some merchants block prepaid origin.</li>
+<li>No deposit insurance; balance risk sits with the issuer.</li>
+<li>Fees: issuance + top-up + FX + inactivity — read the fee schedule before loading.</li>
+<li>A card BIN still exposes the issuer country; keep IP/currency consistent.</li>
+<li>No-KYC status can change without notice — the provider sets the threshold.</li>
+</ul>
+<p>Who accepts them: merchants that accept prepaid Visa/Mastercard online. Test with a small purchase before loading a large balance.</p>
+<hr />
+<h2 id="6-step-by-step-bnpl-with-only-id-numbers">6. Step-by-step: BNPL with only ID numbers</h2>
+<ol>
+<li><strong>Pick the provider</strong> — 1st choice Afterpay (Pay in 4) or humm for Medicare acceptance; Zip Pay if you have an AU driver licence or passport and the flow stays on DVS.</li>
+<li><strong>Prepare the identity numbers</strong> — exact legal name, DOB, address, AU mobile, email, and the document numbers from §3.</li>
+<li><strong>Start the sign-up in the app or web</strong> — type the ID number when asked; the provider runs the DVS match.</li>
+<li><strong>If a biometric prompt appears</strong> — the provider has escalated to a photo/selfie gate. Stop and switch provider rather than uploading anything.</li>
+<li><strong>Complete affordability</strong> — income and expenses; if a bank feed is required, connect or use the provider's statement fallback (90 days debit-account statements showing income and expenses).</li>
+<li><strong>Add a repayment card</strong> — Australian debit or credit card in the same name.</li>
+<li><strong>First purchase small</strong> — limits grow with on-time repayment; a low first limit is normal.</li>
+<li><strong>Pay on time</strong> — since 10 June 2025 BNPL is under the National Credit Code; late fees and credit reporting apply.</li>
+</ol>
+<h3 id="provider-comparison-for-numbers-only">Provider comparison for numbers-only</h3>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>ID document accepted</th>
+<th>DVS numbers-only</th>
+<th>Biometric risk</th>
+<th>Income check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Afterpay</strong></td>
+<td>Licence, Medicare, passport</td>
+<td>Yes</td>
+<td>Low (copy requested only if verification fails)</td>
+<td>Credit check; Pay in 4 affordability</td>
+</tr>
+<tr>
+<td><strong>humm</strong></td>
+<td>Licence, passport; Medicare at some merchants</td>
+<td>Yes</td>
+<td>Low</td>
+<td>Income + expenses; credit check</td>
+</tr>
+<tr>
+<td><strong>Zip Pay</strong></td>
+<td>AU driver licence or AU passport only</td>
+<td>Reported</td>
+<td><strong>High</strong> — OCR Labs face + ID scan can be forced</td>
+<td>Income + credit check</td>
+</tr>
+<tr>
+<td><strong>Klarna</strong></td>
+<td>Licence, passport, Medicare</td>
+<td>Possible</td>
+<td><strong>High</strong> — app selfie + ID scan</td>
+<td>Credit check</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-failure-modes-and-fixes">7. Failure modes and fixes</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>"We couldn't verify your identity"</strong></td>
+<td>DVS mismatch — name spelling, DOB, doc number, state of issue</td>
+<td>Re-enter exactly as on the document; check middle name handling</td>
+</tr>
+<tr>
+<td><strong>Flow demands a photo / selfie</strong></td>
+<td>Provider using biometric verification (Zip OCR Labs, Klarna app)</td>
+<td>Switch provider; do not upload</td>
+</tr>
+<tr>
+<td><strong>Medicare number rejected</strong></td>
+<td>Provider only accepts licence/passport (Zip)</td>
+<td>Use Afterpay/humm, or a licence/passport number</td>
+</tr>
+<tr>
+<td><strong>"Proof of age card not supported"</strong></td>
+<td>Zip 2026 customer service reply</td>
+<td>Use a licence or passport</td>
+</tr>
+<tr>
+<td><strong>Verified but limit is tiny</strong></td>
+<td>New account, no repayment history</td>
+<td>Buy small, repay on time, limit grows</td>
+</tr>
+<tr>
+<td><strong>"We need a copy of your ID"</strong></td>
+<td>Manual review after failed DVS/quality check</td>
+<td>Correct the number first; the copy request is the fallback</td>
+</tr>
+<tr>
+<td><strong>Phone/email code not received</strong></td>
+<td>SMS/email verification gate</td>
+<td>Use an AU mobile and working email; the code is numbers-only and fine</td>
+</tr>
+<tr>
+<td><strong>Bank feed can't find the bank</strong></td>
+<td>Small/online bank not in the feed list</td>
+<td>Use the provider's manual 90-day statement fallback</td>
+</tr>
+<tr>
+<td><strong>Card prepaid declined</strong></td>
+<td>Prepaid BIN blocked for recurring/merchant type</td>
+<td>Use a credit/debit BIN or another merchant</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-checklist">8. Checklist</h2>
+<ul>
+<li>[ ] Chosen gate: card checkout, DVS BNPL, or no-KYC card</li>
+<li>[ ] Exact name, DOB and document number from §3 ready</li>
+<li>[ ] Provider accepts that document type (licence / passport / Medicare)</li>
+<li>[ ] AU mobile and verifiable email for OTP (number-only)</li>
+<li>[ ] If biometric prompt appears — flagged as photo gate, provider switched</li>
+<li>[ ] Income/expense evidence ready (90-day statements if feed fails)</li>
+<li>[ ] Repayment card in the same name</li>
+<li>[ ] First purchase small; repayment on time</li>
+</ul>
+<hr />
+<h2 id="9-glossary">9. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DVS</strong></td>
+<td>Document Verification Service — government 1:1 match of a document number and biographic data against the issuing agency's record</td>
+</tr>
+<tr>
+<td><strong>1:1 match</strong></td>
+<td>Checks a claimed identity against the document it names (as opposed to face matching)</td>
+</tr>
+<tr>
+<td><strong>OCR Labs</strong></td>
+<td>Biometric verification vendor Zip uses: ID photo + face video</td>
+</tr>
+<tr>
+<td><strong>Biometric gate</strong></td>
+<td>Verification that needs a photo/scan of an ID and a selfie/liveness check</td>
+</tr>
+<tr>
+<td><strong>100-point ID</strong></td>
+<td>Australian identity standard combining document types to a points total</td>
+</tr>
+<tr>
+<td><strong>ConnectID / myID</strong></td>
+<td>Digital ID services that share verified identity attributes without a photo upload</td>
+</tr>
+<tr>
+<td><strong>2DS / non-3DS</strong></td>
+<td>Checkout with no cardholder authentication step (no OTP redirect)</td>
+</tr>
+<tr>
+<td><strong>AVS</strong></td>
+<td>Address Verification Service — compares billing address/postcode with the issuer</td>
+</tr>
+<tr>
+<td><strong>No-KYC card</strong></td>
+<td>Prepaid virtual card issued without an identity document; funded by crypto</td>
+</tr>
+<tr>
+<td><strong>BNPL</strong></td>
+<td>Buy Now Pay Later — regulated under the National Credit Code since 10 June 2025</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-sources">10. Sources</h2>
+<ul>
+<li>Zip — Applying for a Zip Pay account: ID verification: <a href="https://help.zip.co/hc/en-us/articles/4413894883343-Applying-for-a-Zip-Pay-account-ID-Verification">https://help.zip.co/hc/en-us/articles/4413894883343-Applying-for-a-Zip-Pay-account-ID-Verification</a></li>
+<li>Zip — Who can apply: <a href="https://help.zip.co/hc/en-us/articles/360001595076-Who-can-apply-for-a-Zip-account">https://help.zip.co/hc/en-us/articles/360001595076-Who-can-apply-for-a-Zip-account</a></li>
+<li>Zip — customer service reply on accepted ID (ProductReview, 2026): <a href="https://www.productreview.com.au/listings/zip-pay/q-and-a">https://www.productreview.com.au/listings/zip-pay/q-and-a</a></li>
+<li>Zip Pay flow summary (Finflags, 2026): <a href="https://finflags.com/zip-pay">https://finflags.com/zip-pay</a></li>
+<li>Afterpay AU — How can I verify my account: <a href="https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account">https://www.afterpay.com/en-AU/help/360001114266-How-can-I-verify-my-account</a></li>
+<li>Afterpay AU — Applying (Pay in 4 / Pay Monthly): <a href="https://www.afterpay.com/en-AU/help/218320403-I-want-to-use-Afterpay-how-do-I-apply">https://www.afterpay.com/en-AU/help/218320403-I-want-to-use-Afterpay-how-do-I-apply</a></li>
+<li>Afterpay AU — Customer Privacy Policy (DVS): <a href="https://www.afterpay.com/en-AU/privacy">https://www.afterpay.com/en-AU/privacy</a></li>
+<li>humm — What do I need to apply: <a href="https://www.hummloan.com/help-and-support/what-do-i-need-to-apply-for-humm/">https://www.hummloan.com/help-and-support/what-do-i-need-to-apply-for-humm/</a></li>
+<li>humm — Eligibility criteria: <a href="https://www.hummloan.com/eligibility-criteria/">https://www.hummloan.com/eligibility-criteria/</a></li>
+<li>Klarna AU — Why does Klarna ask me to verify my identity: <a href="https://www.klarna.com/au/help/fraud-and-security/why-do-i-need-to-verify-my-details-when-paying/">https://www.klarna.com/au/help/fraud-and-security/why-do-i-need-to-verify-my-details-when-paying/</a></li>
+<li>Klarna AU — Privacy Policy (ID numbers): <a href="https://www.klarna.com/au/privacy-policy">https://www.klarna.com/au/privacy-policy</a></li>
+<li>USI — Verifying your identity (DVS fields): <a href="https://www.usi.gov.au/students/identification">https://www.usi.gov.au/students/identification</a></li>
+<li>Service NSW — Document examples (licence card number and licence number): <a href="https://www.service.nsw.gov.au/verifying-your-identity/document-examples">https://www.service.nsw.gov.au/verifying-your-identity/document-examples</a></li>
+<li>IDMatch / Attorney-General's Department — Identity verification services: <a href="https://www.ag.gov.au/national-security/identity-security/identity-verification-services">https://www.ag.gov.au/national-security/identity-security/identity-verification-services</a></li>
+<li>TrustVCC — No-KYC virtual card: <a href="https://trustvcc.com/en/no-kyc-virtual-card">https://trustvcc.com/en/no-kyc-virtual-card</a></li>
+<li>CardoraPay — Australian reloadable card: <a href="https://cardorapay.com/virtual-cards/australian-reloadable-card">https://cardorapay.com/virtual-cards/australian-reloadable-card</a></li>
+<li>HodlGiftCards — Prepaid Visa AUD: <a href="https://hodlgiftcards.com/gift-cards/prepaid-cards/prepaid-visa-au">https://hodlgiftcards.com/gift-cards/prepaid-cards/prepaid-visa-au</a></li>
+<li>ASIC / National Credit Code — BNPL regulation from 10 June 2025 (via Afterpay BNPL regulation notice): <a href="https://help.business.afterpay.com/hc/en-au/articles/47396555515033-Afterpay-BNPL-Regulation-Information">https://help.business.afterpay.com/hc/en-au/articles/47396555515033-Afterpay-BNPL-Regulation-Information</a></li>
+</ul>
+<p>Related: <a href="/guide-headless.html">Headless Carding Guide</a> · <a href="/guide-loans.html">BNPL Approval Guide</a> · <a href="/guide-applications.html">Per-Provider Application Guide</a> · <a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></p><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li></ul></footer>
+  </div>
+</main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  var noMatch = document.getElementById('guide-no-match');
+  function matchItems(items, q) {
+    var vis = 0;
+    items.forEach(function (it) {
+      var hit = it.textContent.toLowerCase().indexOf(q) !== -1;
+      it.classList.toggle('hidden-by-filter', !hit);
+      if (hit) vis++;
+    });
+    return vis;
+  }
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    var any = false;
+    blocks.forEach(function (el) {
+      if (!q) {
+        el.classList.remove('hidden-by-filter');
+        el.querySelectorAll('.hidden-by-filter').forEach(function (c) {
+          if (!c.classList.contains('chip-hidden')) c.classList.remove('hidden-by-filter');
+        });
+        return;
+      }
+      var tag = el.tagName, vis = 0;
+      if (tag === 'TABLE') {
+        var rows = Array.prototype.slice.call(el.querySelectorAll('tr'));
+        var header = rows.length ? rows[0] : null;
+        vis = matchItems(rows.filter(function (r) { return r !== header; }), q);
+      } else if (tag === 'UL' || tag === 'OL') {
+        vis = matchItems(Array.prototype.slice.call(el.children), q);
+      } else {
+        var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+        el.classList.toggle('hidden-by-filter', !hit);
+        vis = hit ? 1 : 0;
+      }
+      if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
+        el.classList.toggle('hidden-by-filter', vis === 0);
+      }
+      if (vis) any = true;
+    });
+    if (noMatch) noMatch.classList.toggle('hidden-by-filter', !q || any);
+  });
+})();
+</script>
+</body>
+</html>

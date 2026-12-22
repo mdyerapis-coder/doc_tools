@@ -490,6 +490,7 @@ def test_each_guide_has_its_own_docx():
         "guide-myvicroads.html": "myvicroads_guide.docx",
         "guide-us-fullz.html": "us_fullz_guide.docx",
         "guide-headless.html": "headless_carding_guide.docx",
+        "guide-no-id.html": "no_id_methods.docx",
         "guide-cashouts.html": "cashouts/overview.docx",
         "guide-usage.html": "USAGE.docx",
         "guide-applications.html": "per-provider.docx",
@@ -825,8 +826,8 @@ def test_guide_pages_have_toc_filter_and_stamp():
     dist = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
-                 "guide-us-fullz.html", "guide-headless.html", "guide-cashouts.html",
-                 "guide-usage.html", "guide-applications.html"):
+                 "guide-us-fullz.html", "guide-headless.html", "guide-no-id.html",
+                 "guide-cashouts.html", "guide-usage.html", "guide-applications.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'id="toc"' in page, name
         assert 'id="guide-filter"' in page, name
@@ -861,9 +862,9 @@ def test_guide_internal_links_and_related_footer():
     assert r.returncode == 0, r.stdout + r.stderr
     dist = os.path.join(root, "app", "frontend", "dist")
     for name in ("guide.html", "guide-credit-check.html", "guide-myvicroads.html",
-                 "guide-us-fullz.html", "guide-headless.html", "guide-cashouts.html",
-                 "guide-loans.html", "guide-usage.html", "guide-applications.html",
-                 "guides.html"):
+                 "guide-us-fullz.html", "guide-headless.html", "guide-no-id.html",
+                 "guide-cashouts.html", "guide-loans.html", "guide-usage.html",
+                 "guide-applications.html", "guides.html"):
         page = open(os.path.join(dist, name), encoding="utf-8").read()
         assert 'class="related"' in page, name
         assert "guide-no-match" in page, name
@@ -875,6 +876,7 @@ def test_guides_have_glossary_sources_and_checklists():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     docs = os.path.join(root, "docs")
     for name in ("fraud_carding_guide.md", "headless_carding_guide.md",
+                 "no_id_methods.md",
                  "credit_check_guide.md", "myvicroads_guide.md", "us_fullz_guide.md",
                  "USAGE.md", "applications/per-provider.md", "cashouts/overview.md",
                  "loans/overview.md"):

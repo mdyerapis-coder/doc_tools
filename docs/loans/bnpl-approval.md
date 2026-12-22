@@ -6,7 +6,7 @@
 
 | Check | What they look for |
 |---|---|
-| Identity | 100-point ID, DOB, mobile |
+| Identity | 100-point ID, DOB, mobile — usually a DVS **numbers-only** match (licence/passport/Medicare number + name + DOB); providers with a biometric gate ask for an ID scan + selfie |
 | Affordability | Income vs expenses vs other BNPL/credit commitments |
 | Bank history | 90 days statements if bank feed fails (Zip/humm/Cash Train) |
 | Credit file | Since 10 June 2025 BNPL is under the NCCP — credit check & reporting |
@@ -34,7 +34,7 @@
 
 1. Choose the provider (Afterpay, Zip, humm, Klarna, PayPal Pay in 4).
 2. Fill sign-up from `manifest.json`: name, DOB, address, mobile.
-3. Complete ID (100 points; photo ID if asked).
+3. Complete ID — type the document number (licence/passport/Medicare) for a DVS match; if the flow demands a photo/selfie, that provider is photo-gated ([No-ID methods guide](/guide-no-id.html)).
 4. If a bank feed is required and fails, upload the 3 statements (90 days, income + expenses).
 5. Set the spending limit; first purchase confirms the limit.
 6. Pay on time — limits grow with repayment history.

@@ -20,6 +20,7 @@ GUIDES = [
     ("fraud_carding_guide.md", "guide.html", "Fraud & Carding Guide"),
     ("us_fullz_guide.md", "guide-us-fullz.html", "U.S. Fullz Guide"),
     ("headless_carding_guide.md", "guide-headless.html", "Headless Carding Guide"),
+    ("no_id_methods.md", "guide-no-id.html", "No-ID Methods Guide"),
     ("credit_check_guide.md", "guide-credit-check.html", "Credit Check Guide"),
     ("myvicroads_guide.md", "guide-myvicroads.html", "myVicRoads Source-ID Reference"),
     ("USAGE.md", "guide-usage.html", "Usage Guide"),
@@ -117,6 +118,7 @@ _HEAD = """<!doctype html>
     <a href="/guide-myvicroads.html">MyVicRoads guide</a>
     <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
     <a href="/guide-headless.html">Headless carding guide</a>
+    <a href="/guide-no-id.html">No-ID methods guide</a>
     <a href="/guide-applications.html">Per-provider applications</a>
     <a href="/guide-cashouts.html">Cashout guides</a>
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
@@ -197,6 +199,8 @@ _GUIDE_DESCRIPTIONS = {
                             "Using a US fullz from outside the United States."),
     "guide-headless.html": ("Headless Carding Guide",
                             "Using cards with no name on them — number, expiry and CVV only."),
+    "guide-no-id.html": ("No-ID Methods Guide",
+                         "BNPL, card checkouts and no-KYC cards with numbers-only ID — no photo upload or digital ID."),
     "guide-applications.html": ("Per-Provider Application Guide",
                                 "Which bundle to submit to telcos, BNPL, digital lenders, payday lenders and card issuers."),
     "guide-cashouts.html": ("Cashout Guides",
@@ -356,7 +360,7 @@ def _md_to_html(md_text: str) -> str:
                   r'<a href="\1">\1</a>', body)
     # In-page links written for docs/ map to the served page name.
     for name in ("guide-applications.html", "guide-usage.html",
-                 "guide-us-fullz.html", "guide-headless.html",
+                 "guide-us-fullz.html", "guide-headless.html", "guide-no-id.html",
                  "guide-cashouts.html", "guide-loans.html"):
         body = body.replace(f'href="{name}"', f'href="/{name}"')
     body = re.sub(r'href="providers/([^"]+\.docx)"',

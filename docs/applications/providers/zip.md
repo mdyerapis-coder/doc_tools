@@ -2,7 +2,7 @@
 
 **Channel:** BNPL · **Fit:** Good
 **Access:** Bank feed default — PDF fallback
-**ID:** Digital ID check
+**ID:** Digital ID check — AU driver licence or passport number via DVS; OCR Labs biometric may be forced
 **Cost:** $0 input — no upfront payment to apply
 
 ## Documents required

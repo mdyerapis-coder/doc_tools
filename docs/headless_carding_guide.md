@@ -199,6 +199,7 @@ verify before use, because configs change; these are *not* endorsements):
   challenge one card and not another. Test with a small amount.
 - Community "cardable sites" lists are commercial and churn fast; cross-check a site's
   current checkout behaviour yourself rather than trusting a 2024 list.
+- Need BNPL or an account instead of a checkout? See the [No-ID methods guide](/guide-no-id.html) — numbers-only DVS ID checks (no photo upload) and no-KYC cards.
 - A 2DS approval carries **merchant liability** — expect tighter post-order review
   (cancellation, address verification, shipping hold) even when the authorisation passes.
 

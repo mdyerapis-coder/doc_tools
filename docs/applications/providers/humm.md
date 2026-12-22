@@ -3,7 +3,7 @@
 **Channel:** BNPL · **Fit:** OK
 
 **Access:** Bank feed default — PDF fallback
-**ID:** Digital ID check
+**ID:** Digital ID check — licence/passport number via DVS; Medicare accepted at some merchants
 **Cost:** $0 input — no upfront payment to apply
 
 ## Documents required

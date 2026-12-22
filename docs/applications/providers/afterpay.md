@@ -3,7 +3,7 @@
 **Channel:** BNPL · **Fit:** Weak
 
 **Access:** Documents only — ID at sign-up
-**ID:** Photo ID required — myVicRoads app
+**ID:** Digital ID check — DVS number match (licence / Medicare / passport); photo copy only if verification fails
 **Cost:** $0 input — no upfront payment to apply
 
 ## Documents required
