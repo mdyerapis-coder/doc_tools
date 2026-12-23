@@ -249,33 +249,55 @@ def _two_col(left, right, usable, left_frac=0.5, pad=0):
     return t
 
 
+def _lines_anz(it):
+    if it["income"]:
+        return ["ANZ INTERNET BANKING TRANSFER", it["cp"]]
+    if it["method"] == "card":
+        return [f"VISA PURCHASE {it['name']}"[:48], it["cp"]]
+    return [f"ANZ MOBILE BANKING PAYMENT {it['receipt']}", f"TO {it['cp']}"]
+
+
+def _lines_westpac(it):
+    if it["income"]:
+        return [f"Deposit-Salary {it['cp']}"[:50], it["cp"]]
+    if it["method"] == "card":
+        return [f"Debit Card Purchase {it['name']}"[:50], it["cp"]]
+    return [f"Payment By Authority To {it['cp']}"[:50], it["cp"]]
+
+
+def _lines_cba(it):
+    if not it["income"] and it["method"] != "card":
+        return [it["name"][:48], "CommBank App m"]
+    return [it["name"][:48]]
+
+
+def _lines_nab(it):
+    if it["income"]:
+        return [f"Deposit {it['cp']}"[:52], it["cp"]]
+    if it["method"] == "card":
+        return [f"Visa Purchase {it['name']}"[:52], it["cp"]]
+    return [f"Internet Transfer {it['name']}"[:52], it["cp"]]
+
+
+def _lines_ing(it):
+    if it["income"]:
+        return [f"Direct Credit - Receipt {it['receipt']}", f"From {it['cp']}"]
+    if it["method"] == "card":
+        d = _dt(it["date"])
+        stamp = d.strftime("%d/%m/%y") if d else ""
+        return [f"Visa Purchase - Receipt {it['receipt']}", it["cp"],
+                f"Date {stamp} Card {it['card']}"]
+    return [f"Internal Transfer - Receipt {it['receipt']}", it["cp"]]
+
+
+_LINE_BUILDERS = {"anz": _lines_anz, "westpac": _lines_westpac,
+                  "cba": _lines_cba, "nab": _lines_nab, "ing": _lines_ing}
+
+
 def _card_lines(it, bank_key):
     """Description sub-lines matching the bank's genuine transaction layout."""
-    if bank_key == "anz":
-        if it["income"]:
-            return ["ANZ INTERNET BANKING TRANSFER", it["cp"]]
-        if it["method"] == "card":
-            return [f"VISA PURCHASE {it['name']}"[:48], it["cp"]]
-        return [f"ANZ MOBILE BANKING PAYMENT {it['receipt']}", f"TO {it['cp']}"]
-    if bank_key == "westpac":
-        if it["income"]:
-            return [f"Deposit-Salary {it['cp']}"[:50], it["cp"]]
-        if it["method"] == "card":
-            return [f"Debit Card Purchase {it['name']}"[:50], it["cp"]]
-        return [f"Payment By Authority To {it['cp']}"[:50], it["cp"]]
-    if bank_key == "cba":
-        if it["income"]:
-            return [it["name"][:48], it["cp"]]
-        if it["method"] == "card":
-            return [it["name"][:48], f"Card xx{it['card']}"]
-        return [it["name"][:48], "CommBank App m"]
-    if bank_key == "nab":
-        if it["income"]:
-            return [f"Deposit {it['cp']}"[:52], it["cp"]]
-        if it["method"] == "card":
-            return [f"Visa Purchase {it['name']}"[:52], it["cp"]]
-        return [f"Internet Transfer {it['name']}"[:52], it["cp"]]
-    return [it["name"][:52], it["cp"]]
+    fn = _LINE_BUILDERS.get(bank_key)
+    return fn(it) if fn else [it["name"][:52], it["cp"]]
 
 
 def _render_ctx(ctx):
@@ -403,14 +425,35 @@ def _anz_txn_header(c, ctx, H):
     return y + 16
 
 
+def _draw_footer(c, H, entries, rule):
+    """Draw a footer rule and (x, y, text, size, color, align) entries."""
+    if rule:
+        x0, x1, y, color, width = rule
+        c.setStrokeColor(color)
+        c.setLineWidth(width)
+        c.line(x0, H - y, x1, H - y)
+    for x, y, text, size, color, align in entries:
+        _ct(c, H, x, y, text, size, color=color, align=align)
+
+
 def _anz_footer(c, H, page_no):
-    c.setStrokeColor(RULE_LT)
-    c.setLineWidth(0.6)
-    c.line(43.2, H - 806, 567.6, H - 806)
-    _ct(c, H, 43.2, 818,
-        "ANZ account statement   ABN 11 005 357 522   AFSL 234527",
-        6.5, color=INK_SOFT)
-    _ct(c, H, 567.6, 818, f"Page {page_no}", 6.5, color=INK_SOFT, align="right")
+    _draw_footer(c, H, [
+        (43.2, 818,
+         "ANZ account statement   ABN 11 005 357 522   AFSL 234527",
+         6.5, INK_SOFT, "left"),
+        (567.6, 818, f"Page {page_no}", 6.5, INK_SOFT, "right"),
+    ], (43.2, 567.6, 806, RULE_LT, 0.6))
+
+
+def _nab_footer(c, H, ctx, page_no, total):
+    stmt = ctx["stmt_no"].lstrip("ST").lstrip("0") or "1"
+    _draw_footer(c, H, [
+        (35.5, 811.8, f"Statement number {stmt}", 8.5, INK, "left"),
+        (146.1, 811.8,
+         "National Australia Bank Limited ABN 12 004 044 937 AFSL and "
+         "Australian Credit Licence 230686", 8, INK, "left"),
+        (560.0, 811.8, f"Page {page_no} of {total}", 8, INK, "right"),
+    ], (41.1, 561.2, 797.7, INK, 0.7))
 
 
 def _render_anz(ctx):
@@ -507,21 +550,21 @@ def _bendigo_footer(c, H, page_no, total):
 
 def _bendigo_draw_row(c, H, row, top):
     _ct(c, H, 33.0, top + 11.3, row["time"], 6.59, color=_UP_MUTED)
-    _ct(c, H, 82.9, top + 5.0, _cfit(c, row["main"], "Helvetica", 7.53, 115),
+    _ct(c, H, 82.9, top + 7.6, _cfit(c, row["main"], "Helvetica", 7.53, 115),
         7.53, color=_UP_INK)
     if row["sub"]:
-        _ct(c, H, 82.9, top + 13.2,
+        _ct(c, H, 82.9, top + 15.8,
             _cfit(c, row["sub"], "Helvetica", 5.65, 115), 5.65, color=_UP_MUTED)
-    _ct(c, H, 205.3, top + 3.9,
-        _cfit(c, row["detail"], "Helvetica", 5.4, 120), 5.4,
+    _ct(c, H, 205.3, top + 10.6,
+        _cfit(c, row["detail"], "Helvetica", 5.18, 120), 5.18,
         color=colors.HexColor("#919197"))
-    _ct(c, H, 332.4, top + 4.3, row["typ"], 5.65, color=_UP_MUTED)
+    _ct(c, H, 332.4, top + 10.9, row["typ"], 5.65, color=_UP_MUTED)
     if row["cardline"]:
-        _ct(c, H, 332.4, top + 12.5, row["cardline"], 5.65, color=_UP_MUTED)
+        _ct(c, H, 332.4, top + 19.3, row["cardline"], 5.65, color=_UP_MUTED)
     amt_col = _UP_GREEN if row["income"] else _UP_INK
     amt = (f"+{_md(row['amount'])}" if row["income"] else _md(row["amount"]))
-    _ct(c, H, 469.9, top + 6.6, amt, 7.53, color=amt_col, align="right")
-    _ct(c, H, 526.4, top + 8.4, _md(row["balance"]), 5.65, color=_UP_MUTED,
+    _ct(c, H, 469.9, top + 11.7, amt, 7.53, color=amt_col, align="right")
+    _ct(c, H, 526.4, top + 10.9, _md(row["balance"]), 5.65, color=_UP_MUTED,
         align="right")
     _cimg(c, H, "up_row_icon.png", 59.6, top, 78.9, top + 19.3)
 
@@ -563,16 +606,14 @@ def _bendigo_header(c, H, ctx, d):
         color=_UP_INK)
     c.setStrokeColor(_UP_RULE)
     c.setLineWidth(0.94)
-    c.roundRect(313.7, H - 153.4, 527.6 - 313.7, 153.4 - 75.2, 4, stroke=1,
-                fill=0)
+    c.rect(313.7, H - 153.4, 527.6 - 313.7, 153.4 - 75.2, stroke=1, fill=0)
 
 
 def _bendigo_summary(c, H, ctx):
     _ct(c, H, 257.2, 198.9, "Summary", 10.36, "Helvetica-Bold", _UP_INK)
     c.setStrokeColor(_UP_RULE)
     c.setLineWidth(0.94)
-    c.roundRect(33.6, H - 263.5, 527.0 - 33.6, 263.5 - 210.1, 4, stroke=1,
-                fill=0)
+    c.rect(33.6, H - 263.5, 527.0 - 33.6, 263.5 - 210.1, stroke=1, fill=0)
     c.line(160.7, H - 210.5, 160.7, H - 263.1)
     c.line(33.6, H - 237.3, 160.7, H - 237.3)
     _ct(c, H, 43.0, 227.5, "Opening Balance", 6.59, color=_UP_INK)
@@ -594,7 +635,7 @@ def _bendigo_feed(c, H, rows, d, total_pages):
     for row in rows:
         need_band = row["date"] != last_date
         limit = 745 if page_no == 1 else 735
-        if y + (13.2 if need_band else 0) + 33.7 > limit:
+        if y + (13.2 if need_band else 0) + 32.6 > limit:
             _bendigo_footer(c, H, page_no, total_pages)
             c.showPage()
             page_no, y, need_band = page_no + 1, 50.0, True
@@ -604,7 +645,7 @@ def _bendigo_feed(c, H, rows, d, total_pages):
             last_date = row["date"]
         _bendigo_draw_row(c, H, row, y)
         _bendigo_rule(c, H, y + 24.5)
-        y += 33.7
+        y += 32.6
     if last_date and len(rows) >= 12 and y + 13.2 <= 745:
         nxt = (_dt(rows[-1]["date"]) or d) - timedelta(days=1)
         _bendigo_date_band(c, H, nxt, y + 6)
