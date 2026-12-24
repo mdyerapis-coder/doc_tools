@@ -12,27 +12,24 @@
 <meta property="og:url" content="https://doctools.llmclouds.au/pipeline.html" />
 <link rel="icon" href="/icons/icon-192.png" />
   <style>
-  @media (prefers-color-scheme: dark) {
-    body { background:#0f172a !important; color:#e2e8f0 !important; }
-    .card, .banner { background:#1e293b !important; border-color:#334155 !important; color:#e2e8f0 !important; }
-    input, select, textarea, button, pre { background:#0f172a !important; color:#e2e8f0 !important; border-color:#475569 !important; }
-    .hint { color:#94a3b8 !important; }
-  }
   :root {
-    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
-    --line: #e2e8f0; --accent: #0f766e; --accent-ink: #ffffff;
+    --bg: #f8fafc; --card: #ffffff; --ink: #1f2937; --muted: #64748b;
+    --line: #e5e7eb; --accent: #2563eb; --accent-ink: #ffffff;
     --err: #b91c1c; --err-bg: #fef2f2; --ok: #15803d; --ok-bg: #f0fdf4;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-  header { background: #0f172a; color: #fff; padding: 18px 28px; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
-  header p { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+         font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: var(--card); color: var(--ink); border-bottom: 1px solid var(--line); padding: 18px max(20px, calc((100% - 940px) / 2)); }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  header p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  header nav { margin-top: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+  header nav a { color: var(--accent); text-decoration: none; font-size: 14px; }
+  header nav a:hover { text-decoration: underline; }
   main { max-width: 980px; margin: 24px auto 60px; padding: 0 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-          padding: 22px 24px; margin-bottom: 18px; }
-  .card h2 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase;
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .card h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase;
              letter-spacing: .04em; color: var(--muted); }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
   .grid .full { grid-column: 1 / -1; }
@@ -48,10 +45,10 @@
   button { border: 0; border-radius: 8px; padding: 11px 22px; font-size: 15px;
            font-weight: 600; cursor: pointer; }
   button.primary { background: var(--accent); color: var(--accent-ink); }
-  button.primary:hover { background: #115e59; }
+  button.primary:hover { background: #1d4ed8; }
   button.primary:disabled { background: #94a3b8; cursor: wait; }
   button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-  button.ghost:hover { background: #f0fdfa; }
+  button.ghost:hover { background: #eff6ff; }
   #status { font-size: 14px; }
   #status.ok { color: var(--ok); }
   #status.err { color: var(--err); }
@@ -63,7 +60,7 @@
                border: 1px solid #bbf7d0; }
   details { margin-top: 14px; }
   summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
-  pre { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 14px;
+  pre { background: #f1f5f9; color: #1f2937; border: 1px solid var(--line); border-radius: 8px; padding: 14px;
         font-size: 12.5px; overflow-x: auto; }
   @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
 </style>
@@ -72,15 +69,16 @@
 <header>
   <h1>Document Bundle Pipeline</h1>
   <p>One persona &rarr; consistent payslips, bank statement, super statement and credit report</p>
-  <nav style="margin-top:12px">
-    <a href="/guides.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">All guides &rarr;</a>
-    <a href="/guide.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Fraud &amp; Carding Guide &rarr;</a>
-    <a href="/guide-applications.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Per-provider applications &rarr;</a>
-    <a href="/guide-usage.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Usage guide &rarr;</a>
-    <a href="/guide-us-fullz.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">U.S. Fullz guide &rarr;</a>
-    <a href="/guide-headless.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Headless carding &rarr;</a>
-    <a href="/guide-cashouts.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Cashout guides &rarr;</a>
-    <a href="/guide-loans.html" style="color:#5eead4;text-decoration:none;font-size:13px;margin-right:18px">Loan &amp; card approval guides &rarr;</a>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/guides.html">All guides</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-usage.html">Usage guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
+    <a href="/guide-headless.html">Headless carding</a>
+    <a href="/guide-cashouts.html">Cashout guides</a>
+    <a href="/guide-loans.html">Loan &amp; card approval guides</a>
   </nav>
 </header>
 <main>

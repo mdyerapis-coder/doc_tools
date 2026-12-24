@@ -11,57 +11,57 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://doctools.llmclouds.au/guide-us-fullz.html" />
 <style>
-  :root { --bg:#0b1020; --card:#151b30; --fg:#e8ecf6; --muted:#9aa4bd; --accent:#4f8cff; --border:#2a3352; }
+  :root { --bg:#f8fafc; --card:#ffffff; --fg:#1f2937; --muted:#64748b; --accent:#2563eb; --border:#e5e7eb; --soft:#f1f5f9; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
-  header { padding:28px 24px 12px; max-width:880px; margin:0 auto; }
-  header h1 { margin:0 0 6px; font-size:26px; }
-  header a { color:var(--accent); text-decoration:none; font-size:14px; }
-  header a:hover { text-decoration:underline; }
-  main { max-width:880px; margin:0 auto; padding:12px 24px 60px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px 26px; margin-bottom:18px; overflow-x:auto; }
-  h1,h2,h3 { line-height:1.3; }
-  h2 { font-size:20px; margin:26px 0 10px; color:var(--accent); }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  header { background:#fff; border-bottom:1px solid var(--border); }
+  .bar { max-width:920px; margin:0 auto; padding:14px 24px 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; }
+  .brand { font-weight:700; font-size:17px; color:#111827; text-decoration:none; }
+  header a { color:var(--muted); text-decoration:none; font-size:14px; }
+  header a:hover { color:var(--accent); text-decoration:underline; }
+  header nav { max-width:920px; margin:0 auto; padding:10px 24px 12px; display:flex; flex-wrap:wrap; gap:6px 16px; }
+  main { max-width:920px; margin:0 auto; padding:24px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px 28px; margin-bottom:18px; overflow-x:auto; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  h1,h2,h3 { line-height:1.3; color:#111827; }
+  h1 { font-size:28px; margin:0 0 12px; }
+  h2 { font-size:20px; margin:26px 0 10px; }
   h3 { font-size:16px; margin:20px 0 8px; }
   p { margin:10px 0; }
   ul { margin:10px 0; padding-left:22px; }
   li { margin:5px 0; }
-  code { background:#0d1226; border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:13px; }
-  pre { background:#0d1226; border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  code { background:var(--soft); border:1px solid var(--border); border-radius:5px; padding:1px 5px; font-size:13px; }
+  pre { background:var(--soft); border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
   pre code { background:none; border:0; padding:0; }
   table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
   th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
-  th { background:#1b2340; }
-  blockquote { border-left:3px solid var(--accent); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  th { background:var(--soft); font-weight:600; }
+  blockquote { border-left:3px solid var(--border); margin:14px 0; padding:6px 16px; color:var(--muted); }
   hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
   a { color:var(--accent); }
-  .stamp { color:var(--muted); font-size:12px; margin-top:10px; }
+  .stamp { max-width:920px; margin:0 auto; padding:0 24px 12px; color:var(--muted); font-size:12px; }
   #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
-                   border-radius:8px; border:1px solid var(--border); background:#0d1226;
+                   border-radius:8px; border:1px solid var(--border); background:#fff;
                    color:var(--fg); font-size:14px; }
-  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#0d1226; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#fff; }
   #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
   .hidden-by-filter { display:none; }
   img { max-width:100%; height:auto; border-radius:6px; }
   .guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin:16px 0; }
-  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#0d1226; }
+  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#fff; }
+  .guide-card a { font-weight:600; text-decoration:none; }
+  .guide-card a:hover { text-decoration:underline; }
   .guide-card p { margin:6px 0 10px; color:var(--muted); font-size:14px; }
-  .guide-card .docx { font-size:13px; }
+  .guide-card .docx { font-size:13px; font-weight:400; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
-  .chips button { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chips button { background:#fff; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
   .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   .hidden-by-filter, .chip-hidden { display:none; }
-  .related { max-width:880px; margin:0 auto 40px; padding:0 24px; }
+  .related { max-width:920px; margin:0 auto 40px; padding:0 24px; }
   .related ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:10px 18px; }
   .related a { font-size:14px; }
   .top { font-size:12px; margin-left:12px; }
   h2, h3 { scroll-margin-top:16px; }
   a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  @media (prefers-color-scheme: light) {
-    :root { --bg:#ffffff; --card:#ffffff; --fg:#111827; --muted:#4b5563; --accent:#1d4ed8; --border:#d1d5db; }
-    code, pre, #toc, #guide-filter, .guide-card, .chips button { background:#f3f4f6; }
-    th { background:#e5e7eb; }
-  }
   @media print {
     :root { --bg:#fff; --card:#fff; --fg:#000; --muted:#333; --accent:#000; --border:#999; }
     body { background:#fff; color:#000; }
@@ -73,15 +73,17 @@
 
   .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
   .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
-  .calc input { background:#0d1226; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc input { background:#fff; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
   .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
 </style>
 </head>
 <body>
 <header>
-  <a href="/">&#8592; Back to doc_tools</a>
-  <a class="top" href="#guide">&#8593; Skip to content</a>
-  <nav style="margin-top:8px;display:flex;flex-wrap:wrap;gap:16px">
+  <div class="bar">
+    <a class="brand" href="/">doc_tools</a>
+    <a class="top" href="#guide">Skip to content</a>
+  </div>
+  <nav>
     <a href="/guides.html">All guides</a>
     <a href="/pipeline.html">Pipeline form</a>
     <a href="/guide.html">Fraud &amp; Carding Guide</a>

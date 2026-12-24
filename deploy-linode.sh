@@ -89,9 +89,6 @@ EOF
 
 # 3. Post-deploy smoke check: auth gate + key routes + a real pipeline run.
 # Retries for up to 30 s so a slow container start never fails the deploy.
-# The smoke run makes ~15 requests in a burst; clear the persisted per-IP
-# token buckets first so a refill from before the restart cannot trip 429.
-ssh -o ConnectTimeout=10 "$HOST" "docker exec $CONTAINER rm -f $DATA_DIR/.doc_tools_rate.json" >/dev/null 2>&1 || true
 echo "Running post-deploy smoke checks..."
 for attempt in 1 2 3 4 5 6; do
   if ssh -o ConnectTimeout=10 "$HOST" bash -s <<EOF >/dev/null 2>&1
