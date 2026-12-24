@@ -89,6 +89,9 @@ EOF
 
 # 3. Post-deploy smoke check: auth gate + key routes + a real pipeline run.
 # Retries for up to 30 s so a slow container start never fails the deploy.
+# The smoke run makes ~15 requests in a burst; clear the persisted per-IP
+# token buckets first so a refill from before the restart cannot trip 429.
+ssh -o ConnectTimeout=10 "$HOST" "docker exec $CONTAINER rm -f $DATA_DIR/.doc_tools_rate.json" >/dev/null 2>&1 || true
 echo "Running post-deploy smoke checks..."
 for attempt in 1 2 3 4 5 6; do
   if ssh -o ConnectTimeout=10 "$HOST" bash -s <<EOF >/dev/null 2>&1
@@ -118,7 +121,7 @@ done
 # a real pipeline run produces a zip bundle
 curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" -X POST "\$BASE/api/pipeline" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Smoke Test","id_number":"N1234567","dob":"1990-01-01","employer":"Smoke Co","employer_abn":"51 824 753 556","salary_per_period":1000,"pay_periods":1,"statements":1}' \
+  -d '{"name":"Smoke Test","id_number":"N1234567","dob":"1990-01-01","address":"12 Bay St, Manly NSW 2095","employer":"Smoke Co","employer_abn":"51 824 753 556","salary_per_period":1000,"pay_periods":1,"statements":1,"bsb":"123-456","account_number":"1234 5678"}' \
   -o /tmp/doc_tools_smoke.zip
 file /tmp/doc_tools_smoke.zip | grep -q 'Zip archive' || { echo "pipeline did not return a zip"; exit 1; }
 rm -f /tmp/doc_tools_smoke.zip
