@@ -574,17 +574,17 @@ def render_ing(ctx):
     total, yy = 1, 523.2
     for it, _bal in rows:
         nlines = 1 + len([ln for ln in _card_lines(it, "ing")[1:] if ln])
-        if yy + nlines * 10.6 > 780:
+        if yy + nlines * 10.61 > 780:
             total += 1
             yy = 523.2
-        yy += nlines * 10.6
+        yy += nlines * 10.61
 
     y = 523.2
     page_no = 1
     for it, bal in rows:
         lines = _card_lines(it, "ing")
         nlines = 1 + len([ln for ln in lines[1:] if ln])
-        if y + nlines * 10.6 > 780:
+        if y + nlines * 10.61 > 780:
             footer(page_no, total)
             c.showPage()
             page_no += 1
@@ -599,9 +599,9 @@ def render_ing(ctx):
         yy = y
         for ln in lines[1:]:
             if ln:
-                yy += 10.6
+                yy += 10.61
                 _ct(c, H, 103.4, yy, _cfit(c, ln, "Helvetica", 10.2, 180), 10.2)
-        y += nlines * 10.6
+        y += nlines * 10.61
     footer(page_no, total)
     c.showPage()
     c.save()

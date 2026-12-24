@@ -1211,16 +1211,16 @@
    "band": 0.95,
    "corr": 0.996,
    "ink_ratio": 0.97,
-   "score": 0.958
+   "score": 0.96
   },
   "thresholds": {
-   "band": 0.85,
-   "corr": 0.9,
+   "band": 0.94,
+   "corr": 0.99,
    "ink": [
-    0.82,
-    1.2
+    0.9,
+    1.15
    ],
-   "score": 0.85
+   "score": 0.96
   }
  },
  "cba": {
@@ -2453,19 +2453,19 @@
   ],
   "text_lines": 95,
   "measured": {
-   "band": 0.902,
-   "corr": 0.425,
-   "ink_ratio": 0.68,
-   "score": 0.8
+   "band": 0.98,
+   "corr": 0.398,
+   "ink_ratio": 1.003,
+   "score": 0.985
   },
   "thresholds": {
-   "band": 0.82,
-   "corr": 0.32,
+   "band": 0.96,
+   "corr": 0.36,
    "ink": [
-    0.58,
-    0.9
+    0.85,
+    1.1
    ],
-   "score": 0.74
+   "score": 0.96
   }
  },
  "nab": {
@@ -3703,19 +3703,19 @@
   ],
   "text_lines": 83,
   "measured": {
-   "band": 0.881,
-   "corr": 0.793,
-   "ink_ratio": 0.91,
-   "score": 0.894
+   "band": 1.0,
+   "corr": 0.809,
+   "ink_ratio": 1.085,
+   "score": 0.97
   },
   "thresholds": {
-   "band": 0.8,
-   "corr": 0.7,
+   "band": 0.99,
+   "corr": 0.78,
    "ink": [
-    0.8,
-    1.2
+    0.9,
+    1.15
    ],
-   "score": 0.82
+   "score": 0.96
   }
  },
  "westpac": {
@@ -4942,19 +4942,19 @@
   ],
   "text_lines": 99,
   "measured": {
-   "band": 0.95,
-   "corr": 0.988,
-   "ink_ratio": 0.96,
-   "score": 0.955
+   "band": 1.0,
+   "corr": 0.984,
+   "ink_ratio": 0.924,
+   "score": 0.971
   },
   "thresholds": {
-   "band": 0.85,
-   "corr": 0.9,
+   "band": 0.99,
+   "corr": 0.97,
    "ink": [
-    0.82,
-    1.15
+    0.85,
+    1.05
    ],
-   "score": 0.88
+   "score": 0.96
   }
  },
  "ing": {
@@ -6169,19 +6169,19 @@
   ],
   "text_lines": 79,
   "measured": {
-   "band": 0.75,
-   "corr": 0.979,
-   "ink_ratio": 0.96,
-   "score": 0.835
+   "band": 0.955,
+   "corr": 0.974,
+   "ink_ratio": 1.029,
+   "score": 0.963
   },
   "thresholds": {
-   "band": 0.66,
-   "corr": 0.88,
+   "band": 0.94,
+   "corr": 0.96,
    "ink": [
-    0.8,
+    0.95,
     1.15
    ],
-   "score": 0.75
+   "score": 0.96
   }
  },
  "bendigo": {
@@ -7325,19 +7325,19 @@
   ],
   "text_lines": 130,
   "measured": {
-   "band": 0.607,
-   "corr": 0.621,
-   "ink_ratio": 0.71,
-   "score": 0.639
+   "band": 0.95,
+   "corr": 0.796,
+   "ink_ratio": 0.975,
+   "score": 0.961
   },
   "thresholds": {
-   "band": 0.52,
-   "corr": 0.52,
+   "band": 0.94,
+   "corr": 0.77,
    "ink": [
-    0.6,
-    0.9
+    0.85,
+    1.05
    ],
-   "score": 0.56
+   "score": 0.96
   }
  }
 }
