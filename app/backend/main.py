@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import shutil
@@ -9,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 import pathlib
+
+logger = logging.getLogger("doc_tools")
 
 # Ensure the backend directory is first on sys.path so our local modules
 # are found before any same-named files in parent directories.
@@ -34,7 +37,7 @@ from pipeline import PersonaSpec, run_pipeline, _vicroads_apk_path
 import pipeline as pipeline_module
 import archive
 
-app = FastAPI(title="Payslip Generator API", version="1.1.0")
+app = FastAPI(title="doc_tools API", version="1.2.0")
 
 import re
 
@@ -48,6 +51,8 @@ app.add_middleware(
 # --- Auth (env-driven): Basic users, Bearer API tokens, roles, lockout ---
 _DOC_TOOLS_USER = os.environ.get("DOC_TOOLS_USER", "admin")
 _DOC_TOOLS_PASSWORD = os.environ.get("DOC_TOOLS_PASSWORD", "change-me")
+if _DOC_TOOLS_PASSWORD == "change-me":
+    logger.warning("DOC_TOOLS_PASSWORD is the default 'change-me'; set it in the environment")
 _AUTH_FAILS: dict[str, list[float]] = {}
 _AUTH_MAX_FAILS = 10
 _AUTH_LOCK_SECONDS = 300
@@ -227,6 +232,7 @@ def auth_whoami(request: Request):
 
 @app.exception_handler(Exception)
 async def unhandled_exception(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s", request.url.path)
     return JSONResponse({"detail": f"Internal error: {type(exc).__name__}"}, status_code=500)
 
 _SCRIPT_DIR    = os.path.dirname(os.path.abspath(__file__))

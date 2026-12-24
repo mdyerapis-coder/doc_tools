@@ -92,15 +92,25 @@ def _cba_subs(it):
     return len([ln for ln in _card_lines(it, "cba")[1:] if ln])
 
 
-def _cba_page_count(rows):
-    total, yy = 1, 382.4
+def _count_pages(rows, start, limit, measure):
+    """Page count mirroring a draw loop's break rule.
+
+    ``measure(it)`` returns ``(advance, tail)``: the row breaks onto a new
+    page when ``yy + tail > limit``, then consumes ``advance``.
+    """
+    total, yy = 1, start
     for it, _bal in rows:
-        subs = _cba_subs(it)
-        if yy + 11.6 * subs > 790:
+        advance, tail = measure(it)
+        if yy + tail > limit:
             total += 1
-            yy = 382.4
-        yy += 18.7 + 11.6 * subs
+            yy = start
+        yy += advance
     return total
+
+
+def _cba_page_count(rows):
+    return _count_pages(rows, 382.4, 790, lambda it: (
+        18.7 + 11.6 * _cba_subs(it), 11.6 * _cba_subs(it)))
 
 
 def _cba_draw_row(c, H, it, bal, yy):
@@ -352,14 +362,8 @@ def _wp_nlines(it):
 
 
 def _wp_page_count(rows):
-    total, yy = 1, 364.7
-    for it, _bal in rows:
-        n = _wp_nlines(it)
-        if yy + (n - 1) * WP_PITCH > 760:
-            total += 1
-            yy = 364.7
-        yy += n * WP_PITCH
-    return total
+    return _count_pages(rows, 364.7, 730, lambda it: (
+        _wp_nlines(it) * WP_PITCH, (_wp_nlines(it) - 1) * WP_PITCH))
 
 
 def _wp_footer(c, H, ctx, page_no, total):
@@ -473,7 +477,7 @@ def render_westpac(ctx):
     y = 364.7
     page_no = 1
     for idx, (it, bal) in enumerate(rows):
-        if y + (_wp_nlines(it) - 1) * WP_PITCH > 760:
+        if y + (_wp_nlines(it) - 1) * WP_PITCH > 730:
             _wp_footer(c, H, ctx, page_no, total)
             c.showPage()
             page_no += 1
@@ -570,34 +574,34 @@ def render_ing(ctx):
     total, yy = 1, 523.2
     for it, _bal in rows:
         nlines = 1 + len([ln for ln in _card_lines(it, "ing")[1:] if ln])
-        if yy + nlines * 10.35 > 780:
+        if yy + nlines * 10.6 > 780:
             total += 1
             yy = 523.2
-        yy += nlines * 10.35
+        yy += nlines * 10.6
 
     y = 523.2
     page_no = 1
     for it, bal in rows:
         lines = _card_lines(it, "ing")
         nlines = 1 + len([ln for ln in lines[1:] if ln])
-        if y + nlines * 10.35 > 780:
+        if y + nlines * 10.6 > 780:
             footer(page_no, total)
             c.showPage()
             page_no += 1
             y = 523.2
-        _ct(c, H, 38.4, y, _dmy(it["date"]), 9)
-        _ct(c, H, 103.4, y, _cfit(c, lines[0], "Helvetica", 9, 180), 9)
+        _ct(c, H, 38.4, y, _dmy(it["date"]), 10.2)
+        _ct(c, H, 103.4, y, _cfit(c, lines[0], "Helvetica", 10.2, 180), 10.2)
         if it["income"]:
-            _ct(c, H, 389.8, y, f"{it['amount']:,.2f}", 9)
+            _ct(c, H, 389.8, y, f"{it['amount']:,.2f}", 10.2)
         else:
-            _ct(c, H, 293.5, y, f"-{it['amount']:,.2f}", 9)
-        _ct(c, H, 477.6, y, f"{bal:,.2f}", 9)
+            _ct(c, H, 293.5, y, f"-{it['amount']:,.2f}", 10.2)
+        _ct(c, H, 477.6, y, f"{bal:,.2f}", 10.2)
         yy = y
         for ln in lines[1:]:
             if ln:
-                yy += 10.35
-                _ct(c, H, 103.4, yy, _cfit(c, ln, "Helvetica", 9, 180), 9)
-        y += nlines * 10.35
+                yy += 10.6
+                _ct(c, H, 103.4, yy, _cfit(c, ln, "Helvetica", 10.2, 180), 10.2)
+        y += nlines * 10.6
     footer(page_no, total)
     c.showPage()
     c.save()

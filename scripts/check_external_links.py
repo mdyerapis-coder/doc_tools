@@ -21,7 +21,7 @@ def _fetch(url: str, method: str, headers: dict) -> tuple[int, bool]:
     """Return (status, transport_ok) for one request."""
     req = urllib.request.Request(url, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, True
     except urllib.error.HTTPError as e:
         return e.code, True
@@ -37,7 +37,10 @@ def _check(url: str) -> tuple[str, int]:
         return url, code
     code, ok = _fetch(url, "GET", headers)
     if not ok:
-        return url, 0
+        time.sleep(2.0)
+        code, ok = _fetch(url, "GET", headers)
+        if not ok:
+            return url, 0
     if code in (404, 410, 429, 503):
         time.sleep(1.0)
         code, ok = _fetch(url, "GET", headers)

@@ -1370,3 +1370,73 @@ def test_guide_pages_have_review_date_and_glossaries():
         if name.endswith(".md"):
             text = open(os.path.join(root, "docs", "applications", "providers", name)).read()
             assert "## Glossary" in text, name
+
+
+# ── API metadata, validation, spend router, offline cache ─────────────────────
+def test_api_version_metadata():
+    client = TestClient(main.app)
+    r = client.get("/api/version", headers=AUTH)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["version"] == "1.2.0" and body["name"] == "doc_tools"
+
+
+@pytest.mark.parametrize("over,field", [
+    ({"pay_frequency": "hourly"}, "pay_frequency"),
+    ({"account_type": "savings"}, "account_type"),
+    ({"fund_key": "nosuchfund"}, "fund_key"),
+    ({"bureau_key": "nosuchbureau"}, "bureau_key"),
+    ({"address": ""}, "address"),
+    ({"bsb": ""}, "bsb"),
+    ({"bsb": "12-34"}, "bsb"),
+    ({"account_number": ""}, "account_number"),
+])
+def test_persona_validation_rejects_bad_enums_and_blank_fields(over, field):
+    errs = _spec(**over).validate()
+    assert any(field in e for e in errs), (field, errs)
+
+
+def test_default_spec_validates_clean():
+    assert _spec().validate() == []
+
+
+def test_spend_router_synthetic_and_demo_spend():
+    import spend_router as sr
+    places = sr.synthetic_places(-33.8, 151.28, n=10)
+    assert len(places) == 10
+    assert all("lat" in p and "lon" in p and "name" in p for p in places)
+    txns = sr.generate_demo_spend(places, days=7)
+    assert txns and all(t["amount"] > 0 and "date" in t for t in txns)
+    income = sr.generate_demo_income(days=30, salary_per_period=1000)
+    assert income and all(i["type"] == "income" for i in income)
+    regular = sr.generate_regular_expenses(days=30)
+    assert regular
+    summary = sr.compute_summary(txns, income)
+    for key in ("total", "count", "by_category"):
+        assert key in summary
+    assert summary["total"] > 0
+
+
+def test_sw_precache_includes_all_guides():
+    sw = _dist("sw.js")
+    dist = os.path.join(_root(), "app", "frontend", "dist")
+    guides = [n for n in os.listdir(dist) if n.startswith("guide") and n.endswith(".html")]
+    assert "guides.html" in guides
+    for name in guides:
+        assert f"'/{name}'" in sw, name
+
+
+def test_credit_card_statement_branch():
+    res = run_pipeline(_spec(account_type="credit_card", statements=1))
+    pdf = res.file_map()["bank_statement_01.pdf"]
+    assert pdf.startswith(b"%PDF")
+
+
+def test_unhandled_exception_logs_and_hides_detail():
+    import asyncio
+    from types import SimpleNamespace
+    from starlette.responses import JSONResponse
+    req = SimpleNamespace(url=SimpleNamespace(path="/api/boom"))
+    resp = asyncio.run(main.unhandled_exception(req, ValueError("secret")))
+    assert isinstance(resp, JSONResponse) and resp.status_code == 500
+    assert json.loads(resp.body)["detail"] == "Internal error: ValueError"

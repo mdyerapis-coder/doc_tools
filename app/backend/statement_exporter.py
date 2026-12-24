@@ -1,22 +1,13 @@
 """
 Australian Bank Statement PDF Generator
-Produces clean, black-on-white statements in the style of major AU banks
-(Revolut / NAB / CommBank print styles). No colour bands, no zebra striping:
-bank wordmark, address block, statement metadata, a balance summary and a
-transaction table with running balance — separated by hairline rules only.
 
-Layout per page:
-  ┌─────────────────────────────────────────────────────┐
-  │  Bank wordmark        STATEMENT OF ACCOUNT          │
-  │  address / ABN        stmt no. · period · issued    │
-  ├─────────────────────────────────────────────────────┤
-  │  Account holder block (left)   Balance summary (rt) │
-  ├─────────────────────────────────────────────────────┤
-  │  Date │ Description │ Debit │ Credit │ Balance      │
-  │  (running balance per row, totals row at bottom)    │
-  ├─────────────────────────────────────────────────────┤
-  │  fine-print footer: page n · bank · ABN · note      │
-  └─────────────────────────────────────────────────────┘
+``BANKS`` carries each bank's identity data (name, ABN, address, column
+labels) plus the ``generic`` fallback. Account statements are rendered by
+``statement_render.render_statement`` (one genuine-layout renderer per bank,
+selected by ``bank_key``); ``generate_statement_pdf`` computes the statement
+number and delegates. Credit-card statements use a reportlab-platypus
+renderer in this module. ``_BANK_PROFILES`` supplies per-bank conventions
+used by the credit-card path.
 """
 
 import io

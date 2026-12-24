@@ -45,7 +45,7 @@ _ANZ_SKY = colors.HexColor("#35a1d7")
 _ANZ_CYAN = colors.HexColor("#0692ce")
 _ANZ_BAND = colors.HexColor("#EBF3F9")
 _UP_INK = colors.HexColor("#242430")
-_UP_MUTED = colors.HexColor("#797980")
+_UP_MUTED = colors.HexColor("#77777d")
 _UP_GREEN = colors.HexColor("#00bb83")
 _UP_GREY = colors.HexColor("#F3F3F3")
 _UP_RULE = colors.HexColor("#E9E8E8")
@@ -258,17 +258,24 @@ def _lines_anz(it):
 
 
 def _lines_westpac(it):
+    cp = it["cp"] or it["name"]
     if it["income"]:
-        return [f"Deposit-Salary {it['cp']}"[:50], it["cp"]]
+        return [f"Deposit-Salary {cp}"[:50], cp]
     if it["method"] == "card":
-        return [f"Debit Card Purchase {it['name']}"[:50], it["cp"]]
-    return [f"Payment By Authority To {it['cp']}"[:50], it["cp"]]
+        return [f"Debit Card Purchase {it['name']} {cp}"[:50], cp]
+    return [f"Payment By Authority To {cp}"[:50], cp]
 
 
 def _lines_cba(it):
-    if not it["income"] and it["method"] != "card":
-        return [it["name"][:48], "CommBank App m"]
-    return [it["name"][:48]]
+    cp = it.get("cp") or it["name"]
+    sub = "CommBank App m"
+    if it["income"]:
+        return [f"Transfer from {cp}"[:60]]
+    if it["method"] == "card":
+        return [f"Card Purchase {it['name']} {cp}"[:60], sub]
+    if it["method"] == "bpay":
+        return [f"BPAY {it['name']} {cp}"[:60], sub]
+    return [f"Transfer to {cp}"[:60], sub]
 
 
 def _lines_nab(it):
@@ -280,14 +287,14 @@ def _lines_nab(it):
 
 
 def _lines_ing(it):
+    cp = it["cp"] or it["name"]
     if it["income"]:
-        return [f"Direct Credit - Receipt {it['receipt']}", f"From {it['cp']}"]
+        return [f"Direct Credit - Receipt {it['receipt']}", f"From {cp}",
+                f"Effective {it['eff']}"]
     if it["method"] == "card":
-        d = _dt(it["date"])
-        stamp = d.strftime("%d/%m/%y") if d else ""
-        return [f"Visa Purchase - Receipt {it['receipt']}", it["cp"],
-                f"Date {stamp} Card {it['card']}"]
-    return [f"Internal Transfer - Receipt {it['receipt']}", it["cp"]]
+        return [f"Visa Purchase - Receipt {it['receipt']}", cp,
+                f"Date {it['eff']} Card {it['card']}"]
+    return [f"Internal Transfer - Receipt {it['receipt']}", cp]
 
 
 _LINE_BUILDERS = {"anz": _lines_anz, "westpac": _lines_westpac,
@@ -343,7 +350,7 @@ def _anz_at_a_glance(c, ctx):
     street, locality = _split_address(ctx.get("account_address", ""))
     _ct(c, H, 97.0, 189.4, ctx.get("account_name") or "Account Holder", 9)
     if street:
-        _ct(c, H, 97.0, 199.7, street, 9)
+        _ct(c, H, 97.0, 199.7, street, 10)
     if locality:
         _ct(c, H, 97.0, 210.0, locality, 9)
 
@@ -549,7 +556,7 @@ def _bendigo_footer(c, H, page_no, total):
 
 
 def _bendigo_draw_row(c, H, row, top):
-    _ct(c, H, 33.0, top + 11.3, row["time"], 6.59, color=_UP_MUTED)
+    _ct(c, H, 33.0, top + 11.3, row["time"], 6.59, "Helvetica-Bold", color=_UP_MUTED)
     _ct(c, H, 82.9, top + 7.6, _cfit(c, row["main"], "Helvetica", 7.53, 115),
         7.53, color=_UP_INK)
     if row["sub"]:
@@ -563,8 +570,8 @@ def _bendigo_draw_row(c, H, row, top):
         _ct(c, H, 332.4, top + 19.3, row["cardline"], 5.65, color=_UP_MUTED)
     amt_col = _UP_GREEN if row["income"] else _UP_INK
     amt = (f"+{_md(row['amount'])}" if row["income"] else _md(row["amount"]))
-    _ct(c, H, 469.9, top + 11.7, amt, 7.53, color=amt_col, align="right")
-    _ct(c, H, 526.4, top + 10.9, _md(row["balance"]), 5.65, color=_UP_MUTED,
+    _ct(c, H, 469.9, top + 11.7, amt, 7.53, "Helvetica-Bold", color=amt_col, align="right")
+    _ct(c, H, 526.4, top + 10.9, _md(row["balance"]), 5.65, "Helvetica-Bold", color=_UP_MUTED,
         align="right")
     _cimg(c, H, "up_row_icon.png", 59.6, top, 78.9, top + 19.3)
 
@@ -572,7 +579,12 @@ def _bendigo_draw_row(c, H, row, top):
 def _bendigo_date_band(c, H, day, top):
     c.setFillColor(_UP_GREY)
     c.rect(33.0, H - (top + 13.2), 527.6 - 33.0, 13.2, stroke=0, fill=1)
-    _ct(c, H, 36.7, top + 8.4, _ordinal_day(day), 5.65, color=_UP_INK)
+    _ct(c, H, 36.7, top + 8.4, _ordinal_day(day), 5.65, color=colors.HexColor("#919197"))
+
+
+def _bendigo_round_up(c, H, y):
+    _ct(c, H, 205.3, y + 19.3, "Round Up", 5.18, color=_UP_MUTED)
+    _ct(c, H, 469.9, y + 19.3, "$0.00", 5.65, color=_UP_MUTED, align="right")
 
 
 def _bendigo_rule(c, H, y):
@@ -598,7 +610,7 @@ def _bendigo_header(c, H, ctx, d):
     street, locality = _split_address(ctx.get("account_address", ""))
     for i, line in enumerate([street, locality, "Australia"] if street else []):
         if line:
-            _ct(c, H, 328.8, 117.5 + i * 9.9, line, 7.06, color=_UP_INK)
+            _ct(c, H, 328.8, 117.5 + i * 9.9, line, 7.06, "Helvetica-Bold", color=_UP_INK)
     _ct(c, H, 431.3, 117.5, "BSB", 7.06, "Helvetica-Bold", _UP_INK)
     _ct(c, H, 444.2, 117.5, f"   {ctx.get('bsb', '')}", 7.06, color=_UP_INK)
     _ct(c, H, 431.3, 127.4, "Account", 7.06, "Helvetica-Bold", _UP_INK)
@@ -630,25 +642,43 @@ def _bendigo_summary(c, H, ctx):
         align="right")
 
 
+def _bendigo_page_break(c, H, page_no, y, row, need_band, total_pages):
+    adv = 33.8 if row["cardline"] else 30.6
+    limit = 745 if page_no == 1 else 735
+    if y + (13.2 if need_band else 0) + adv <= limit:
+        return page_no, y
+    _bendigo_footer(c, H, page_no, total_pages)
+    c.showPage()
+    return page_no + 1, 50.0
+
+
+def _bendigo_trailing_band(c, H, rows, d, y):
+    if not (rows and y + 13.2 <= 745):
+        return
+    nxt = (_dt(rows[-1]["date"]) or d) - timedelta(days=1)
+    _bendigo_date_band(c, H, nxt, y + 6)
+
+
 def _bendigo_feed(c, H, rows, d, total_pages):
     page_no, y, last_date = 1, 291.3, None
     for row in rows:
-        need_band = row["date"] != last_date
-        limit = 745 if page_no == 1 else 735
-        if y + (13.2 if need_band else 0) + 32.6 > limit:
-            _bendigo_footer(c, H, page_no, total_pages)
-            c.showPage()
-            page_no, y, need_band = page_no + 1, 50.0, True
+        need_band = last_date is None
+        new_page, new_y = _bendigo_page_break(c, H, page_no, y, row,
+                                              need_band, total_pages)
+        if new_page != page_no:
+            page_no, y, need_band = new_page, new_y, True
         if need_band:
             _bendigo_date_band(c, H, _dt(row["date"]) or d, y)
             y += 19.3
             last_date = row["date"]
         _bendigo_draw_row(c, H, row, y)
-        _bendigo_rule(c, H, y + 24.5)
-        y += 32.6
-    if last_date and len(rows) >= 12 and y + 13.2 <= 745:
-        nxt = (_dt(rows[-1]["date"]) or d) - timedelta(days=1)
-        _bendigo_date_band(c, H, nxt, y + 6)
+        if row["cardline"]:
+            _bendigo_round_up(c, H, y)
+        adv = 33.8 if row["cardline"] else 30.6
+        _bendigo_rule(c, H, y + adv - 8.1)
+        y += adv
+    if len(rows) >= 12:
+        _bendigo_trailing_band(c, H, rows, d, y)
     _bendigo_footer(c, H, page_no, total_pages)
 
 

@@ -7,8 +7,8 @@ A single persona definition fans out into:
   - super statement (same name and period)
   - credit report   (same name)
 
-A consistency validator rejects the bundle before any PDF is drawn if the
-persona's fields disagree across documents.
+`PersonaSpec.validate()` checks the schema before any PDF is drawn; statement
+running balances are chained inside the renderer.
 """
 
 import io
@@ -22,8 +22,8 @@ from datetime import datetime, timedelta
 from payslip_generator import PayslipData, EarningItem, DeductionItem, generate_payslip_bytes
 from statement_exporter import (BANKS, bank_display_name, generate_statement_pdf,
                                 generate_credit_card_statement_pdf)
-from super_generator import generate_super_pdf
-from credit_report_generator import generate_credit_report_pdf
+from super_generator import FUNDS as SUPER_FUNDS, generate_super_pdf
+from credit_report_generator import BUREAUS as CREDIT_BUREAUS, generate_credit_report_pdf
 import spend_router
 
 # AU postcodes: 0200–0299 ACT, 0800–0899 NT, 1000–7999 states/territories,
@@ -108,41 +108,10 @@ class PersonaSpec:
 
     def validate(self) -> list[str]:
         """Return a list of human-readable problems; empty list == valid."""
-        errs = self.bank_errors()
-        if not self.name.strip():
-            errs.append("name is required")
-        if self.id_type not in _ID_TYPES:
-            errs.append("id_type must be one of %s (got %r)"
-                        % ("/".join(sorted(_ID_TYPES)), self.id_type))
-        id_digits = re.sub(r"[\s\-]", "", self.id_number or "")
-        if not _ID_TYPES.get(self.id_type, _ID_TYPES["passport"]).match(id_digits):
-            errs.append("id_number %r does not match a valid %s format"
-                        % (self.id_number, self.id_type))
-        if not (self.dob and re.match(r"^\d{4}-\d{2}-\d{2}$", self.dob)):
-            errs.append("dob must be YYYY-MM-DD (got %r)" % self.dob)
-        if not self.employer.strip():
-            errs.append("employer is required")
-        digits = re.sub(r"\D", "", self.employer_abn or "")
-        if len(digits) != 11:
-            errs.append("employer_abn must be 11 digits, optionally space-"
-                        "grouped (got %r)" % self.employer_abn)
-        if self.pay_periods < 1:
-            errs.append("pay_periods must be >= 1")
-        if self.salary_per_period <= 0:
-            errs.append("salary_per_period must be > 0")
-        if self.credit_score < 0 or self.credit_score > 1200:
-            errs.append("credit_score must be between 0 and 1200")
-        if self.overtime_hours < 0:
-            errs.append("overtime_hours must be >= 0")
-        if self.statements < 1:
-            errs.append("statements must be >= 1")
-        if self.employee_contribution < 0:
-            errs.append("employee_contribution must be >= 0")
-        for a in self.allowances:
-            if not isinstance(a, dict) or float(a.get("amount", 0)) <= 0:
-                errs.append("each allowance needs a positive 'amount'")
-                break
-        return errs
+        return (self.bank_errors()
+                + _identity_errors(self)
+                + _employment_errors(self)
+                + _account_errors(self))
 
 
 # ── Derived documents ─────────────────────────────────────────────────────────
@@ -150,6 +119,74 @@ _FREQ_DAYS = {
     "weekly": 7, "fortnightly": 14, "fortnight": 14,
     "monthly": 30, "quarterly": 91, "annual": 365,
 }
+
+
+def _identity_errors(spec: PersonaSpec) -> list[str]:
+    errs = []
+    if not spec.name.strip():
+        errs.append("name is required")
+    if spec.id_type not in _ID_TYPES:
+        errs.append("id_type must be one of %s (got %r)"
+                    % ("/".join(sorted(_ID_TYPES)), spec.id_type))
+    id_digits = re.sub(r"[\s\-]", "", spec.id_number or "")
+    if not _ID_TYPES.get(spec.id_type, _ID_TYPES["passport"]).match(id_digits):
+        errs.append("id_number %r does not match a valid %s format"
+                    % (spec.id_number, spec.id_type))
+    if not (spec.dob and re.match(r"^\d{4}-\d{2}-\d{2}$", spec.dob)):
+        errs.append("dob must be YYYY-MM-DD (got %r)" % spec.dob)
+    if not (spec.address or "").strip():
+        errs.append("address is required")
+    return errs
+
+
+def _employment_errors(spec: PersonaSpec) -> list[str]:
+    errs = []
+    if not spec.employer.strip():
+        errs.append("employer is required")
+    digits = re.sub(r"\D", "", spec.employer_abn or "")
+    if len(digits) != 11:
+        errs.append("employer_abn must be 11 digits, optionally space-"
+                    "grouped (got %r)" % spec.employer_abn)
+    if spec.pay_periods < 1:
+        errs.append("pay_periods must be >= 1")
+    if spec.salary_per_period <= 0:
+        errs.append("salary_per_period must be > 0")
+    if spec.pay_frequency not in _FREQ_DAYS:
+        errs.append("pay_frequency must be one of weekly/fortnightly/"
+                    "fortnight/monthly/quarterly/annual (got %r)"
+                    % spec.pay_frequency)
+    if spec.overtime_hours < 0:
+        errs.append("overtime_hours must be >= 0")
+    if spec.employee_contribution < 0:
+        errs.append("employee_contribution must be >= 0")
+    for a in spec.allowances:
+        if not isinstance(a, dict) or float(a.get("amount", 0)) <= 0:
+            errs.append("each allowance needs a positive 'amount'")
+            break
+    return errs
+
+
+def _account_errors(spec: PersonaSpec) -> list[str]:
+    errs = []
+    if spec.credit_score < 0 or spec.credit_score > 1200:
+        errs.append("credit_score must be between 0 and 1200")
+    if spec.statements < 1:
+        errs.append("statements must be >= 1")
+    if spec.account_type not in ("debit", "credit_card"):
+        errs.append("account_type must be debit or credit_card (got %r)"
+                    % spec.account_type)
+    if spec.fund_key not in SUPER_FUNDS:
+        errs.append("fund_key: choose a supported fund")
+    if spec.bureau_key not in CREDIT_BUREAUS:
+        errs.append("bureau_key: choose a supported bureau")
+    bsb_digits = re.sub(r"[\s\-]", "", spec.bsb or "")
+    if not bsb_digits or len(bsb_digits) != 6 or not bsb_digits.isdigit():
+        errs.append("bsb must be 6 digits, optionally space/hyphen-grouped "
+                    "(got %r)" % spec.bsb)
+    if not (spec.account_number or "").strip():
+        errs.append("account_number is required")
+    return errs
+
 
 
 def _derive_dates(spec: PersonaSpec) -> tuple[str, str]:
