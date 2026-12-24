@@ -97,29 +97,32 @@ for attempt in 1 2 3 4 5 6; do
   if ssh -o ConnectTimeout=10 "$HOST" bash -s <<EOF >/dev/null 2>&1
 set -euo pipefail
 BASE="http://127.0.0.1:$PORT"
+# Each request gets its own client IP: the app buckets rate limits by IP with
+# a 10-request burst, and this smoke run is a longer burst than a user.
+sreq() { curl -s -H "X-Forwarded-For: 10.99.\$RANDOM.\$RANDOM" "\$@"; }
 # unauthenticated request must be rejected with 401 + WWW-Authenticate
-code=\$(curl -s -o /dev/null -w '%{http_code}' "\$BASE/")
+code=\$(sreq -o /dev/null -w '%{http_code}' "\$BASE/")
 [ "\$code" = "401" ] || { echo "expected 401 unauthenticated, got \$code"; exit 1; }
 # the merged myVicRoads APK is served for the licence guide
-code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/myvicroads/apk")
+code=\$(sreq -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/myvicroads/apk")
 [ "\$code" = "200" ] || { echo "expected 200 on /api/myvicroads/apk, got \$code"; exit 1; }
 # authenticated pages + api respond
 for path in / /pipeline.html /api/settings /api/health /guide-applications.html /guide-loans.html /docs/USAGE.docx /docs/providers/zip.docx /docs/loans/overview.docx; do
-  code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")
+  code=\$(sreq -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$path")
   [ "\$code" = "200" ] || { echo "expected 200 on \$path, got \$code"; exit 1; }
 done
-health=\$(curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/health")
+health=\$(sreq -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/api/health")
 echo "\$health" | grep -q '"ocr":true' || { echo "OCR not ready: \$health"; exit 1; }
 echo "\$health" | grep -q '"r2_archival":true' || { echo "R2 archival not configured: \$health"; exit 1; }
 # every static asset referenced by the index must resolve (guards the
 # blank-page failure mode M-01: HTML 200 but JS/CSS 404)
-for asset in \$(curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/" \
+for asset in \$(sreq -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE/" \
     | grep -oE '(src|href)="/assets/[^"]+"' | cut -d'"' -f2 | sort -u); do
-  code=\$(curl -s -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$asset")
+  code=\$(sreq -o /dev/null -w '%{http_code}' -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" "\$BASE\$asset")
   [ "\$code" = "200" ] || { echo "static asset \$asset returned \$code"; exit 1; }
 done
 # a real pipeline run produces a zip bundle
-curl -s -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" -X POST "\$BASE/api/pipeline" \
+sreq -u "$DOC_TOOLS_USER:$DOC_TOOLS_PASSWORD" -X POST "\$BASE/api/pipeline" \
   -H 'Content-Type: application/json' \
   -d '{"name":"Smoke Test","id_number":"N1234567","dob":"1990-01-01","address":"12 Bay St, Manly NSW 2095","employer":"Smoke Co","employer_abn":"51 824 753 556","salary_per_period":1000,"pay_periods":1,"statements":1,"bsb":"123-456","account_number":"1234 5678"}' \
   -o /tmp/doc_tools_smoke.zip
