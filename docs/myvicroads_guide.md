@@ -160,6 +160,26 @@ smaller bundles/batches) and is downloadable on its own from
 
 ---
 
+## 5.5 FAQ
+
+**What is the myVicRoads app used for in this pipeline?**
+The myVicRoads app is used as a source-ID reference. It shows the driver's licence details (name, DOB, address, licence number) that the pipeline uses to anchor the persona's identity.
+
+**Can I edit the licence details in the app?**
+Yes. The app allows editing of the licence details (name, DOB, address, licence number). These edits are local to the app and do not sync with the real VicRoads database.
+
+**How does the pipeline know which fields to prefill?**
+The pipeline reads the myVicRoads app's local storage (via the merged APK) and extracts the licence details. These are used to prefill the pipeline form with the persona's identity.
+
+**Can I use the myVicRoads app on any device?**
+The app requires an Android device. The merged APK is shipped in the doc_tools bundle and can be installed on any Android phone or emulator.
+
+**Does the myVicRoads app require internet access?**
+No. The merged APK works offline. The app's local storage is read by the pipeline without connecting to VicRoads' servers.
+
+**How often should I update the myVicRoads app?**
+Only when the pipeline releases a new version. The merged APK is version-locked to the pipeline version it was built with.
+
 ## 6. Troubleshooting
 
 | Symptom | Cause | Fix |

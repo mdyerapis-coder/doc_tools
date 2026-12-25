@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 768252e17b · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev be9a778a5c · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -127,6 +127,7 @@
 <li><a href="#7-how-this-maps-to-the-doc_tools-pipeline">7. How this maps to the doc_tools pipeline</a></li>
 <li><a href="#8-worked-example-one-complete-australian-card">8. Worked example — one complete Australian card</a></li>
 <li><a href="#85-step-by-step-validating-a-complete-card-from-scratch">8.5 Step-by-step: validating a complete card from scratch</a></li>
+<li><a href="#86-faq">8.6 FAQ</a></li>
 <li><a href="#9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</a><ul>
 <li><a href="#91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</a></li>
 <li><a href="#92-other-rails-a-persona-touches">9.2 Other rails a persona touches</a></li>
@@ -770,6 +771,19 @@ so the number is valid. Any card you print must pass the same check.</p>
 <li><strong>Test with a small transaction.</strong> Make a $1–$5 purchase at a low-risk merchant. Check the statement for how the transaction posted (purchase vs cash advance, surcharge amount).</li>
 <li><strong>Scale in tranches.</strong> If the test passes, increase transaction size gradually. Space transactions 24–48 hours apart to avoid velocity triggers.</li>
 </ol>
+<h2 id="86-faq">8.6 FAQ</h2>
+<p><strong>What is the difference between a dump and a fullz?</strong>
+A dump is magnetic-stripe data (Track 1/2) used for card-present fraud. A fullz is a complete identity package (name, DOB, address, SSN/TAX, PAN) used for online (CNP) fraud.</p>
+<p><strong>Can a card pass Luhn but still fail?</strong>
+Yes. Luhn only validates the check digit. The BIN must be valid, the expiry must be future, and the AVS must pass. A card can be Luhn-valid and still be declined if the BIN is invalid or the address doesn't match.</p>
+<p><strong>What is 3-D Secure and why does it matter?</strong>
+3-D Secure (3DS) is a cardholder authentication protocol that adds an extra layer (OTP, biometric) to online transactions. Merchants with frictionless 3DS approve quickly; merchants with challenge 3DS require an OTP. If you don't control the cardholder's phone, challenge 3DS will fail.</p>
+<p><strong>How do I check if a BIN is valid?</strong>
+Use a BIN lookup service or the public BIN table in §1. The first 6 digits must match the issuer and card type.</p>
+<p><strong>What is the difference between domestic and overseas CNP fraud in Australia?</strong>
+Domestic CNP is card-not-present fraud at Australian merchants (subject to the AusPayNet CNP Fraud Mitigation Framework). Overseas CNP is at foreign merchants (not subject to the framework). Overseas CNP has a much higher fraud rate ($8.15/$1,000 vs 54.4c/$1,000) and is 53% of all AU card fraud.</p>
+<p><strong>Can I use a credit card for a cash advance without interest?</strong>
+No. Cash advances have no interest-free period — interest accrues from day one (typically ~20–22% p.a.) plus a cash advance fee. Purchase-style methods (wallet top-ups, PayPal, Stripe) keep the interest-free period.</p>
 <h2 id="9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</h2>
 <h3 id="91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</h3>
 <p>A BSB's first two digits identify the institution. Use a prefix from the same bank as

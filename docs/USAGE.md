@@ -88,6 +88,55 @@ the exact request payload. For multiple personas, POST a JSON array (max 20) to
 9. **Save the profile.** Enter a profile name and click **Save** to store the persona for future use. Load it later via **Load** or regenerate from it.
 10. **Download from history.** Every generated bundle is saved in the history panel. Click **Download** to retrieve it, or **Load persona** to refill the form.
 
+### Worked example — generating a complete bundle via API
+
+```bash
+# Generate a full bundle for "John Smith" via API
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "John Smith",
+    "dob": "1988-03-15",
+    "id_type": "passport",
+    "id_number": "N4821356",
+    "address": "123 Main St, Melbourne VIC 3000",
+    "employer": "Acme Corp",
+    "abn": "12345678901",
+    "position": "Software Engineer",
+    "salary": 2450,
+    "pay_frequency": "fortnightly",
+    "payslips": 3,
+    "bank": "anz",
+    "bsb": "007-000",
+    "account_number": "00123456",
+    "balance": 1200,
+    "statements": 3,
+    "super_fund": "AustralianSuper",
+    "member_number": "123456789",
+    "bureau": "equifax",
+    "score": 715
+  }' \
+  -o john-smith-bundle.zip \
+  https://doctools.llmclouds.au/api/pipeline
+
+# Unzip and verify
+unzip john-smith-bundle.zip
+ls john-smith/
+# Expected: 3 payslips, 3 statements, 1 super statement, 1 credit report
+
+# Generate combined PDF
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"John Smith","dob":"1988-03-15","id_type":"passport","id_number":"N4821356",
+       "address":"123 Main St, Melbourne VIC 3000","employer":"Acme Corp","abn":"12345678901",
+       "position":"Software Engineer","salary":2450,"pay_frequency":"fortnightly","payslips":3,
+       "bank":"anz","bsb":"007-000","account_number":"00123456","balance":1200,
+       "statements":3,"super_fund":"AustralianSuper","member_number":"123456789",
+       "bureau":"equifax","score":715}' \
+  -o john-smith-combined.pdf \
+  https://doctools.llmclouds.au/api/pipeline/combined
+```
+
 ## 2. What the zip contains
 
 **Sample pages** (watermark off, ANZ / Booth Transport example):

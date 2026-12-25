@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 23688b518d · Last reviewed 2026-12-22 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 0e5eb5aba0 · Last reviewed 2026-12-22 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -109,6 +109,7 @@
 <li><a href="#doc_tools-usage">doc_tools — Usage</a><ul>
 <li><a href="#1-generate-a-bundle-ui">1. Generate a bundle (UI)</a><ul>
 <li><a href="#generate-a-bundle-step-by-step">Generate a bundle (step-by-step)</a></li>
+<li><a href="#worked-example-generating-a-complete-bundle-via-api">Worked example — generating a complete bundle via API</a></li>
 </ul>
 </li>
 <li><a href="#2-what-the-zip-contains">2. What the zip contains</a></li>
@@ -209,6 +210,52 @@ the exact request payload. For multiple personas, POST a JSON array (max 20) to
 <li><strong>Save the profile.</strong> Enter a profile name and click <strong>Save</strong> to store the persona for future use. Load it later via <strong>Load</strong> or regenerate from it.</li>
 <li><strong>Download from history.</strong> Every generated bundle is saved in the history panel. Click <strong>Download</strong> to retrieve it, or <strong>Load persona</strong> to refill the form.</li>
 </ol>
+<h3 id="worked-example-generating-a-complete-bundle-via-api">Worked example — generating a complete bundle via API</h3>
+<pre><code class="language-bash"># Generate a full bundle for &quot;John Smith&quot; via API
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{
+    &quot;name&quot;: &quot;John Smith&quot;,
+    &quot;dob&quot;: &quot;1988-03-15&quot;,
+    &quot;id_type&quot;: &quot;passport&quot;,
+    &quot;id_number&quot;: &quot;N4821356&quot;,
+    &quot;address&quot;: &quot;123 Main St, Melbourne VIC 3000&quot;,
+    &quot;employer&quot;: &quot;Acme Corp&quot;,
+    &quot;abn&quot;: &quot;12345678901&quot;,
+    &quot;position&quot;: &quot;Software Engineer&quot;,
+    &quot;salary&quot;: 2450,
+    &quot;pay_frequency&quot;: &quot;fortnightly&quot;,
+    &quot;payslips&quot;: 3,
+    &quot;bank&quot;: &quot;anz&quot;,
+    &quot;bsb&quot;: &quot;007-000&quot;,
+    &quot;account_number&quot;: &quot;00123456&quot;,
+    &quot;balance&quot;: 1200,
+    &quot;statements&quot;: 3,
+    &quot;super_fund&quot;: &quot;AustralianSuper&quot;,
+    &quot;member_number&quot;: &quot;123456789&quot;,
+    &quot;bureau&quot;: &quot;equifax&quot;,
+    &quot;score&quot;: 715
+  }' \
+  -o john-smith-bundle.zip \
+  <a href="https://doctools.llmclouds.au/api/pipeline">https://doctools.llmclouds.au/api/pipeline</a>
+
+# Unzip and verify
+unzip john-smith-bundle.zip
+ls john-smith/
+# Expected: 3 payslips, 3 statements, 1 super statement, 1 credit report
+
+# Generate combined PDF
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;name&quot;:&quot;John Smith&quot;,&quot;dob&quot;:&quot;1988-03-15&quot;,&quot;id_type&quot;:&quot;passport&quot;,&quot;id_number&quot;:&quot;N4821356&quot;,
+       &quot;address&quot;:&quot;123 Main St, Melbourne VIC 3000&quot;,&quot;employer&quot;:&quot;Acme Corp&quot;,&quot;abn&quot;:&quot;12345678901&quot;,
+       &quot;position&quot;:&quot;Software Engineer&quot;,&quot;salary&quot;:2450,&quot;pay_frequency&quot;:&quot;fortnightly&quot;,&quot;payslips&quot;:3,
+       &quot;bank&quot;:&quot;anz&quot;,&quot;bsb&quot;:&quot;007-000&quot;,&quot;account_number&quot;:&quot;00123456&quot;,&quot;balance&quot;:1200,
+       &quot;statements&quot;:3,&quot;super_fund&quot;:&quot;AustralianSuper&quot;,&quot;member_number&quot;:&quot;123456789&quot;,
+       &quot;bureau&quot;:&quot;equifax&quot;,&quot;score&quot;:715}' \
+  -o john-smith-combined.pdf \
+  <a href="https://doctools.llmclouds.au/api/pipeline/combined">https://doctools.llmclouds.au/api/pipeline/combined</a>
+</code></pre>
 <h2 id="2-what-the-zip-contains">2. What the zip contains</h2>
 <p><strong>Sample pages</strong> (watermark off, ANZ / Booth Transport example):</p>
 <table>

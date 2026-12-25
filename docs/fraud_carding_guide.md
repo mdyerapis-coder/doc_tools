@@ -313,6 +313,26 @@ so the number is valid. Any card you print must pass the same check.
 10. **Test with a small transaction.** Make a $1–$5 purchase at a low-risk merchant. Check the statement for how the transaction posted (purchase vs cash advance, surcharge amount).
 11. **Scale in tranches.** If the test passes, increase transaction size gradually. Space transactions 24–48 hours apart to avoid velocity triggers.
 
+## 8.6 FAQ
+
+**What is the difference between a dump and a fullz?**
+A dump is magnetic-stripe data (Track 1/2) used for card-present fraud. A fullz is a complete identity package (name, DOB, address, SSN/TAX, PAN) used for online (CNP) fraud.
+
+**Can a card pass Luhn but still fail?**
+Yes. Luhn only validates the check digit. The BIN must be valid, the expiry must be future, and the AVS must pass. A card can be Luhn-valid and still be declined if the BIN is invalid or the address doesn't match.
+
+**What is 3-D Secure and why does it matter?**
+3-D Secure (3DS) is a cardholder authentication protocol that adds an extra layer (OTP, biometric) to online transactions. Merchants with frictionless 3DS approve quickly; merchants with challenge 3DS require an OTP. If you don't control the cardholder's phone, challenge 3DS will fail.
+
+**How do I check if a BIN is valid?**
+Use a BIN lookup service or the public BIN table in §1. The first 6 digits must match the issuer and card type.
+
+**What is the difference between domestic and overseas CNP fraud in Australia?**
+Domestic CNP is card-not-present fraud at Australian merchants (subject to the AusPayNet CNP Fraud Mitigation Framework). Overseas CNP is at foreign merchants (not subject to the framework). Overseas CNP has a much higher fraud rate ($8.15/$1,000 vs 54.4c/$1,000) and is 53% of all AU card fraud.
+
+**Can I use a credit card for a cash advance without interest?**
+No. Cash advances have no interest-free period — interest accrues from day one (typically ~20–22% p.a.) plus a cash advance fee. Purchase-style methods (wallet top-ups, PayPal, Stripe) keep the interest-free period.
+
 ## 9. Australian identifiers that must line up
 
 ### 9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)

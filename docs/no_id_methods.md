@@ -296,6 +296,48 @@ This is account-ownership verification, not identity verification — it proves 
 
 ---
 
+## 7.5 FAQ
+
+**What is the difference between DVS and photo ID?**
+DVS (Document Verification Service) matches numbers you type (document number, name, DOB) against the issuer's database. Photo ID requires uploading a scan or selfie of the ID. DVS is numbers-only; photo ID is not.
+
+**Can Afterpay Pay Monthly be used without a hard credit check?**
+No. Pay Monthly requires an Experian hard check. Pay in 4 does not require a hard check but may require DVS verification (Medicare, passport, or licence number).
+
+**Does Zip Pay require a photo of your ID?**
+Zip's help centre says it can force biometric verification (OCR Labs: ID photo + face video), even though its 2026 Finflags submission says DVS. Confirm the live prompt at sign-up.
+
+**Can I use a no-KYC virtual card for any purchase?**
+No. No-KYC virtual cards (TrustVCC, CardoraPay, Bitsika) are typically restricted to specific merchants or categories. Check the card's terms before using it for a specific purchase.
+
+**What is the difference between 2DS and 3DS?**
+2DS (2-D Secure) is the older version of cardholder authentication (usually a simple OTP). 3DS (3-D Secure) is the current version with more sophisticated authentication. Some merchants still use 2DS; others use 3DS. Non-VBV (Verified by Visa) checkouts accept cards without either.
+
+**Can I use a BNPL account without providing an ID number?**
+Some BNPL providers (Afterpay Pay in 4, Klarna AU) may allow you to proceed without an ID number on the first transaction, but most will require DVS verification before approving a second or larger transaction.
+
+## 7.6 Worked example — applying for Afterpay Pay in 4 with numbers-only ID
+
+1. **Gather the numbers.** You need:
+   - Full name (as on the ID)
+   - Date of birth
+   - Driver's licence number (or Medicare card number, or passport number)
+   - Address
+   - Phone number
+   - Email address
+2. **Go to afterpay.com.au.** Sign up with your email and phone.
+3. **Enter your ID number.** Afterpay will ask for your driver's licence number (or Medicare, or passport). Type the number exactly — no spaces, no hyphens, no extra characters.
+4. **Enter your name and DOB.** Match the name and DOB exactly as they appear on the ID.
+5. **Verify.** Afterpay will check your details against the DVLA (for driver's licences) or Services Australia (for Medicare). If the numbers match, you're verified.
+6. **First purchase.** Your first limit will be low (typically $100–$300). Make a small purchase at an Afterpay merchant to establish history.
+7. **Limit increase.** After 4–8 successful payments, your limit will increase automatically.
+
+**Key points:**
+- The ID number must match the issuer's database exactly.
+- The name and DOB must match the ID exactly.
+- No photo upload required for the numbers-only path.
+- If verification fails, Afterpay may ask for a photo of your ID.
+
 ## 8. Failure modes and fixes
 
 | Symptom | Cause | Fix |

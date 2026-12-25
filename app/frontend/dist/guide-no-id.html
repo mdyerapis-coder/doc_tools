@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/no_id_methods.md</code> · source rev 8b74ce2860 · Last reviewed 2026-12-22 · <a href="/docs/no_id_methods.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/no_id_methods.md</code> · source rev c3930ffd89 · Last reviewed 2026-12-22 · <a href="/docs/no_id_methods.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -133,6 +133,8 @@
 <li><a href="#provider-comparison-for-numbers-only">Provider comparison for numbers-only</a></li>
 </ul>
 </li>
+<li><a href="#75-faq">7.5 FAQ</a></li>
+<li><a href="#76-worked-example-applying-for-afterpay-pay-in-4-with-numbers-only-id">7.6 Worked example — applying for Afterpay Pay in 4 with numbers-only ID</a></li>
 <li><a href="#8-failure-modes-and-fixes">8. Failure modes and fixes</a></li>
 <li><a href="#9-checklist">9. Checklist</a></li>
 <li><a href="#10-glossary">10. Glossary</a></li>
@@ -827,6 +829,40 @@
 </tbody>
 </table>
 <hr />
+<h2 id="75-faq">7.5 FAQ</h2>
+<p><strong>What is the difference between DVS and photo ID?</strong>
+DVS (Document Verification Service) matches numbers you type (document number, name, DOB) against the issuer's database. Photo ID requires uploading a scan or selfie of the ID. DVS is numbers-only; photo ID is not.</p>
+<p><strong>Can Afterpay Pay Monthly be used without a hard credit check?</strong>
+No. Pay Monthly requires an Experian hard check. Pay in 4 does not require a hard check but may require DVS verification (Medicare, passport, or licence number).</p>
+<p><strong>Does Zip Pay require a photo of your ID?</strong>
+Zip's help centre says it can force biometric verification (OCR Labs: ID photo + face video), even though its 2026 Finflags submission says DVS. Confirm the live prompt at sign-up.</p>
+<p><strong>Can I use a no-KYC virtual card for any purchase?</strong>
+No. No-KYC virtual cards (TrustVCC, CardoraPay, Bitsika) are typically restricted to specific merchants or categories. Check the card's terms before using it for a specific purchase.</p>
+<p><strong>What is the difference between 2DS and 3DS?</strong>
+2DS (2-D Secure) is the older version of cardholder authentication (usually a simple OTP). 3DS (3-D Secure) is the current version with more sophisticated authentication. Some merchants still use 2DS; others use 3DS. Non-VBV (Verified by Visa) checkouts accept cards without either.</p>
+<p><strong>Can I use a BNPL account without providing an ID number?</strong>
+Some BNPL providers (Afterpay Pay in 4, Klarna AU) may allow you to proceed without an ID number on the first transaction, but most will require DVS verification before approving a second or larger transaction.</p>
+<h2 id="76-worked-example-applying-for-afterpay-pay-in-4-with-numbers-only-id">7.6 Worked example — applying for Afterpay Pay in 4 with numbers-only ID</h2>
+<ol>
+<li><strong>Gather the numbers.</strong> You need:</li>
+<li>Full name (as on the ID)</li>
+<li>Date of birth</li>
+<li>Driver's licence number (or Medicare card number, or passport number)</li>
+<li>Address</li>
+<li>Phone number</li>
+<li>Email address</li>
+<li><strong>Go to afterpay.com.au.</strong> Sign up with your email and phone.</li>
+<li><strong>Enter your ID number.</strong> Afterpay will ask for your driver's licence number (or Medicare, or passport). Type the number exactly — no spaces, no hyphens, no extra characters.</li>
+<li><strong>Enter your name and DOB.</strong> Match the name and DOB exactly as they appear on the ID.</li>
+<li><strong>Verify.</strong> Afterpay will check your details against the DVLA (for driver's licences) or Services Australia (for Medicare). If the numbers match, you're verified.</li>
+<li><strong>First purchase.</strong> Your first limit will be low (typically $100–$300). Make a small purchase at an Afterpay merchant to establish history.</li>
+<li><strong>Limit increase.</strong> After 4–8 successful payments, your limit will increase automatically.</li>
+</ol>
+<p><strong>Key points:</strong>
+- The ID number must match the issuer's database exactly.
+- The name and DOB must match the ID exactly.
+- No photo upload required for the numbers-only path.
+- If verification fails, Afterpay may ask for a photo of your ID.</p>
 <h2 id="8-failure-modes-and-fixes">8. Failure modes and fixes</h2>
 <table>
 <thead>

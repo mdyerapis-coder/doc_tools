@@ -413,6 +413,26 @@ service uses an identity quiz, use a **fullz with credit report and address hist
 
 ---
 
+## 8.5 FAQ
+
+**What is the most common reason a US fullz fails?**
+IP/billing address mismatch. The proxy must match the state (and ideally city) of the fullz's billing address. A Columbus, OH address with a Los Angeles IP is a visible mismatch.
+
+**Can I use a VoIP number for OTP?**
+Most banks flag VoIP numbers. Use a real US mobile number with an area code matching the billing state.
+
+**How long should I space transactions?**
+At least 24–48 hours between transactions on the same card, and avoid bursts of multiple transactions in a short window.
+
+**What if 3DS prompts for an OTP I can't receive?**
+Switch to a merchant with frictionless 3DS or one that doesn't enforce 3DS. Some merchants skip 3DS for low-value or domestic transactions.
+
+**Can I use the same fullz on multiple accounts?**
+Not on the same profile. Each fullz needs an isolated browser profile with separate cookies, local storage, and fingerprint. Reusing one profile across two fullz cross-links them.
+
+**How do I check if a fullz is on the Death Master File?**
+Search the SSA Death Master File (public) or use a commercial death-check service. A fullz on the DMPF will fail any identity verification that checks against it.
+
 ## 9. Operational security and record keeping
 
 - **One fullz = one browser profile + one IP session + one email + one phone + one

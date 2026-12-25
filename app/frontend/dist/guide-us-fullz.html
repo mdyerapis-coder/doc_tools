@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/us_fullz_guide.md</code> · source rev e3c05e52e6 · Last reviewed 2026-12-22 · <a href="/docs/us_fullz_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/us_fullz_guide.md</code> · source rev 43d1c97f64 · Last reviewed 2026-12-22 · <a href="/docs/us_fullz_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -145,6 +145,7 @@
 </li>
 <li><a href="#7-the-identity-quiz-question-bank">7. The identity-quiz question bank</a></li>
 <li><a href="#8-common-failures-and-fixes">8. Common failures and fixes</a></li>
+<li><a href="#85-faq">8.5 FAQ</a></li>
 <li><a href="#9-operational-security-and-record-keeping">9. Operational security and record keeping</a></li>
 <li><a href="#10-worked-example-using-a-fullz-from-outside-the-us">10. Worked example — using a fullz from outside the US</a></li>
 <li><a href="#11-mapping-to-the-doc_tools-pipeline">11. Mapping to the doc_tools pipeline</a></li>
@@ -869,6 +870,19 @@ service uses an identity quiz, use a <strong>fullz with credit report and addres
 </tbody>
 </table>
 <hr />
+<h2 id="85-faq">8.5 FAQ</h2>
+<p><strong>What is the most common reason a US fullz fails?</strong>
+IP/billing address mismatch. The proxy must match the state (and ideally city) of the fullz's billing address. A Columbus, OH address with a Los Angeles IP is a visible mismatch.</p>
+<p><strong>Can I use a VoIP number for OTP?</strong>
+Most banks flag VoIP numbers. Use a real US mobile number with an area code matching the billing state.</p>
+<p><strong>How long should I space transactions?</strong>
+At least 24–48 hours between transactions on the same card, and avoid bursts of multiple transactions in a short window.</p>
+<p><strong>What if 3DS prompts for an OTP I can't receive?</strong>
+Switch to a merchant with frictionless 3DS or one that doesn't enforce 3DS. Some merchants skip 3DS for low-value or domestic transactions.</p>
+<p><strong>Can I use the same fullz on multiple accounts?</strong>
+Not on the same profile. Each fullz needs an isolated browser profile with separate cookies, local storage, and fingerprint. Reusing one profile across two fullz cross-links them.</p>
+<p><strong>How do I check if a fullz is on the Death Master File?</strong>
+Search the SSA Death Master File (public) or use a commercial death-check service. A fullz on the DMPF will fail any identity verification that checks against it.</p>
 <h2 id="9-operational-security-and-record-keeping">9. Operational security and record keeping</h2>
 <ul>
 <li><strong>One fullz = one browser profile + one IP session + one email + one phone + one
