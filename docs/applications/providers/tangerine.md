@@ -23,6 +23,19 @@ ID verification via ConnectID (licence/passport); usually no payslip.
 
 Use a bank statement for proof of address, and the statement header's BSB/account number for direct debit setup.
 
+## Worked example — applying for a Tangerine credit card
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to tangerine.com.au.** Click "Credit cards" and choose a card.
+3. **Sign in or start new.** If you're a Tangerine customer, sign in with Online Banking.
+4. **Enter your details.** Name, address, DOB, contact details.
+5. **Online ID check.** Tangerine requires an online ID check via Online Banking. Enter your ID details.
+6. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements.
+7. **Wait for approval.** Tangerine runs a credit check. This takes 1–3 business days.
+8. **Receive your card.** If approved, the card arrives in 7–10 business days.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements (Tangerine format), 1 credit report.
+
 ## Sources
 
 - https://www.tangerine.com.au/help/do-i-need-to-supply-my-bank-account-details-at-sign-up

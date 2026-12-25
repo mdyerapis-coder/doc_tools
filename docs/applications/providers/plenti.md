@@ -22,6 +22,17 @@ Electronic statements.
 
 Standard 3-month debit statements with salary credits.
 
+## Worked example — applying for a Plenti card
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare).
+2. **Go to plenti.com.au.** Sign up for a Plenti account.
+3. **Enter your details.** Name, address, DOB, contact details.
+4. **Verify your ID.** Type your driver's licence number (or Medicare, or passport) exactly.
+5. **First purchase.** Plenti is a rewards card — make a small purchase to establish history.
+6. **Earn points.** Plenti earns points on every purchase. Redeem for discounts at partner retailers.
+
+**Documents from doc_tools:** None needed. Plenti is identity-driven — no payslips or statements required.
+
 ## Sources
 
 - https://www.plenti.com.au/help/why-do-you-need-my-bank-statements

@@ -24,6 +24,18 @@ Mobile phone number and email address; identification details (driver's licence,
 
 PDF statements are not accepted for the bank step — have payslips ready for income evidence and connect your bank for the 90-day statement retrieval.
 
+## Worked example — applying for a Credit24 line of credit
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to credit24.com.au.** Click "Apply now" and choose a line of credit.
+3. **Enter your details.** Name, address, DOB, contact details.
+4. **Enter your employment.** Employer name, position, salary.
+5. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements via online banking.
+6. **Wait for approval.** Credit24 runs a credit check and reviews your income. This takes 1–3 business days.
+7. **Access your funds.** If approved, funds are transferred to your nominated bank account.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements, 1 credit report.
+
 ## Sources
 
 - https://www.credit24.com.au/faq

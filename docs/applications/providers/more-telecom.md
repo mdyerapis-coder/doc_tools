@@ -23,6 +23,17 @@ ID verification via ConnectID (licence/passport); usually no payslip.
 
 Use a bank statement for proof of address, and the statement header's BSB/account number for direct debit setup.
 
+## Worked example — applying for a more. mobile prepaid plan
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare).
+2. **Go to more.com.au.** Choose a prepaid plan and SIM type.
+3. **Register the SIM.** Enter your name, address, DOB, and ID details.
+4. **Verify your ID.** Type your driver's licence number (or Medicare, or passport) exactly. more. may require a DVS check or a card/PayPal recharge as primary verification.
+5. **Activate.** Insert the SIM and activate the plan.
+6. **Recharge.** Top up your balance via the more. app or website.
+
+**Documents from doc_tools:** None needed. more. is identity-driven — no payslips or statements required.
+
 ## Sources
 
 - https://more.com.au/help/can-i-use-my-bank-account-for-upfront-or-on-going-payments

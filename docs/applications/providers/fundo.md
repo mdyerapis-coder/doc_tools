@@ -24,6 +24,18 @@ Assessment relies on bank transaction history — income, expenses and commitmen
 
 3 monthly debit statements with salary credits and expenses, plus 2+ payslips where available. Never submit a credit-card statement as the only statement.
 
+## Worked example — applying for a Fundo loan
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to fundo.com.au.** Click "Get a loan" and choose a personal loan.
+3. **Enter your details.** Name, address, DOB, contact details.
+4. **Enter your employment.** Employer name, position, salary.
+5. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements.
+6. **Wait for approval.** Fundo runs a credit check and reviews your income. This takes 1–2 business days.
+7. **Receive your funds.** If approved, funds are transferred to your nominated bank account.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements, 1 credit report.
+
 ## Sources
 
 - https://fundo.com.au/fo-loan-with-bank-statement-only

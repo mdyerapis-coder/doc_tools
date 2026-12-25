@@ -22,6 +22,19 @@ Recency window: 30 days. The account must be in the applicant's name.
 
 Generate the bundle and apply within the same 30-day window. Payslips >= 2, statements = 3, debit account.
 
+## Worked example — applying for an ANZ credit card
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to anz.com.au.** Click "Credit cards" and choose a card (e.g., ANZ Freedom, ANZ Platinum).
+3. **Start the application.** Enter your name, address, DOB, and contact details.
+4. **Enter your employment.** Employer name, position, salary per year.
+5. **Enter your ID.** ANZ requires an online ID check — enter details of **two** IDs (e.g., driver's licence + Medicare). The Driver Licence Card Number (DLCN) is mandatory for a licence.
+6. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements.
+7. **Wait for approval.** ANZ runs a credit check and reviews your income. This takes 1–5 business days.
+8. **Receive your card.** If approved, the card arrives in 7–10 business days.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements, 1 credit report (Equifax or Experian), 1 super statement.
+
 ## Sources
 
 - https://www.anz.com.au/personal/credit-cards/manage-my-card/forms-documents/

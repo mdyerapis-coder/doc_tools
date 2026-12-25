@@ -23,6 +23,19 @@ Always upload the most recent version of the document.
 
 For loans: payslips >= 2 periods plus 3 statements covers it. For cards: 2+ payslips and 3 statements.
 
+## Worked example — applying for a Latitude credit card
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to latitudefinancial.com.au.** Click "Credit cards" and choose a card (e.g., Latitude Reward, Latitude Visa).
+3. **Sign in or start new.** If you're a Latitude customer, sign in with Online Banking.
+4. **Enter your details.** Name, address, DOB, contact details.
+5. **Online ID check.** Latitude requires an online ID check via Online Banking. Enter your ID details.
+6. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements.
+7. **Wait for approval.** Latitude runs a credit check. This takes 1–5 business days.
+8. **Receive your card.** If approved, the card arrives in 7–10 business days.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements (Latitude format), 1 credit report.
+
 ## Sources
 
 - https://www.latitudefinancial.com.au/loans/debt-consolidation-loans

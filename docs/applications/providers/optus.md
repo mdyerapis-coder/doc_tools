@@ -24,6 +24,17 @@ The ID gate is the blocker, not income. Online ID verification accepts an Austra
 
 Use the bank statement and payslip if Optus asks for additional credit documents. Have your ID ready for the online verification step.
 
+## Worked example — applying for an Optus prepaid plan
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare).
+2. **Go to optus.com.au.** Choose a prepaid plan and SIM type.
+3. **Register the SIM.** Enter your name, address, DOB, and ID details.
+4. **Verify your ID.** Optus requires a DVS check or a real-time card/PayPal authorisation as primary verification. Type your driver's licence number (or Medicare, or passport) exactly.
+5. **Activate.** Insert the SIM and activate the plan.
+6. **Recharge.** Top up your balance via the My Optus app or website.
+
+**Documents from doc_tools:** None needed. Optus is identity-driven — no payslips or statements required.
+
 ## Sources
 
 - https://www.optus.com.au/support/answer/optus_id_requirements_9438

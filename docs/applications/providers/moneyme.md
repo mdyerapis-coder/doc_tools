@@ -22,6 +22,19 @@ Closer to an automated registry than PDF upload.
 
 PDFs may be accepted for supplemental requests, but automated data is the main assessment.
 
+## Worked example — applying for a MoneyMe loan
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare), 3 months of payslips, and 3 months of bank statements.
+2. **Go to moneyme.com.au.** Download the MoneyMe app and create an account.
+3. **Sign up in-app.** Enter your name, address, DOB, and contact details.
+4. **Upload ID.** Take a photo of your driver's licence or passport in the app.
+5. **Apply for a loan.** Once your MoneyMe account is open, apply for a personal loan in-app.
+6. **Upload documents.** Upload 3 months of payslips and 3 months of bank statements.
+7. **Wait for approval.** MoneyMe runs a credit check and reviews your income. This takes 1–3 business days.
+8. **Receive your funds.** If approved, funds are transferred to your MoneyMe account.
+
+**Documents from doc_tools:** 3 payslips, 3 bank statements (MoneyMe format), 1 credit report.
+
 ## Sources
 
 - https://application.moneyme.com.au/apply-personal-loan/personal-details

@@ -22,6 +22,18 @@ Manual fallback required if the bank is not listed in BSO.
 
 If using manual upload, the same 90-day debit-account statements as Zip apply: 3 monthly statements showing income and expenses.
 
+## Worked example — applying for humm
+
+1. **Gather your documents.** You need a valid Australian ID (driver's licence, passport, or Medicare) and 3 months of bank statements.
+2. **Go to humm.com.au.** Click "Apply now" and enter your name, email, phone, and address.
+3. **Enter your ID.** Type your driver's licence number (or passport, or Medicare) exactly.
+4. **Upload bank statements.** Upload 3 months of statements showing regular income.
+5. **Wait for approval.** humm runs a credit check and reviews your income. This takes 1–24 hours.
+6. **First purchase.** Your starting limit is $100–$500. Buy something at a humm merchant.
+7. **Repay on time.** humm offers 6, 12, or 24-month payment plans. Interest applies to plans over 6 months.
+
+**Documents from doc_tools:** 3 months of bank statements, 3 payslips showing regular income.
+
 ## Sources
 
 - https://www.hummloan.com/help-and-support/i-cant-see-my-bank-in-bank-statements-online-what-should-i-do
