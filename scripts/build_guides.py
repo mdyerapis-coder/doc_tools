@@ -28,6 +28,8 @@ GUIDES = [
      "Per-Provider Application Guide"),
     ("cashouts/overview.md", "guide-cashouts.html", "Cashout Guides"),
     ("loans/overview.md", "guide-loans.html", "Loan & Card Approval Guides"),
+    ("darkweb_marketplaces.md", "guide-darkweb-markets.html", "Darkweb Marketplaces Listing"),
+    ("darkweb_encyclopedia.md", "guide-darkweb-encyclopedia.html", "Australian Carding & Fraud Encyclopedia"),
 ]
 
 _CSS = """  :root { --bg:#f8fafc; --card:#ffffff; --fg:#1f2937; --muted:#64748b; --accent:#2563eb; --border:#e5e7eb; --soft:#f1f5f9; }
@@ -125,6 +127,8 @@ _HEAD = """<!doctype html>
     <a href="/guide-cashouts.html">Cashout guides</a>
     <a href="/guide-loans.html">Loan &amp; card approval guides</a>
     <a href="/guide-usage.html">Usage guide</a>
+    <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
+    <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
   <div class="stamp">{stamp}</div>
 </header>

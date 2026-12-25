@@ -28,6 +28,8 @@ Both accept `--check`; `pytest` fails if anything is stale.
 | `no_id_methods.md` | `/guide-no-id.html` | `/docs/no_id_methods.docx` | Numbers-only ID methods: BNPL DVS checks (Afterpay, Zip, humm), card-number-only checkouts, no-KYC cards |
 | `cashouts/overview.md` | `/guide-cashouts.html` | `/docs/cashouts/overview.docx` | Australian cashout methods overview + one document per method under `cashouts/` |
 | `loans/overview.md` | `/guide-loans.html` | `/docs/loans/overview.docx` | Australian loan & card approval overview + one document per topic under `loans/` |
+| `darkweb_marketplaces.md` | `/guide-darkweb-markets.html` | `/docs/darkweb_marketplaces.docx` | AU-focused darkweb marketplaces/forums listing (Tor-probed 2026-12-22); directories, active onions, AU sources, churn notes |
+| `darkweb_encyclopedia.md` | `/guide-darkweb-encyclopedia.html` | `/docs/darkweb_encyclopedia.docx` | AU carding & fraud encyclopedia: 2025 stats, payment rails, fraud typologies, underground ecosystem, incidents, regulation, controls |
 | `applications/per-provider.md` | `/guide-applications.html` | `/docs/applications/per-provider.docx` | Per-provider overview: quick-fit, access sort, settings, procedure |
 
 ## Provider documents

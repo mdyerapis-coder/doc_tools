@@ -36,6 +36,10 @@ GUIDES = [
      "Australian Cashout Guides"),
     ("loans/overview.md", "loans/overview.docx",
      "Australian Loan & Card Approval Guides"),
+    ("darkweb_marketplaces.md", "darkweb_marketplaces.docx",
+     "Australian Darkweb Marketplaces Listing"),
+    ("darkweb_encyclopedia.md", "darkweb_encyclopedia.docx",
+     "Australian Carding & Fraud Encyclopedia"),
 ]
 
 

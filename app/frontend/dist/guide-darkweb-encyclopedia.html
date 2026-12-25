@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Australian Carding &amp; Fraud Encyclopedia — doc_tools</title>
+<meta name="description" content="" />
+<link rel="canonical" href="https://doctools.llmclouds.au/guide-darkweb-encyclopedia.html" />
+<meta property="og:title" content="Australian Carding &amp; Fraud Encyclopedia — doc_tools" />
+<meta property="og:description" content="" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://doctools.llmclouds.au/guide-darkweb-encyclopedia.html" />
+<style>
+  :root { --bg:#f8fafc; --card:#ffffff; --fg:#1f2937; --muted:#64748b; --accent:#2563eb; --border:#e5e7eb; --soft:#f1f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  header { background:#fff; border-bottom:1px solid var(--border); }
+  .bar { max-width:920px; margin:0 auto; padding:14px 24px 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; }
+  .brand { font-weight:700; font-size:17px; color:#111827; text-decoration:none; }
+  header a { color:var(--muted); text-decoration:none; font-size:14px; }
+  header a:hover { color:var(--accent); text-decoration:underline; }
+  header nav { max-width:920px; margin:0 auto; padding:10px 24px 12px; display:flex; flex-wrap:wrap; gap:6px 16px; }
+  main { max-width:920px; margin:0 auto; padding:24px 24px 60px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px 28px; margin-bottom:18px; overflow-x:auto; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  h1,h2,h3 { line-height:1.3; color:#111827; }
+  h1 { font-size:28px; margin:0 0 12px; }
+  h2 { font-size:20px; margin:26px 0 10px; }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:10px 0; }
+  ul { margin:10px 0; padding-left:22px; }
+  li { margin:5px 0; }
+  code { background:var(--soft); border:1px solid var(--border); border-radius:5px; padding:1px 5px; font-size:13px; }
+  pre { background:var(--soft); border:1px solid var(--border); border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); font-weight:600; }
+  blockquote { border-left:3px solid var(--border); margin:14px 0; padding:6px 16px; color:var(--muted); }
+  hr { border:0; border-top:1px solid var(--border); margin:26px 0; }
+  a { color:var(--accent); }
+  .stamp { max-width:920px; margin:0 auto; padding:0 24px 12px; color:var(--muted); font-size:12px; }
+  #guide-filter { width:100%; max-width:420px; margin:0 0 18px; padding:9px 12px;
+                   border-radius:8px; border:1px solid var(--border); background:#fff;
+                   color:var(--fg); font-size:14px; }
+  #toc { border:1px solid var(--border); border-radius:10px; padding:12px 18px; margin:0 0 20px; background:#fff; }
+  #toc ul { margin:4px 0; padding-left:18px; } #toc li { margin:2px 0; }
+  .hidden-by-filter { display:none; }
+  img { max-width:100%; height:auto; border-radius:6px; }
+  .guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin:16px 0; }
+  .guide-card { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:#fff; }
+  .guide-card a { font-weight:600; text-decoration:none; }
+  .guide-card a:hover { text-decoration:underline; }
+  .guide-card p { margin:6px 0 10px; color:var(--muted); font-size:14px; }
+  .guide-card .docx { font-size:13px; font-weight:400; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
+  .chips button { background:#fff; color:var(--fg); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .hidden-by-filter, .chip-hidden { display:none; }
+  .related { max-width:920px; margin:0 auto 40px; padding:0 24px; }
+  .related ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:10px 18px; }
+  .related a { font-size:14px; }
+  .top { font-size:12px; margin-left:12px; }
+  h2, h3 { scroll-margin-top:16px; }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --fg:#000; --muted:#333; --accent:#000; --border:#999; }
+    body { background:#fff; color:#000; }
+    header nav, #guide-filter, #toc, .chips, .related, .top, .stamp { display:none; }
+    .card { border:0; padding:0; }
+    a { color:#000; text-decoration:underline; }
+    pre, code, th { background:#f2f2f2; }
+  }
+
+  .calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px; margin:12px 0; }
+  .calc label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  .calc input { background:#fff; color:var(--fg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:14px; }
+  .calc-out { grid-column:1/-1; font-size:15px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/">doc_tools</a>
+    <a class="top" href="#guide">Skip to content</a>
+  </div>
+  <nav>
+    <a href="/guides.html">All guides</a>
+    <a href="/pipeline.html">Pipeline form</a>
+    <a href="/guide.html">Fraud &amp; Carding Guide</a>
+    <a href="/guide-credit-check.html">Credit check guide</a>
+    <a href="/guide-myvicroads.html">MyVicRoads guide</a>
+    <a href="/guide-us-fullz.html">U.S. Fullz guide</a>
+    <a href="/guide-headless.html">Headless carding guide</a>
+    <a href="/guide-no-id.html">No-ID methods guide</a>
+    <a href="/guide-applications.html">Per-provider applications</a>
+    <a href="/guide-cashouts.html">Cashout guides</a>
+    <a href="/guide-loans.html">Loan &amp; card approval guides</a>
+    <a href="/guide-usage.html">Usage guide</a>
+    <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
+    <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
+  </nav>
+  <div class="stamp">Built from <code>docs/darkweb_encyclopedia.md</code> · source rev 90d92ebfa3 · Last reviewed 2026-12-22 · <a href="/docs/darkweb_encyclopedia.docx">Download Word document (.docx)</a></div>
+</header>
+<main>
+  <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
+  <div id="guide-no-match" class="hidden-by-filter">No matches for that search.</div>
+  <div id="toc"><strong>On this page</strong><div class="toc">
+<ul>
+<li><a href="#australian-carding-fraud-encyclopedia">Australian Carding &amp; Fraud Encyclopedia</a><ul>
+<li><a href="#1-executive-summary-2025-data-published-2026">1. Executive summary (2025 data, published 2026)</a></li>
+<li><a href="#2-australian-payments-rails-what-cardingfraud-targets">2. Australian payments rails (what carding/fraud targets)</a></li>
+<li><a href="#3-carding-fraud-typologies-with-au-lens">3. Carding &amp; fraud typologies (with AU lens)</a></li>
+<li><a href="#4-magecart-web-skimming">4. Magecart / web skimming</a></li>
+<li><a href="#5-underground-ecosystem-au-relevant-probed-2026-12-22">5. Underground ecosystem (AU-relevant, probed 2026-12-22)</a><ul>
+<li><a href="#51-directories-search-tor">5.1 Directories / search (Tor)</a></li>
+<li><a href="#52-markets-forums-observed-live-on-2026-12-22-http-probe-via-tor">5.2 Markets / forums observed live on 2026-12-22 (HTTP probe via Tor)</a></li>
+<li><a href="#53-clearnet-accessible-cardingfraud-systems-tor-reachable">5.3 Clearnet-accessible carding/fraud systems (Tor-reachable)</a></li>
+<li><a href="#54-terminology">5.4 Terminology</a></li>
+</ul>
+</li>
+<li><a href="#6-australia-specific-incidents-actors-recent">6. Australia-specific incidents &amp; actors (recent)</a></li>
+<li><a href="#7-controls-regulation-dispute-paths">7. Controls, regulation &amp; dispute paths</a></li>
+<li><a href="#8-fraud-statistics-quick-reference">8. Fraud statistics quick reference</a></li>
+<li><a href="#9-accessing-this-via-the-installed-tor-stack">9. Accessing this via the installed Tor stack</a></li>
+<li><a href="#95-glossary">9.5 Glossary</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+  <div class="card" id="guide">
+<h1 id="australian-carding-fraud-encyclopedia">Australian Carding &amp; Fraud Encyclopedia</h1>
+<p><strong>Compiled:</strong> 2026-12-22 · <strong>Updated:</strong> 2026-12-26 (merged into doc_tools) · <strong>Scope:</strong> Australia-focused carding, payment fraud, scams, data breaches, the underground ecosystem, controls and regulation. Research/reference document. Figures are from public sources cited inline; onion statuses were probed through Tor on 2026-12-22.</p>
+<hr />
+<h2 id="1-executive-summary-2025-data-published-2026">1. Executive summary (2025 data, published 2026)</h2>
+<ul>
+<li><strong>Card fraud on Australian-issued cards:</strong> <strong>$673m</strong> in 2025, down 14% YoY — the first YoY decline since 2022. Fraud rate <strong>54.5c per $1,000</strong> spent, down from 68.0c (2024). Total card spend <strong>$1.23t</strong> (+7%). (AusPayNet, <em>Australian Payment Fraud 2026</em>)</li>
+<li><strong>CNP fraud</strong> = <strong>$601.9m</strong> (89% of all card fraud): domestic CNP $248m (-19%, record-low 54.4c/$1,000), <strong>overseas CNP $354m</strong> (-11%, but <strong>53% of all card fraud</strong> while only ~4% of spend; rate $8.15/$1,000 ≈ 15× domestic).</li>
+<li><strong>Card-present categories:</strong> lost/stolen $39.8m (-27%), counterfeit/skimming $6.2m (+24%), cards never received $2.0m (-13%), fraudulent applications $1.7m (+42%), other $21.5m (+26%).</li>
+<li><strong>Scams (NASC Targeting Scams 2025):</strong> <strong>$2.18b</strong> reported losses (+7.8%), <strong>481,523 reports</strong>. Investment scams highest-loss type at <strong>$837.7m</strong>. Scamwatch payment channels: crypto/DCE <strong>$121.3m (36.2%)</strong> overtook bank transfer <strong>$118.1m</strong>.</li>
+<li><strong>Data breaches (OAIC):</strong> <strong>1,205</strong> notifiable breaches in 2025 — record high, up ~8% on 2024's ~1,112. Jul–Dec 2025: 670 notifications, 405 (60%) malicious or criminal attacks.</li>
+<li><strong>Threat context (ASD ACSC 2025–26):</strong> &gt;82,000 cybercrime reports via ReportCyber in FY2025–26; most cybercrime likely unreported.</li>
+</ul>
+<hr />
+<h2 id="2-australian-payments-rails-what-cardingfraud-targets">2. Australian payments rails (what carding/fraud targets)</h2>
+<table>
+<thead>
+<tr>
+<th>Rail</th>
+<th>Notes relevant to fraud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Visa / Mastercard credit &amp; debit</strong></td>
+<td>Issued by AU banks; BINs in 4xxxxx (Visa) / 5xxxxx (Mastercard). ~2,700 distinct AU BINs across ~800 Visa BINs.</td>
+</tr>
+<tr>
+<td><strong>eftpos</strong></td>
+<td>Domestic debit scheme; BIN ranges e.g. 507730-series; contactless/PIN.</td>
+</tr>
+<tr>
+<td><strong>Digital wallets</strong></td>
+<td>Apple Pay / Google Pay tokenisation; account-takeover can provision virtual cards to attacker devices.</td>
+</tr>
+<tr>
+<td><strong>PayID / NPP (Osko)</strong></td>
+<td>Real-time account-to-account by phone/email/ABN; major scam payout rail, hard to reverse.</td>
+</tr>
+<tr>
+<td><strong>BSB + account number</strong></td>
+<td>Direct-entry / bank transfer identifiers; mule account targets.</td>
+</tr>
+<tr>
+<td><strong>Cheques</strong></td>
+<td>Legacy: $161b value, 11m cheques in 2025 (-27%); fraud $1.8m (record low). Phase-out: issuance ends 30 Jun 2028, acceptance 30 Sep 2029.</td>
+</tr>
+<tr>
+<td><strong>Crypto / DCE</strong></td>
+<td>Top Scamwatch loss channel 2025 ($121.3m); kiosks and exchanges.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Card data anatomy:</strong> PAN (16 digits), expiry, CVV/CVC2, cardholder name, billing address (AVS), 3-D Secure OTP, PIN (for card-present), track data (dumps). AU-specific: BIN identifies issuing bank; <strong>BIN + country</strong> is what buyers filter for "AU" cards/dumps/fullz.</p>
+<p><strong>AU card fraud patterns:</strong>
+- <strong>Card-present (CP):</strong> contactless tap-and-go below PIN threshold using lost/stolen cards; ATM/POS skimming; counterfeit cards; cards intercepted in post ("never received").
+- <strong>Card-not-present (CNP):</strong> stolen PANs used online; <strong>overseas merchants</strong> are the weak point (no SCA, no CNP Framework) — ~50% of overseas CNP fraud originates from US merchants; top MCCs: advertising (7311), direct marketing/subscriptions (5968), business services (7399). Advertising MCC concentration indicates stolen AU cards funding scam infrastructure (e.g. fake ads targeting AU consumers).
+- <strong>Account takeover (ATO):</strong> stolen credentials → virtual card provisioning, OTP interception via vishing/SIM swap.
+- <strong>First-party misuse (FPM):</strong> friendly fraud / chargeback abuse; subscriptions and household use; openly shared chargeback methods on social media.</p>
+<hr />
+<h2 id="3-carding-fraud-typologies-with-au-lens">3. Carding &amp; fraud typologies (with AU lens)</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>How it works</th>
+<th>AU angle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Carding</strong></td>
+<td>Buying/using stolen card details to purchase goods/gift cards</td>
+<td>AU BINs/fullz sold in markets; buyers use AU addresses/merchants</td>
+</tr>
+<tr>
+<td><strong>Dumps</strong></td>
+<td>Track 1/2 magstripe data for counterfeit cards</td>
+<td>POS/ATM skimming; legacy but persists</td>
+</tr>
+<tr>
+<td><strong>CVV / CNP</strong></td>
+<td>PAN + expiry + CVV sold for online use</td>
+<td>Overseas CNP is 53% of AU card fraud</td>
+</tr>
+<tr>
+<td><strong>Fullz</strong></td>
+<td>Complete identity kit (name, DOB, address, SSN/TFN, card, DL)</td>
+<td>AU fullz used for KYC bypass, fraudulent applications</td>
+</tr>
+<tr>
+<td><strong>Carding shops</strong></td>
+<td>Automated storefronts selling dumps/CVV</td>
+<td>Clearnet + Tor storefronts, invite/escrow models</td>
+</tr>
+<tr>
+<td><strong>Skimming / Magecart</strong></td>
+<td>Inject JS on e-commerce checkout to exfiltrate card data</td>
+<td>Web skimming on AU retailers; supply-chain scripts (Magecart crews)</td>
+</tr>
+<tr>
+<td><strong>ATM/POS skimming</strong></td>
+<td>Hardware overlay + PIN capture</td>
+<td>Physical skimming on AU ATMs/terminals</td>
+</tr>
+<tr>
+<td><strong>Vishing / SIM swap</strong></td>
+<td>Call victim, impersonate bank, capture OTP; swap SIM</td>
+<td>Scattered Spider-style vishing against AU telcos; Optus/Qantas</td>
+</tr>
+<tr>
+<td><strong>Account takeover</strong></td>
+<td>Credential stuffing / phishing / infostealer → bank/wallet access</td>
+<td>Virtual card provisioning; PayID redirection</td>
+</tr>
+<tr>
+<td><strong>Scams / social engineering</strong></td>
+<td>Investment, romance, tech-support, fake ads</td>
+<td>$2.18b reported; investment scams #1</td>
+</tr>
+<tr>
+<td><strong>Mule accounts</strong></td>
+<td>Recruited bank accounts receiving scam/carding proceeds</td>
+<td>AU "money mules"; PayID/NPP transfers</td>
+</tr>
+<tr>
+<td><strong>Chargeback / FPM</strong></td>
+<td>Dispute legitimate purchases</td>
+<td>AU small-business impact; Visa CE / Mastercard FPT programs</td>
+</tr>
+<tr>
+<td><strong>Fraudulent applications</strong></td>
+<td>Synthetic/borrowed identity to open accounts</td>
+<td>+42% to $1.7m in 2025; AI-forged documents</td>
+</tr>
+<tr>
+<td><strong>Ransomware + data sale</strong></td>
+<td>Breach → sell PII/cards on forums/markets</td>
+<td>Australia Post, Woolworths, Latitude, Medibank, Optus</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-magecart-web-skimming">4. Magecart / web skimming</h2>
+<p><strong>What it is:</strong> JavaScript injected into checkout/payment pages to capture card details (and sometimes keystrokes) and exfiltrate to attacker servers. Named collective/crews ("Magecart"); now a TTP used by many actors.</p>
+<p><strong>Mechanisms:</strong>
+- Compromised third-party scripts (analytics, chat, tag managers) — supply-chain injection.
+- Magento/Shopify/WooCommerce plugin vulnerabilities; CMS admin credential theft.
+- Fake payment forms / overlay; iframe injection.
+- Skimmer persistence via admin backdoors, cron jobs, obfuscated base64 payloads.
+- Card data sent via image beacons, WebSocket, or DNS.</p>
+<p><strong>Detection:</strong>
+- Monitor checkout DOM changes; SRI for scripts; CSP; integrity hashing.
+- Egress monitoring for card-like strings (Luhn-valid 13–19 digit patterns) in requests.
+- Vendor advisories: <strong>Sansec</strong> (sansec.io), <strong>Sucuri</strong> (sucuri.net), <strong>Riskified</strong>, <strong>Flashpoint</strong>.</p>
+<p><strong>AU relevance:</strong> AU e-commerce merchants using Magento/Shopify; overseas-acquired CNP fraud often routes stolen AU card data through skimmer-infected merchant sites. AU breach reporting (OAIC) captures resulting data breaches.</p>
+<hr />
+<h2 id="5-underground-ecosystem-au-relevant-probed-2026-12-22">5. Underground ecosystem (AU-relevant, probed 2026-12-22)</h2>
+<h3 id="51-directories-search-tor">5.1 Directories / search (Tor)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Address / URL</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>tor.taxi</strong></td>
+<td><code><a href="https://tor.taxi/">https://tor.taxi/</a></code> · <code>tortaxi2dev6xjwbaydqzla77rrnth7yn2oqzjfmiuwn5h6vsk2a4syd.onion</code></td>
+<td>Curated market/forum links; status colours (red/orange).</td>
+</tr>
+<tr>
+<td><strong>dark.fail</strong></td>
+<td><code><a href="https://dark.fail/">https://dark.fail/</a></code> · <code>darkfailenbsdla5mal2mxn2uz66od5vtzd5qozslagrfzachha3f3id.onion</code></td>
+<td>Uptime + PGP-verified onions; warned <strong>Archetyp Market seized</strong> (German LE).</td>
+</tr>
+<tr>
+<td><strong>Ahmia</strong></td>
+<td><code><a href="https://ahmia.fi/">https://ahmia.fi/</a></code> · <code>2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion</code></td>
+<td>Onion search engine (JS-heavy UI).</td>
+</tr>
+<tr>
+<td><strong>DuckDuckGo Lite</strong></td>
+<td><code><a href="https://lite.duckduckgo.com/lite/">https://lite.duckduckgo.com/lite/</a></code> (via Tor)</td>
+<td><code>dw-search</code> uses this; rotate exit if bot-challenged.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-markets-forums-observed-live-on-2026-12-22-http-probe-via-tor">5.2 Markets / forums observed live on 2026-12-22 (HTTP probe via Tor)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Onion</th>
+<th>Probe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DarkMatter</strong></td>
+<td><code>darkmat3kdxestusl437urshpsravq7oqb7t3m36u2l62vnmmldzdmid.onion</code></td>
+<td>200 (~117 KB, "Conclave" feed — verify identity)</td>
+</tr>
+<tr>
+<td><strong>DarkForest</strong></td>
+<td><code>dkforestseeaaq2dqz2uflmlsybvnq2irzn4ygyvu53oazyorednviid.onion</code></td>
+<td>200 (forum)</td>
+</tr>
+<tr>
+<td><strong>EndChan</strong></td>
+<td><code>endchancxfbnrfgauuxlztwlckytq7rgeo5v6pc2zd4nyqo3khfam4ad.onion</code></td>
+<td>200 (imageboard/forum)</td>
+</tr>
+<tr>
+<td><strong>Exploit.in Forum</strong></td>
+<td><code>exploitivzcm5dawzhe6c32bbylyggbjvh5dyvsvb5lkuz5ptmunkmqd.onion</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><strong>Germania</strong></td>
+<td><code>germania7zs27fu3gi76wlr5rd64cc2yjexyzvrbm4jufk7pibrpizad.onion</code></td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Degraded/offline at probe:</strong> Dread (301, HTTPS timeout), Pitch (301, timeout), DrugHub (503), XSS.is (SOCKS fail), NZ Forum (timeout), dump.li (redirect).</p>
+<h3 id="53-clearnet-accessible-cardingfraud-systems-tor-reachable">5.3 Clearnet-accessible carding/fraud systems (Tor-reachable)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>URL</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>The Carding Forum Asylum</strong></td>
+<td><code><a href="https://ascarding.net/">https://ascarding.net/</a></code></td>
+<td>Active carding forum; <strong>AUSTRALIAN CARDERS</strong> subforum (<code>/threads/14464/</code>); daily posts Dec 2026. Direct 200; intermittent via Tor.</td>
+</tr>
+<tr>
+<td><strong>Carder.su</strong></td>
+<td><code><a href="https://carder.su/">https://carder.su/</a></code></td>
+<td>200 via Tor</td>
+</tr>
+<tr>
+<td><strong>Ferum Shop</strong></td>
+<td><code><a href="https://ferum.shop/">https://ferum.shop/</a></code></td>
+<td>200 via Tor</td>
+</tr>
+<tr>
+<td><strong>Ahmia / tor.taxi / dark.fail</strong></td>
+<td>see 5.1</td>
+<td>directories</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Market churn:</strong> 2025–26 saw Archetyp seized (June 2025), Abacus exit (July 2025), XSS admin arrested (Kyiv, 22 Jul 2025), DarkForums growth (~600% Apr–Jun 2025 absorbing BreachForums users), BidenCash takedown (June 2025; ~$17m revenue, 15m+ cards). The Archetyp seizure and the 2025–26 churn dates come from <strong>dark.fail's banner plus secondary reporting</strong>, not from a primary LE release checked here — confirm before citing. Treat any address as ephemeral; verify via two directories + PGP.</p>
+<h3 id="54-terminology">5.4 Terminology</h3>
+<ul>
+<li><strong>CVV shop / carding shop</strong> — storefront selling card data.</li>
+<li><strong>Dumps</strong> — magstripe track data; <strong>fullz</strong> — full identity record.</li>
+<li><strong>BIN</strong> — first 6–8 digits; identifies issuer/country/card type.</li>
+<li><strong>Checker</strong> — tool to validate card live.</li>
+<li><strong>Drop</strong> — address/person receiving shipped goods.</li>
+<li><strong>Cashout</strong> — converting stolen value (goods, gift cards, crypto).</li>
+<li><strong>Escrow</strong> — market-held funds until delivery.</li>
+<li><strong>Exit scam</strong> — operator absconds with escrow.</li>
+<li><strong>Mule</strong> — recruited bank account for proceeds.</li>
+<li><strong>OTP / 3DS</strong> — one-time passcode / 3-D Secure.</li>
+<li><strong>SCA</strong> — Strong Customer Authentication (PSD2; absent in US).</li>
+<li><strong>FPM</strong> — first-party misuse.</li>
+</ul>
+<hr />
+<h2 id="6-australia-specific-incidents-actors-recent">6. Australia-specific incidents &amp; actors (recent)</h2>
+<table>
+<thead>
+<tr>
+<th>Incident / actor</th>
+<th>Detail</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Scattered Spider / "Trinity of Chaos"</strong></td>
+<td>Social engineering/vishing; Qantas contact-centre breach (Jul 2025, ~6m accounts), M&amp;S, aviation targets; FBI alerts.</td>
+<td>ABC, Reuters, FT (2025)</td>
+</tr>
+<tr>
+<td><strong>Optus</strong></td>
+<td>2022 breach (~9.8m customers); 2025 vishing; ACMA penalty <strong>$826,320</strong> (Nov 2025) for telco anti-scam rule breaches.</td>
+<td>ACMA, 2025</td>
+</tr>
+<tr>
+<td><strong>Qantas</strong></td>
+<td>2025 vishing breach; OAIC preliminary inquiry.</td>
+<td>OAIC, iTnews</td>
+</tr>
+<tr>
+<td><strong>Australia Post</strong></td>
+<td>Data advertised on dark web for ~US$15,000 (Dec 2026).</td>
+<td>ABC, 2026-12-14</td>
+</tr>
+<tr>
+<td><strong>Woolworths</strong></td>
+<td>Data of 10.3m customers advertised (Dec 2026).</td>
+<td>ABC, 2026-12-07</td>
+</tr>
+<tr>
+<td><strong>Latitude Financial</strong></td>
+<td>2023 breach (~14m records).</td>
+<td>public reporting</td>
+</tr>
+<tr>
+<td><strong>Medibank</strong></td>
+<td>2022 breach (~9.7m).</td>
+<td>public reporting</td>
+</tr>
+<tr>
+<td><strong>AU payment cards</strong></td>
+<td>65,000 AU payment cards sold on dark web; 1.2m card details leaked incl. AU data.</td>
+<td>SafeWise AU; Cyber Daily</td>
+</tr>
+<tr>
+<td><strong>AUSTRALIAN CARDERS</strong></td>
+<td>Active AU thread on ascarding.net.</td>
+<td>ascarding.net</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Research bodies:</strong> Australian Cybercrime Observatory (cybercrimeobservatory.au), AusPayNet Economic Crime Forum, ASD ACSC, National Anti-Scam Centre (NASC), IDCARE, Australian Financial Crimes Exchange (AFCX).</p>
+<hr />
+<h2 id="7-controls-regulation-dispute-paths">7. Controls, regulation &amp; dispute paths</h2>
+<table>
+<thead>
+<tr>
+<th>Body / instrument</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AusPayNet</strong></td>
+<td>Self-regulatory payments body; runs <strong>CNP Fraud Mitigation Framework</strong> (since 1 Jul 2019), <strong>IAC Code Set</strong>, thresholds/penalties via Sanctions Tribunal; Economic Crime Forum; AES migration program (target 2030/31).</td>
+</tr>
+<tr>
+<td><strong>CNP Framework</strong></td>
+<td>Minimum authentication/risk-based analysis for AU merchants/acquirers/issuers; 3DS/SCA; breach thresholds trigger corrective action. Does <strong>not</strong> cover overseas-acquired or CP.</td>
+</tr>
+<tr>
+<td><strong>ePayments Code</strong> (ASIC)</td>
+<td>Consumer protections for unauthorised transactions, liability, dispute time limits; applies to subscribers.</td>
+</tr>
+<tr>
+<td><strong>AFCA</strong></td>
+<td>External dispute resolution for card/bank disputes; considers ePayments Code and scheme chargeback rules.</td>
+</tr>
+<tr>
+<td><strong>Scams Prevention Framework Act 2025</strong></td>
+<td>Enforceable obligations on banks, telcos, digital platforms (prevent/detect/disrupt/report/respond); most obligations from <strong>31 Mar 2027</strong>; sector designations 2025/2026; ACCC/ASIC enforcement; internal dispute resolution + compensation.</td>
+</tr>
+<tr>
+<td><strong>OAIC</strong></td>
+<td>Notifiable Data Breaches scheme; privacy enforcement.</td>
+</tr>
+<tr>
+<td><strong>ACMA</strong></td>
+<td>Telco anti-scam rules (e.g. Optus penalty).</td>
+</tr>
+<tr>
+<td><strong>ACCC / NASC</strong></td>
+<td>Scamwatch, Targeting Scams reports, National Anti-Scam Centre.</td>
+</tr>
+<tr>
+<td><strong>ASD ACSC / ReportCyber</strong></td>
+<td>Threat reporting, Annual Cyber Threat Report.</td>
+</tr>
+<tr>
+<td><strong>RBA</strong></td>
+<td>Payments system regulation; card scheme interchange/SCA reviews.</td>
+</tr>
+<tr>
+<td><strong>Scheme rules</strong></td>
+<td>Visa Compelling Evidence (CE), Mastercard First Party Trust (FPT); chargeback timelines; tokenisation mandates.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consumer/dispute flow (AU):</strong> report to bank/issuer → bank investigates under ePayments Code &amp; scheme rules → chargeback (card) or recall (NPP limited) → AFCA if unresolved.</p>
+<hr />
+<h2 id="8-fraud-statistics-quick-reference">8. Fraud statistics quick reference</h2>
+<table>
+<thead>
+<tr>
+<th>Metric (2025 unless noted)</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Card spend on AU-issued cards</td>
+<td>$1.23t (+7%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Total card fraud (AU-issued)</td>
+<td>$673m (-14%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Card fraud rate</td>
+<td>54.5c / $1,000 (-20%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>CNP fraud total</td>
+<td>$601.9m (-14%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Domestic CNP</td>
+<td>$248m (-19%); 54.4c/$1,000</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Overseas CNP</td>
+<td>$354m (-11%); $8.15/$1,000; 53% of fraud</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Lost/stolen</td>
+<td>$39.8m (-27%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Counterfeit/skimming</td>
+<td>$6.2m (+24%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Cards never received</td>
+<td>$2.0m (-13%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Fraudulent applications</td>
+<td>$1.7m (+42%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Other card fraud</td>
+<td>$21.5m (+26%)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Cheque fraud</td>
+<td>$1.8m (-33%, record low)</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>Scam losses (reported)</td>
+<td>$2.18b (+7.8%)</td>
+<td>NASC 2025</td>
+</tr>
+<tr>
+<td>Scam reports</td>
+<td>481,523</td>
+<td>NASC 2025</td>
+</tr>
+<tr>
+<td>Investment scam losses</td>
+<td>$837.7m (top type)</td>
+<td>NASC 2025</td>
+</tr>
+<tr>
+<td>Scamwatch crypto/DCE</td>
+<td>$121.3m (36.2%)</td>
+<td>NASC 2025</td>
+</tr>
+<tr>
+<td>Scamwatch bank transfer</td>
+<td>$118.1m</td>
+<td>NASC 2025</td>
+</tr>
+<tr>
+<td>Notifiable data breaches</td>
+<td>1,205 (record)</td>
+<td>OAIC 2025</td>
+</tr>
+<tr>
+<td>Jul–Dec 2025 breaches</td>
+<td>670; 405 (60%) malicious/criminal</td>
+<td>OAIC 2025</td>
+</tr>
+<tr>
+<td>Cybercrime reports FY2025–26</td>
+<td>&gt;82,000</td>
+<td>ASD ACSC 2025–26</td>
+</tr>
+<tr>
+<td>Cheques (2025)</td>
+<td>$161b; 11m; -27% vol</td>
+<td>AusPayNet 2026</td>
+</tr>
+<tr>
+<td>AU BINs (approx)</td>
+<td>~2,700 across ~800 Visa BINs</td>
+<td>BIN directories</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-accessing-this-via-the-installed-tor-stack">9. Accessing this via the installed Tor stack</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dw-status</code></td>
+<td>Tor service state + exit IP</td>
+</tr>
+<tr>
+<td><code>dw-search "query"</code></td>
+<td>DuckDuckGo Lite via Tor (rotate exit if challenged)</td>
+</tr>
+<tr>
+<td><code>dw-fetch URL [--text]</code></td>
+<td>Fetch via Tor; strip HTML to text</td>
+</tr>
+<tr>
+<td><code>dw-curl ARGS URL</code></td>
+<td>curl via SOCKS5 <code>127.0.0.1:9050</code></td>
+</tr>
+<tr>
+<td><code>dw-newexit</code></td>
+<td>New circuit/exit (<code>NEWNYM</code>), wait ~10s</td>
+</tr>
+<tr>
+<td><code>torify PROG ARGS</code></td>
+<td>torsocks wrapper for any binary</td>
+</tr>
+<tr>
+<td><code>https_proxy=<a href="http://127.0.0.1:8118">http://127.0.0.1:8118</a></code></td>
+<td>HTTP proxy for HTTP-only tools</td>
+</tr>
+<tr>
+<td>Chromium</td>
+<td><code>--proxy-server="socks5://127.0.0.1:9050"</code></td>
+</tr>
+<tr>
+<td>omp browser</td>
+<td><code>PUPPETEER_PROXY=socks5://127.0.0.1:9050</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Skill:</strong> <code>~/.omp/agent/skills/darkweb/SKILL.md</code> (OPSEC rules, directories, sourcing).
+<strong>Related listing:</strong> <code>~/tmp/darkweb-listing/australia-carding-fraud-darkweb-listing.md</code>.</p>
+<hr />
+<h2 id="95-glossary">9.5 Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CVV shop</strong></td>
+<td>Market/store selling PAN+expiry+CVV (CNP) data</td>
+</tr>
+<tr>
+<td><strong>Dumps</strong></td>
+<td>Magnetic-stripe data (Track 1/2), used for card-present fraud</td>
+</tr>
+<tr>
+<td><strong>Fullz</strong></td>
+<td>Complete identity package (name, DOB, address, SSN/TAX, PAN)</td>
+</tr>
+<tr>
+<td><strong>Checker</strong></td>
+<td>Tool that tests card numbers against merchants</td>
+</tr>
+<tr>
+<td><strong>Drop</strong></td>
+<td>Person/location that receives goods bought with stolen cards</td>
+</tr>
+<tr>
+<td><strong>Cashout</strong></td>
+<td>Converting card data/value into usable currency</td>
+</tr>
+<tr>
+<td><strong>Escrow</strong></td>
+<td>Market-held payment release after delivery/verification</td>
+</tr>
+<tr>
+<td><strong>Exit scam</strong></td>
+<td>Market operator closes shop with user balances</td>
+</tr>
+<tr>
+<td><strong>Mule</strong></td>
+<td>Account/person that moves stolen value</td>
+</tr>
+<tr>
+<td><strong>3DS / 2DS</strong></td>
+<td>3-D Secure cardholder authentication challenge</td>
+</tr>
+<tr>
+<td><strong>Non-VBV</strong></td>
+<td>Checkout that accepts cards without 3DS verification</td>
+</tr>
+<tr>
+<td><strong>ECI</strong></td>
+<td>Electronic Commerce Indicator — flags 3DS authentication status</td>
+</tr>
+<tr>
+<td><strong>DVS</strong></td>
+<td>Document Verification Service — number-only ID match, no photo</td>
+</tr>
+<tr>
+<td><strong>CNP</strong></td>
+<td>Card-not-present (online) transaction</td>
+</tr>
+<tr>
+<td><strong>CP</strong></td>
+<td>Card-present (in-store) transaction</td>
+</tr>
+<tr>
+<td><strong>AVS</strong></td>
+<td>Address Verification System</td>
+</tr>
+<tr>
+<td><strong>BIN</strong></td>
+<td>Bank Identification Number — first 6–8 digits of a card</td>
+</tr>
+<tr>
+<td><strong>PAN</strong></td>
+<td>Primary Account Number (full card number)</td>
+</tr>
+<tr>
+<td><strong>SCA</strong></td>
+<td>Strong Customer Authentication</td>
+</tr>
+<tr>
+<td><strong>ATO</strong></td>
+<td>Account Takeover</td>
+</tr>
+<tr>
+<td><strong>FPM</strong></td>
+<td>Fraudulent Payment Method / chargeback abuse</td>
+</tr>
+<tr>
+<td>## 10. Sources</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>AusPayNet, <em>Australian Payment Fraud 2026</em> — <a href="https://auspaynet.com.au/sites/default/files/2026-11/2026_Australian_Payment_Fraud_Report.pdf">https://auspaynet.com.au/sites/default/files/2026-11/2026_Australian_Payment_Fraud_Report.pdf</a></li>
+<li>AusPayNet, <em>Payment Fraud Statistics Jul 2024–Jun 2025</em> — <a href="https://auspaynet.com.au/resources/fraud-statistics/July-2024-June-2025">https://auspaynet.com.au/resources/fraud-statistics/July-2024-June-2025</a></li>
+<li>NASC, <em>Targeting Scams 2025</em> (Mar 2026) — <a href="https://www.nasc.gov.au/system/files/targeting-scams-report-2025.pdf">https://www.nasc.gov.au/system/files/targeting-scams-report-2025.pdf</a></li>
+<li>ACCC/NASC media release — <a href="https://www.nasc.gov.au/news/continued-action-critical-to-combat-fraud-as-annual-scam-losses-exceed-2-billion">https://www.nasc.gov.au/news/continued-action-critical-to-combat-fraud-as-annual-scam-losses-exceed-2-billion</a></li>
+<li>OAIC, <em>Data breach notifications all-time high 2025</em> — <a href="https://www.oaic.gov.au/news/media-centre/data-breach-notifications-increase-to-all-time-high-in-2025,-new-ndb-stats-show">https://www.oaic.gov.au/news/media-centre/data-breach-notifications-increase-to-all-time-high-in-2025,-new-ndb-stats-show</a></li>
+<li>ASD ACSC, <em>Annual Cyber Threat Report 2025–26</em> — <a href="https://www.cyber.gov.au/publication/annual-cyber-threat-report-2025-26">https://www.cyber.gov.au/publication/annual-cyber-threat-report-2025-26</a></li>
+<li>Scams Prevention Framework Act 2025 — <a href="https://www.legislation.gov.au/C2025A00015">https://www.legislation.gov.au/C2025A00015</a></li>
+<li>ACCC Scams Prevention Framework — <a href="https://www.accc.gov.au/about-us/scams-prevention-framework">https://www.accc.gov.au/about-us/scams-prevention-framework</a></li>
+<li>ASIC ePayments Code — <a href="https://asic.gov.au/regulatory-resources/financial-services/epayments-code">https://asic.gov.au/regulatory-resources/financial-services/epayments-code</a></li>
+<li>AFCA Unauthorised transactions — <a href="https://www.afca.org.au/about-afca/publications/fact-sheet-unauthorised-transactions">https://www.afca.org.au/about-afca/publications/fact-sheet-unauthorised-transactions</a></li>
+<li>ABC News: Australia Post (2026-12-14), Woolworths (2026-12-07)</li>
+<li>Group-IB <em>AUNZ Intelligence Insights</em> (Mar 2026) — <a href="https://www.group-ib.com/resources/research-hub/aunz-intelligence-insights-report-march-2026/">https://www.group-ib.com/resources/research-hub/aunz-intelligence-insights-report-march-2026/</a></li>
+<li>Sansec — <a href="https://sansec.io/">https://sansec.io/</a> ; Sucuri — <a href="https://sucuri.net/">https://sucuri.net/</a></li>
+<li>Onion statuses: live probes via Tor, 2026-12-22 (tor.taxi, dark.fail, direct curl).</li>
+</ul><footer class="related"><strong>Related guides</strong><ul><li><a href="/guide.html">Fraud &amp; Carding Guide</a></li><li><a href="/guide-us-fullz.html">U.S. Fullz Guide</a></li><li><a href="/guide-headless.html">Headless Carding Guide</a></li><li><a href="/guide-no-id.html">No-ID Methods Guide</a></li><li><a href="/guide-credit-check.html">Credit Check Guide</a></li><li><a href="/guide-myvicroads.html">myVicRoads Source-ID Reference</a></li><li><a href="/guide-usage.html">Usage Guide</a></li><li><a href="/guide-applications.html">Per-Provider Application Guide</a></li><li><a href="/guide-cashouts.html">Cashout Guides</a></li><li><a href="/guide-loans.html">Loan &amp; Card Approval Guides</a></li><li><a href="/guide-darkweb-markets.html">guide-darkweb-markets.html</a></li></ul></footer>
+  </div>
+</main>
+<script>
+(function () {
+  var box = document.getElementById('guide-filter');
+  var root = document.getElementById('guide');
+  if (!box || !root) return;
+  var blocks = Array.prototype.slice.call(root.children);
+  var noMatch = document.getElementById('guide-no-match');
+  function matchItems(items, q) {
+    var vis = 0;
+    items.forEach(function (it) {
+      var hit = it.textContent.toLowerCase().indexOf(q) !== -1;
+      it.classList.toggle('hidden-by-filter', !hit);
+      if (hit) vis++;
+    });
+    return vis;
+  }
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase();
+    var any = false;
+    blocks.forEach(function (el) {
+      if (!q) {
+        el.classList.remove('hidden-by-filter');
+        el.querySelectorAll('.hidden-by-filter').forEach(function (c) {
+          if (!c.classList.contains('chip-hidden')) c.classList.remove('hidden-by-filter');
+        });
+        return;
+      }
+      var tag = el.tagName, vis = 0;
+      if (tag === 'TABLE') {
+        var rows = Array.prototype.slice.call(el.querySelectorAll('tr'));
+        var header = rows.length ? rows[0] : null;
+        vis = matchItems(rows.filter(function (r) { return r !== header; }), q);
+      } else if (tag === 'UL' || tag === 'OL') {
+        vis = matchItems(Array.prototype.slice.call(el.children), q);
+      } else {
+        var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+        el.classList.toggle('hidden-by-filter', !hit);
+        vis = hit ? 1 : 0;
+      }
+      if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
+        el.classList.toggle('hidden-by-filter', vis === 0);
+      }
+      if (vis) any = true;
+    });
+    if (noMatch) noMatch.classList.toggle('hidden-by-filter', !q || any);
+  });
+})();
+</script>
+</body>
+</html>
