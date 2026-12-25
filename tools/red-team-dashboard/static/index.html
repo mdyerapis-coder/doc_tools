@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Red Team Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Red Team Dashboard</h1>
+    <div id="tor" class="pill">checking tor…</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Tor status</h2>
+      <pre id="status-pre">…</pre>
+      <button id="refresh">Refresh</button>
+      <button id="newexit">Rotate exit</button>
+    </section>
+
+    <section class="card">
+      <h2>Discover (.onion search)</h2>
+      <form id="search-form">
+        <input id="q" placeholder="e.g. australian carding forum onion">
+        <button type="submit">Search via Tor</button>
+      </form>
+      <pre id="search-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Targets</h2>
+      <form id="target-form">
+        <input id="t-name" placeholder="name" required>
+        <input id="t-url" placeholder="http://…onion/ or https://…" required>
+        <select id="t-kind"><option>site</option><option>market</option><option>forum</option></select>
+        <button type="submit">Add target</button>
+      </form>
+      <table id="targets-table">
+        <thead><tr><th>Name</th><th>URL</th><th>Kind</th><th>Probe</th><th>Fetch</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <pre id="target-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Findings</h2>
+      <form id="finding-form">
+        <input id="f-title" placeholder="title" required>
+        <select id="f-sev"><option>info</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select>
+        <input id="f-target" placeholder="target">
+        <input id="f-detail" placeholder="detail">
+        <button type="submit">Add finding</button>
+      </form>
+      <ul id="findings-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Evidence log</h2>
+      <pre id="evidence-pre"></pre>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

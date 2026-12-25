@@ -66,6 +66,12 @@ link to every provider Word document.
 | `scripts/prune_r2.py` | Weekly R2 retention: bundles 30 days/200 objects, backups 30 pairs |
 | `scripts/rotate_profiles_key.py` | Re-encrypt profiles.json with a new key/passphrase |
 
+## Tools
+
+| Path | What it is |
+|---|---|
+| `tools/red-team-dashboard/` | Standalone darkweb/OSINT dashboard (Tor status, onion discovery, targets, findings, evidence log). Pure stdlib; runs on a host with the `dw-*` Tor wrappers, not inside the Docker deploy — see its README.md. |
+
 ## Operations runbook
 
 - **Deploy**: `./deploy-linode.sh` (or GitHub **Deploy → workflow_dispatch**);
