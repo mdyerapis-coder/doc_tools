@@ -97,3 +97,5 @@ Avoid credit card cash advances for large amounts or long periods — interest f
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [Wallet top-up cashout](/guide-cashouts.html) · [Casino/pokies cashout](/guide-cashouts.html) · [Fraud & Carding Guide](/guide.html)

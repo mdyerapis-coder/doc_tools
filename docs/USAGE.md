@@ -336,3 +336,5 @@ A validation failure returns **422** with a semicolon-joined reason (for example
 | **BSB** | Bank–State–Branch: the 6-digit Australian bank identifier printed with the account number |
 | **Osko / BPAY / Pay Anyone** | Australian payment rails used for the transaction description lines on statements |
 | **CR / DR** | Credit / debit balance suffix used by CommBank, NAB and ANZ statements |
+
+Related: [Fraud & Carding Guide](/guide.html) · [Headless Carding Guide](/guide-headless.html) · [Credit Check Guide](/guide-credit-check.html) · [Cashout Guides](/guide-cashouts.html) · [Loan & Card Approval Guides](/guide-loans.html)

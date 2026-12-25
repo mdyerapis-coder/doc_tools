@@ -105,3 +105,5 @@ Alex buys a $28,000 used car (2022, 40,000 km) with a $4,000 deposit → loan $2
 - ASIC MoneySmart car loans — https://moneysmart.gov.au/loans/car-loans
 - PPSR — https://www.ppsr.gov.au/
 - Equifax Australia — https://www.equifax.com.au/
+
+Related: [Personal Loan Approval Guide](/guide-loans.html) · [Credit Card Approval Guide](/guide-loans.html) · [Credit Check Guide](/guide-credit-check.html)

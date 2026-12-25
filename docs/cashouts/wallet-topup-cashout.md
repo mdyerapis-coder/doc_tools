@@ -105,3 +105,5 @@ Avoid wallets that charge a cash-advance-like fee for credit card top-ups, or th
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [PayPal invoice cashout](/guide-cashouts.html) · [Stripe/Square merchant cashout](/guide-cashouts.html) · [Prepaid recharge resale](/guide-cashouts.html)

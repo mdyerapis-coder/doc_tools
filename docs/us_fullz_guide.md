@@ -573,3 +573,5 @@ The `doc_tools` generator is built for the Australian market (`PersonaSpec` fiel
 - PCI Security Standards Council — card data fields (CVV, PAN): https://www.pcisecuritystandards.org/
 - CFPB — Credit reports and scores: https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/
 - FTC — Identity verification and credit reporting: https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/
+
+Related: [Fraud & Carding Guide](/guide.html) · [No-ID Methods Guide](/guide-no-id.html) · [Credit Check Guide](/guide-credit-check.html) · [Headless Carding Guide](/guide-headless.html)

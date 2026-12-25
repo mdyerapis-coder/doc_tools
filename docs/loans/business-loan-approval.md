@@ -107,3 +107,5 @@ Alex trades as a courier, ABN 2.5 years, revenue $120,000 p.a., net profit $60,0
 - ASIC MoneySmart business loans — https://moneysmart.gov.au/loans
 - Australian Business Register — https://www.abr.business.gov.au/
 - AFCA — https://www.afca.org.au/
+
+Related: [Personal Loan Approval Guide](/guide-loans.html) · [Self-Employed Loan Approval Guide](/guide-loans.html) · [Credit Check Guide](/guide-credit-check.html)

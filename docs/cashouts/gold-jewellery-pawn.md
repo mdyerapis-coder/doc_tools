@@ -103,3 +103,5 @@ Avoid buying retail jewellery to cash out (big loss) and avoid pawnbroker "loans
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [Retail arbitrage resale](/guide-cashouts.html) · [Casino/pokies cashout](/guide-cashouts.html) · [Loan & Card Approval Guides](/guide-loans.html)

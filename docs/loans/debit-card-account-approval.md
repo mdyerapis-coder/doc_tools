@@ -92,3 +92,5 @@ Alex opens a transaction account + debit card with NAB (BSB 082-352, account 123
 
 - AUSTRAC AML/CTF Rules — https://www.austrac.gov.au/
 - ASIC MoneySmart bank accounts — https://moneysmart.gov.au/banking
+
+Related: [Credit Card Approval Guide](/guide-loans.html) · [Overdraft Approval Guide](/guide-loans.html) · [Credit Check Guide](/guide-credit-check.html)

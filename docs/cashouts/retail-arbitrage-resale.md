@@ -109,3 +109,5 @@ Avoid items that are hard to ship (furniture), require authenticity proof you la
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [Gift card resale](/guide-cashouts.html) · [Prepaid recharge resale](/guide-cashouts.html) · [Gold/jewellery/pawn](/guide-cashouts.html) · [Loan & Card Approval Guides](/guide-loans.html)

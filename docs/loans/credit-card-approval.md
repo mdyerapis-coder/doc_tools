@@ -111,3 +111,5 @@ Alex earns $1,826.90/week gross ($95,000/year), rents at $520/week, no other deb
 - NAB post-application income verification — https://www.nab.com.au/personal/credit-cards/post-app-income-verification-page
 - Virgin Money document upload — https://www.virginmoney.com.au/help-and-support/tools-and-calculators/credit-cards/upload-documents-online
 - Equifax Australia — https://www.equifax.com.au/
+
+Related: [Balance Transfer Approval Guide](/guide-loans.html) · [Personal Loan Approval Guide](/guide-loans.html) · [No-ID Methods Guide](/guide-no-id.html) · [Fraud & Carding Guide](/guide.html)

@@ -309,3 +309,4 @@ The same persona data is used; only the bureau branding and score band change. G
 
 **How do I keep the credit report fresh?**
 It is dated today. Apply within days of generating, not weeks.
+Related: [Fraud & Carding Guide](/guide.html) · [MyVicRoads Source-ID Reference](/guide-myvicroads.html) · [No-ID Methods Guide](/guide-no-id.html) · [AU Fraud Encyclopedia](/guide-darkweb-encyclopedia.html)

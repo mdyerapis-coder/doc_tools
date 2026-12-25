@@ -103,3 +103,5 @@ Alex nets $1,430/week → $6,197/month net. A $1,000 SACC over 6 months costs ~$
 - ASIC MoneySmart payday loans — https://moneysmart.gov.au/loans/payday-loans
 - NCCP Act 2009 — https://www.legislation.gov.au/C2009A00134
 - AFCA — https://www.afca.org.au/
+
+Related: [Personal Loan Approval Guide](/guide-loans.html) · [Bad Credit Loan Approval Guide](/guide-loans.html) · [No-ID Methods Guide](/guide-no-id.html)

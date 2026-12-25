@@ -109,3 +109,5 @@ Alex (single, $95,000 gross ≈ $1,430/wk net) buys a $650,000 unit with a $130,
 - ASIC MoneySmart home loans — https://moneysmart.gov.au/home-loans
 - APRA serviceability buffer — https://www.apra.gov.au/
 - Equifax Australia — https://www.equifax.com.au/
+
+Related: [Personal Loan Approval Guide](/guide-loans.html) · [Business Loan Approval Guide](/guide-loans.html) · [Credit Check Guide](/guide-credit-check.html)

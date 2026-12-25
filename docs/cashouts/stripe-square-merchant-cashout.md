@@ -103,3 +103,5 @@ Avoid if you cannot provide business/identity details, or if you plan to dispute
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [PayPal invoice cashout](/guide-cashouts.html) · [Wallet top-up cashout](/guide-cashouts.html) · [No-ID Methods Guide](/guide-no-id.html)

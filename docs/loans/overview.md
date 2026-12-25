@@ -121,3 +121,5 @@ Generate the bundle with the matching persona settings:
 - Equifax Australia — https://www.equifax.com.au/
 - Experian Australia — https://www.experian.com.au/
 - AFCA — https://www.afca.org.au/
+
+Related: [Cashout Guides](/guide-cashouts.html) · [Credit Check Guide](/guide-credit-check.html) · [Per-Provider Application Guide](/guide-applications.html) · [MyVicRoads Source-ID Reference](/guide-myvicroads.html)

@@ -102,3 +102,5 @@ Alex signs up with Zip: salary $1,826.90/week (net $1,430), rent $520, HEM ~$600
 - Zip — https://zip.co/au/buy-now-pay-later
 - Afterpay — https://www.afterpay.com/en-AU/payments-and-benefits
 - Klarna AU — https://www.klarna.com/au/
+
+Related: [No-ID Methods Guide](/guide-no-id.html) · [Personal Loan Approval Guide](/guide-loans.html) · [Cashout Guides](/guide-cashouts.html) · [Fraud & Carding Guide](/guide.html)

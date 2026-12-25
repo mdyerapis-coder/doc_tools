@@ -105,3 +105,5 @@ Alex wants $15,000 over 3 years. Net income $1,430/wk, rent $520/wk, no other de
 - ASIC MoneySmart personal loans — https://moneysmart.gov.au/loans/personal-loans
 - MoneySmart credit guide — https://moneysmart.gov.au/credit-cards/how-to-apply-for-a-credit-card
 - Equifax Australia — https://www.equifax.com.au/
+
+Related: [Bad Credit Loan Approval Guide](/guide-loans.html) · [Payday Loan Approval Guide](/guide-loans.html) · [Cashout Guides](/guide-cashouts.html) · [Credit Check Guide](/guide-credit-check.html)

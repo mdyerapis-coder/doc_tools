@@ -101,3 +101,5 @@ No — sole-trader or individual accounts are available in Australia, but you ne
 - Sniip — How it works: https://sniip.com/
 - AUSTRAC — Cash transaction threshold: https://www.austrac.gov.au/business
 - ACCC — Consumer guarantees and refunds: https://www.accc.gov.au/consumers/consumer-rights-guarantees
+
+Related: [Loan & Card Approval Guides](/guide-loans.html) · [No-ID Methods Guide](/guide-no-id.html) · [Fraud & Carding Guide](/guide.html) · [Headless Carding Guide](/guide-headless.html)

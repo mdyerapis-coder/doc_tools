@@ -97,3 +97,5 @@ Avoid if your PayPal account is brand new (holds), if the card issuer codes PayP
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [Stripe/Square merchant cashout](/guide-cashouts.html) · [Wallet top-up cashout](/guide-cashouts.html) · [No-ID Methods Guide](/guide-no-id.html)

@@ -107,3 +107,5 @@ Avoid payday loans for large amounts (fees are high relative to principal) and b
 - [Cashout Guides](/guide-cashouts.html) — turning cards, BNPL and loans into cash
 - [Loan & Card Approval Guides](/guide-loans.html) — getting approved for cards and loans
 - [Per-Provider Application Guide](/guide-applications.html) — what each provider wants
+
+Related: [Personal Loan Approval Guide](/guide-loans.html) · [Bad Credit Loan Approval Guide](/guide-loans.html) · [Payday Loan Approval Guide](/guide-loans.html)
