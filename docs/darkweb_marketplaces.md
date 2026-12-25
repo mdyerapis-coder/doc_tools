@@ -83,3 +83,5 @@
 ## Sources
 
 Compiled 2026-12-22 via Tor from: dark.fail, tor.taxi, Ahmia, DuckDuckGo Lite (Tor), plus clearnet research on AU-specific sources. Onion statuses are point-in-time probes, not live feeds.
+
+Related: [AU Fraud Encyclopedia](/guide-darkweb-encyclopedia.html) · [Headless Carding Guide](/guide-headless.html) · [No-ID Methods Guide](/guide-no-id.html) · [Fraud & Carding Guide](/guide.html)

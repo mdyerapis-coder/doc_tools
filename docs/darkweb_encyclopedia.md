@@ -207,7 +207,7 @@
 | omp browser | `PUPPETEER_PROXY=socks5://127.0.0.1:9050` |
 
 **Skill:** `~/.omp/agent/skills/darkweb/SKILL.md` (OPSEC rules, directories, sourcing).
-**Related listing:** `~/tmp/darkweb-listing/australia-carding-fraud-darkweb-listing.md`.
+**Related listing:** [Darkweb Marketplaces Listing](/guide-darkweb-markets.html).
 
 ---
 
@@ -252,3 +252,5 @@
 - Group-IB *AUNZ Intelligence Insights* (Mar 2026) — https://www.group-ib.com/resources/research-hub/aunz-intelligence-insights-report-march-2026/
 - Sansec — https://sansec.io/ ; Sucuri — https://sucuri.net/
 - Onion statuses: live probes via Tor, 2026-12-22 (tor.taxi, dark.fail, direct curl).
+
+Related: [Darkweb Marketplaces Listing](/guide-darkweb-markets.html) · [Headless Carding Guide](/guide-headless.html) · [Fraud & Carding Guide](/guide.html) · [No-ID Methods Guide](/guide-no-id.html)
