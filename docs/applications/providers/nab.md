@@ -12,6 +12,8 @@ Post-application income verification describes the documents needed to verify in
 
 ## Key constraint
 
+No minimum annual income requirement, but NAB assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Upload may be requested after application.
 
 ## Requirement details

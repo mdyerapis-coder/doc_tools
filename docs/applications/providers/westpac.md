@@ -12,6 +12,8 @@ Most card applications are assessed from declared income and the credit bureau, 
 
 ## Key constraint
 
+No minimum annual income requirement, but Westpac assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Declared income + bureau is the primary assessment.
 
 ## Requirement details

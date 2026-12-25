@@ -12,6 +12,8 @@ Income proof via payslips or bank statements/other documents. The application as
 
 ## Key constraint
 
+No minimum annual income requirement for credit cards, but Latitude assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Always upload the most recent version of the document.
 
 ## Requirement details

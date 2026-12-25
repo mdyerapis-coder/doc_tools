@@ -12,6 +12,8 @@ For PAYG applicants: a payslip dated within 30 days of the credit card applicati
 
 ## Key constraint
 
+No minimum annual income requirement, but ANZ assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Recency window: 30 days. The account must be in the applicant's name.
 
 ## Requirement details

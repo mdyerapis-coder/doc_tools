@@ -12,6 +12,8 @@ Bank statements (with a bank account in your name) covering the last 90 days. Su
 
 ## Key constraint
 
+No minimum annual income requirement, but Cigno assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Account must be in your name and statements must cover the last 90 days.
 
 ## Requirement details

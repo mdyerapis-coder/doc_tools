@@ -12,6 +12,8 @@ Address, contact details and a payment method (card, or BSB + account for direct
 
 ## Key constraint
 
+No minimum annual income requirement, but Tangerine assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 ID verification via ConnectID (licence/passport); usually no payslip.
 
 ## Requirement details

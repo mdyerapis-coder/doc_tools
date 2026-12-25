@@ -14,6 +14,8 @@
 
 Higher income requirement than Visa/Mastercard — Amex targets higher-income applicants. Minimum annual income of $75,000 for most cards.
 
+Higher income requirement than Visa/Mastercard — Amex targets higher-income applicants. Minimum annual income of $75,000 for most cards.
+
 ## Requirement details
 
 - Requirement: 3 months payslips, 3 months bank statements, 1 credit report.

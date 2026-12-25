@@ -12,6 +12,8 @@ Online Document Upload portal for forms and documents; same payslip/statement pa
 
 ## Key constraint
 
+No minimum annual income requirement, but Virgin Money assesses serviceability based on income vs. expenses. Declared income + bureau is the primary assessment.
+
 Same payslip/statement pattern as other card issuers.
 
 ## Requirement details
