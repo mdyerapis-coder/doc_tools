@@ -61,6 +61,7 @@ Providers split into those that need a bank connection (Open Banking / bank feed
 | Provider | Channel | Access | ID | Cost |
 | --- | --- | --- | --- | --- |
 | [Afterpay](providers/afterpay.docx) | BNPL | Documents only — ID at sign-up | Photo ID required — myVicRoads app | $0 input |
+| [American Express](providers/amex.docx) | Credit card | Documents only | Digital ID check | $0 input |
 | [ANZ](providers/anz.docx) | Credit card | Documents only | Digital ID check | $0 input |
 | [Cash Converters](providers/cash-converters.docx) | Payday / personal loans and Cashies Loan line of credit | Documents only | Photo ID required — myVicRoads app | $0 input |
 | [Cash Train](providers/cash-train.docx) | Cash loans ($200–$2,000) and personal loans ($2,100–$8,000) | Documents only | Digital ID check | $0 input |
