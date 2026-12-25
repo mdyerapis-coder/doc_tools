@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Launch Chromium routed through the local Tor SOCKS5 proxy (127.0.0.1:9050).
+# DNS is resolved by Tor via socks5-hostname semantics (no clearnet DNS leak).
+exec chromium \
+  --proxy-server="socks5://127.0.0.1:9050" \
+  --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" \
+  "$@"

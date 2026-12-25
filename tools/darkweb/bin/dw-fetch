@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Fetch a URL (onion or clearnet) through Tor to stdout, optionally strip HTML to text.
+# Usage: dw-fetch URL [--text]
+set -e
+[ $# -lt 1 ] && { echo "usage: dw-fetch <url> [--text]"; exit 2; }
+URL="$1"; MODE="${2:-}"
+RAW=$(curl -sSL -m 60 --socks5-hostname 127.0.0.1:9050 "$URL")
+if [ "$MODE" = "--text" ]; then
+  printf '%s' "$RAW" | python3 -c 'import sys,re,html; s=sys.stdin.read(); s=re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>"," ",s); s=re.sub(r"(?s)<[^>]+>"," ",s); print(re.sub(r"\s+"," ",html.unescape(s)).strip())'
+else
+  printf '%s\n' "$RAW"
+fi

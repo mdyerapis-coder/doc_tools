@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Tor-routed curl. Drop-in: dw-curl [curl args] URL
+exec /home/mason/.local/bin/torify curl --socks5-hostname 127.0.0.1:9050 "$@"

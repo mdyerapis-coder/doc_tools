@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Show Tor state, current exit IP, and clearnet IP.
+echo "service: $(systemctl --user is-active tor-darkweb.service)"
+echo "socks:   $(ss -lnt | awk '$4~/:9050$/{print "up"}')"
+echo -n "tor ip:  "; /home/mason/.local/bin/dw-curl -sS -m 25 https://check.torproject.org/api/ip 2>/dev/null; echo

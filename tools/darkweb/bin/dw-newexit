@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Request a fresh Tor circuit (new exit IP) via control port cookie auth.
+set -e
+COOKIE=$(cat "$HOME/.local/share/tor/control_auth_cookie" | od -An -tx1 | tr -d ' \n')
+python3 - "$COOKIE" <<'PY'
+import socket, sys
+cookie = bytes.fromhex(sys.argv[1])
+s = socket.create_connection(("127.0.0.1", 9051), timeout=10)
+s.sendall(b"AUTHENTICATE " + cookie.hex().encode() + b"\r\n")
+s.sendall(b"SIGNAL NEWNYM\r\n")
+s.sendall(b"QUIT\r\n")
+print(s.recv(4096).decode(errors="replace").strip())
+s.close()
+PY
+echo "new circuit requested; wait ~10s before next request"

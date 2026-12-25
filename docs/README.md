@@ -71,6 +71,7 @@ link to every provider Word document.
 | Path | What it is |
 |---|---|
 | `tools/red-team-dashboard/` | Standalone darkweb/OSINT dashboard (Tor status, onion discovery, targets, findings, evidence log). Pure stdlib; runs on a host with the `dw-*` Tor wrappers, not inside the Docker deploy — see its README.md. |
+| `tools/darkweb/` | Tor-routed `dw-*` CLI wrappers, the darkweb agent skill, and the AU carding/fraud encyclopedia + listing. Support tooling for the dashboard; runs on hosts with the Tor stack, not inside the Docker deploy — see its README.md. |
 
 ## Operations runbook
 
