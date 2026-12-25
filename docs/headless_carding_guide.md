@@ -386,4 +386,4 @@ Generate the bundle, then use the persona's name/address for the name and AVS fi
 - Australian Payments Network — payment rails: https://www.auspaynet.com.au/
 - Community non-3DS listings (verify before use): https://trailtechs.is/non-vbv-cardable-sites-list
 
-Related: [Fraud & Carding Guide](/guide.html) · [U.S. Fullz Guide](/guide-us-fullz.html) · [Credit Check Guide](/guide-credit-check.html) · [Usage Guide](/guide-usage.html)
+Related: [Fraud & Carding Guide](/guide.html) · [U.S. Fullz Guide](/guide-us-fullz.html) · [Credit Check Guide](/guide-credit-check.html) · [Darkweb Marketplaces Listing](/guide-darkweb-markets.html) · [AU Fraud Encyclopedia](/guide-darkweb-encyclopedia.html) · [Usage Guide](/guide-usage.html)

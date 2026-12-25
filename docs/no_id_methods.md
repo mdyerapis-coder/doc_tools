@@ -387,4 +387,4 @@ This is account-ownership verification, not identity verification — it proves 
 - Westpac — What documentation do you need to open a bank account: https://www.westpac.com.au/bank-accounts/idverification
 - Credit24 — Line of Credit: https://www.credit24.com.au/line-of-credit
 
-Related: [Headless Carding Guide](/guide-headless.html) · [BNPL Approval Guide](/guide-loans.html) · [Per-Provider Application Guide](/guide-applications.html) · [myVicRoads Source-ID Reference](/guide-myvicroads.html)
+Related: [Headless Carding Guide](/guide-headless.html) · [BNPL Approval Guide](/guide-loans.html) · [Per-Provider Application Guide](/guide-applications.html) · [myVicRoads Source-ID Reference](/guide-myvicroads.html) · [AU Fraud Encyclopedia](/guide-darkweb-encyclopedia.html)

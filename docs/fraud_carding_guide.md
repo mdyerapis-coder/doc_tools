@@ -378,3 +378,5 @@ Check any BSB in the free AusPayNet directory (bsb.auspaynet.com.au) before use.
 - Australian Taxation Office — Study and training loan repayment thresholds: https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates
 - PCI Security Standards Council — card data fields and CVV handling: https://www.pcisecuritystandards.org/
 - Bin search lookup — Australian BINs: https://www.binsearchlookup.com/bin/australia/national-australia-bank-ltd
+
+Related: [Darkweb Marketplaces Listing](/guide-darkweb-markets.html) · [AU Fraud Encyclopedia](/guide-darkweb-encyclopedia.html) · [Headless Carding Guide](/guide-headless.html) · [No-ID Methods Guide](/guide-no-id.html) · [U.S. Fullz Guide](/guide-us-fullz.html)
