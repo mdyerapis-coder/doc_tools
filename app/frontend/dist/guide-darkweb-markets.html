@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/darkweb_marketplaces.md</code> · source rev 207d8637ee · Last reviewed 2026-12-22 · <a href="/docs/darkweb_marketplaces.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/darkweb_marketplaces.md</code> · source rev 499d795b49 · Last reviewed 2026-12-22 · <a href="/docs/darkweb_marketplaces.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -112,6 +112,7 @@
 <li><a href="#3-australian-specific-fraud-landscape-from-20252026-reporting">3. Australian-specific fraud landscape (from 2025–2026 reporting)</a></li>
 <li><a href="#4-marketforum-directories-check-before-trusting-any-address">4. Market/forum directories (check before trusting any address)</a></li>
 <li><a href="#5-status-notes-2026-12-22-probes">5. Status notes (2026-12-22 probes)</a></li>
+<li><a href="#55-step-by-step-verifying-a-darkweb-marketplace-address">5.5 Step-by-step: verifying a darkweb marketplace address</a></li>
 <li><a href="#6-how-to-access-installed-on-this-device">6. How to access (installed on this device)</a></li>
 <li><a href="#glossary">Glossary</a></li>
 <li><a href="#sources">Sources</a></li>
@@ -262,6 +263,14 @@
 <li><strong>DarkMatter</strong> returned a "Conclave" feed page — confirm identity before trusting as market.</li>
 <li>dark.fail reported <strong>Archetyp Market seized</strong> (German law enforcement) and showed most listed onions offline at fetch time; re-check before use.</li>
 </ul>
+<h2 id="55-step-by-step-verifying-a-darkweb-marketplace-address">5.5 Step-by-step: verifying a darkweb marketplace address</h2>
+<ol>
+<li><strong>Collect candidate addresses.</strong> From two independent directories (tor.taxi and dark.fail), note the marketplace name and its v3 onion address (56 characters + <code>.onion</code>).</li>
+<li><strong>Cross-check.</strong> Verify the same address appears in both directories. If addresses differ, the one you're checking is likely a clone/phishing.</li>
+<li><strong>Probe liveness.</strong> Through Tor, attempt to reach the address. A 200 response means it's reachable; 301/503 means degraded; timeout means offline.</li>
+<li><strong>Verify PGP.</strong> Check the marketplace's published PGP key or canary against a known-good source. This confirms you're reaching the real service, not a lookalike.</li>
+<li><strong>Record the result.</strong> Note the probe result (HTTP code, title, timestamp) and the source of the address. Onion status is a snapshot — re-verify before each use.</li>
+</ol>
 <h2 id="6-how-to-access-installed-on-this-device">6. How to access (installed on this device)</h2>
 <ul>
 <li><code>dw-search "query"</code> — Tor-routed DuckDuckGo Lite search.</li>

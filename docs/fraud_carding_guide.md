@@ -299,6 +299,20 @@ so the number is valid. Any card you print must pass the same check.
 
 ---
 
+## 8.5 Step-by-step: validating a complete card from scratch
+
+1. **Pick the issuer.** Choose an Australian bank (ANZ, CBA, Westpac, NAB, ING, Bendigo) and a card type (Visa credit, Visa debit, Mastercard credit, Mastercard debit). The BIN (first 6 digits) must match the issuer and card type — use a BIN lookup or the public BIN table in §1.
+2. **Generate the PAN.** Start with the valid BIN, add random middle digits to reach 16 digits (Visa) or 16 digits (Mastercard).
+3. **Compute the Luhn check digit.** Use the Luhn algorithm to calculate the final check digit. The full 16-digit number must pass Luhn validation.
+4. **Set the expiry.** Use a future date at least 12 months out. Format: MM/YY.
+5. **Generate the CVV.** 3 digits for Visa/Mastercard (4 digits for Amex).
+6. **Set the name.** Format: `SURNAME, FIRSTNAME` (some merchants require `FIRSTNAME SURNAME`). Must match the cardholder name on the card.
+7. **Set the billing address.** Must match the address on file with the issuer. Use the address from the source ID (driver's licence) or a known billing address.
+8. **Verify the AVS.** The address verification must pass — the street number and postcode must match the issuer's file exactly.
+9. **Check the 3DS status.** If the merchant requires 3-D Secure, the card must be enrolled. Some merchants skip 3DS for low-value or domestic transactions.
+10. **Test with a small transaction.** Make a $1–$5 purchase at a low-risk merchant. Check the statement for how the transaction posted (purchase vs cash advance, surcharge amount).
+11. **Scale in tranches.** If the test passes, increase transaction size gradually. Space transactions 24–48 hours apart to avoid velocity triggers.
+
 ## 9. Australian identifiers that must line up
 
 ### 9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)

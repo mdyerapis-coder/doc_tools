@@ -53,6 +53,41 @@ Click **Generate bundle** to download `<slug>-bundle.zip`. **Preview JSON** show
 the exact request payload. For multiple personas, POST a JSON array (max 20) to
 `/api/pipeline/batch`; the response is one zip containing `<slug>/bundle.zip` per persona.
 
+### Generate a bundle (step-by-step)
+
+1. **Open the pipeline UI.** Go to `https://doctools.llmclouds.au/pipeline.html`. You'll be prompted for HTTP Basic auth — use your username and password.
+2. **Fill the Identity section.**
+   - Full name (e.g., `John Smith`)
+   - Source ID type: `passport`, `drivers_licence`, or `medicare`
+   - ID number (must match the format: passport = 1 letter + 7 digits, e.g., `N4821356`; Medicare = 10 digits, e.g., `1234567891`)
+   - Date of birth (`YYYY-MM-DD`)
+   - Residential address (street, suburb, state, postcode)
+3. **Fill the Employment section.**
+   - Employer name and ABN (Australian Business Number)
+   - Position and department
+   - Salary per period (e.g., `2450` for fortnightly)
+   - Pay frequency: `weekly`, `fortnightly`, or `monthly`
+   - Number of payslip periods to generate
+4. **Fill the Banking section.**
+   - Bank: `anz`, `cba`, `westpac`, `nab`, `ing`, `bendigo`, or `generic`
+   - BSB (Bank-State-Branch, 6 digits, e.g., `007000` for ANZ)
+   - Account number
+   - Opening balance
+   - Number of monthly statements to generate
+5. **Fill the Super & Credit section (optional).**
+   - Super fund name and member number
+   - Opening balance
+   - Bureau: `equifax` or `experian`
+   - Credit score (0–1200)
+6. **Set the options.**
+   - Account type: `debit` or `credit`
+   - SAMPLE watermark: on by default (untick for realistic output)
+   - Include myVicRoads APK: on by default (untick for smaller bundles)
+7. **Generate.** Click **Generate bundle**. The zip downloads as `<slug>-bundle.zip`.
+8. **Verify.** Unzip and check that all documents have the correct name, DOB, and address. Use the **Layout diff** tool to compare generated PDFs against reference PDFs.
+9. **Save the profile.** Enter a profile name and click **Save** to store the persona for future use. Load it later via **Load** or regenerate from it.
+10. **Download from history.** Every generated bundle is saved in the history panel. Click **Download** to retrieve it, or **Load persona** to refill the form.
+
 ## 2. What the zip contains
 
 **Sample pages** (watermark off, ANZ / Booth Transport example):
@@ -195,6 +230,61 @@ is exempt (expiring share links).
 | `POST /api/persona/random` | Return a random realistic AU persona payload for the form |
 | `GET /api/pipeline/batch/template.csv` | Download a CSV template for batch generation |
 | `GET /api/usage` | Counts: bundles, bytes, kinds, profiles, R2 configured, rate buckets |
+
+### API examples (curl)
+
+All examples use HTTP Basic auth. Replace `doctools:doctools123.` with your credentials.
+
+```bash
+# Generate a full bundle for one persona
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"John Smith","dob":"1988-03-15","id_type":"passport","id_number":"N4821356",
+       "employer":"Acme Corp","abn":"12345678901","salary":2450,"pay_frequency":"fortnightly",
+       "bank":"anz","bsb":"007-000","account_number":"00123456","balance":1200,
+       "statements":3,"bureau":"equifax","score":715}' \
+  -o bundle.zip \
+  https://doctools.llmclouds.au/api/pipeline
+
+# Generate combined PDF (all docs merged)
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Jane Doe","dob":"1990-07-22","id_type":"drivers_licence","id_number":"VIC-81234567",
+       "employer":"BigCo","abn":"98765432109","salary":2800,"pay_frequency":"monthly",
+       "bank":"cba","bsb":"062-000","account_number":"0123456","balance":2500,
+       "statements":3,"bureau":"experian","score":680}' \
+  -o combined.pdf \
+  https://doctools.llmclouds.au/api/pipeline/combined
+
+# Batch generate from JSON array
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '[{"name":"Alice","dob":"1985-01-01","id_type":"passport","id_number":"N1111111",
+        "employer":"X","abn":"11111111111","salary":2000,"pay_frequency":"weekly",
+        "bank":"nab","bsb":"082-352","account_number":"001","balance":500,
+        "statements":2,"bureau":"equifax","score":700},
+       {"name":"Bob","dob":"1992-05-05","id_type":"medicare","id_number":"1234567891",
+        "employer":"Y","abn":"22222222222","salary":2200,"pay_frequency":"fortnightly",
+        "bank":"westpac","bsb":"033-000","account_number":"002","balance":800,
+        "statements":2,"bureau":"experian","score":720}]' \
+  -o batch.zip \
+  https://doctools.llmclouds.au/api/pipeline/batch
+
+# List bundles
+curl -sS -u doctools:doctools123. 'https://doctools.llmclouds.au/api/bundles?limit=5'
+
+# Download a random persona payload
+curl -sS -u doctools:doctools123. 'https://doctools.llmclouds.au/api/persona/random'
+
+# Check health
+curl -sS -u doctools:doctools123. 'https://doctools.llmclouds.au/api/health'
+```
+
+### Request field reference
+
+See the full field list in §8 below. All fields are strings unless noted. `bank`
+values: `anz`, `cba`, `westpac`, `nab`, `ing`, `bendigo`, `generic`. `bureau`
+values: `equifax`, `experian`. `pay_frequency`: `weekly`, `fortnightly`, `monthly`.
 
 OpenAPI schema: `/openapi.json` and the interactive docs at `/docs` (behind the
 same basic auth).

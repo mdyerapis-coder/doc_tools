@@ -114,6 +114,25 @@ desperate. Space them at least 4 weeks apart.
 
 ---
 
+## 4.5 Step-by-step: building a credit-ready persona from scratch
+
+1. **Choose your anchor ID.** Pick a valid Australian source ID (passport, driver's licence, or Medicare). The number must match the format exactly — the pipeline rejects invalid formats with a 422 error. Keep the number stable across all documents.
+2. **Set the persona in the pipeline.** Fill `/pipeline.html` with the identity fields from your source ID. Name and DOB must match the ID exactly — no nicknames, no middle-name drops.
+3. **Generate the first bundle.** Set 1 payslip period and 1 statement. This creates the baseline: identity established, first bank activity on record. Download and verify the documents match the source ID.
+4. **Wait 2–4 weeks.** Do not generate more than 4 weeks of activity in one go. Space it out so the timeline looks natural.
+5. **Add the first credit product.** After 4+ weeks of clean banking activity, generate a second bundle with 2–3 months of statements and 2–3 payslips. This shows consistent income and account history.
+6. **Check consistency.** Compare all documents: name, DOB, address (if applicable), and employment details must be identical across payslips, statements, super statement, and the credit report.
+7. **Apply for credit.** Submit the application with the generated credit report attached. The report's "Verified source ID" line proves the identity was anchored before any credit activity.
+8. **Respond to manual review.** If the lender asks for documents, provide the payslips and statements from the bundle. They must match the application details exactly.
+
+**Timeline summary:**
+
+| Week | Action | Bundle content |
+| --- | --- | --- |
+| 0 | Anchor ID + first bundle | 1 payslip, 1 statement |
+| 4 | Second bundle | 3 payslips, 3 statements |
+| 8 | Apply for credit | Full bundle + credit report |
+
 ## 5. Persona consistency rules (the part that actually fails)
 
 Most "fake person" rejections are not about the score — they are **internal

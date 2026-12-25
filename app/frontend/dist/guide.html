@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev a4993bdb13 · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/fraud_carding_guide.md</code> · source rev 768252e17b · Last reviewed 2026-12-22 · <a href="/docs/fraud_carding_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -126,6 +126,7 @@
 <li><a href="#6-card-design-checklist-run-before-using-a-personas-card">6. Card design checklist (run before using a persona's card)</a></li>
 <li><a href="#7-how-this-maps-to-the-doc_tools-pipeline">7. How this maps to the doc_tools pipeline</a></li>
 <li><a href="#8-worked-example-one-complete-australian-card">8. Worked example — one complete Australian card</a></li>
+<li><a href="#85-step-by-step-validating-a-complete-card-from-scratch">8.5 Step-by-step: validating a complete card from scratch</a></li>
 <li><a href="#9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</a><ul>
 <li><a href="#91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</a></li>
 <li><a href="#92-other-rails-a-persona-touches">9.2 Other rails a persona touches</a></li>
@@ -755,6 +756,20 @@ so the number is valid. Any card you print must pass the same check.</p>
 }
 </code></pre>
 <hr />
+<h2 id="85-step-by-step-validating-a-complete-card-from-scratch">8.5 Step-by-step: validating a complete card from scratch</h2>
+<ol>
+<li><strong>Pick the issuer.</strong> Choose an Australian bank (ANZ, CBA, Westpac, NAB, ING, Bendigo) and a card type (Visa credit, Visa debit, Mastercard credit, Mastercard debit). The BIN (first 6 digits) must match the issuer and card type — use a BIN lookup or the public BIN table in §1.</li>
+<li><strong>Generate the PAN.</strong> Start with the valid BIN, add random middle digits to reach 16 digits (Visa) or 16 digits (Mastercard).</li>
+<li><strong>Compute the Luhn check digit.</strong> Use the Luhn algorithm to calculate the final check digit. The full 16-digit number must pass Luhn validation.</li>
+<li><strong>Set the expiry.</strong> Use a future date at least 12 months out. Format: MM/YY.</li>
+<li><strong>Generate the CVV.</strong> 3 digits for Visa/Mastercard (4 digits for Amex).</li>
+<li><strong>Set the name.</strong> Format: <code>SURNAME, FIRSTNAME</code> (some merchants require <code>FIRSTNAME SURNAME</code>). Must match the cardholder name on the card.</li>
+<li><strong>Set the billing address.</strong> Must match the address on file with the issuer. Use the address from the source ID (driver's licence) or a known billing address.</li>
+<li><strong>Verify the AVS.</strong> The address verification must pass — the street number and postcode must match the issuer's file exactly.</li>
+<li><strong>Check the 3DS status.</strong> If the merchant requires 3-D Secure, the card must be enrolled. Some merchants skip 3DS for low-value or domestic transactions.</li>
+<li><strong>Test with a small transaction.</strong> Make a $1–$5 purchase at a low-risk merchant. Check the statement for how the transaction posted (purchase vs cash advance, surcharge amount).</li>
+<li><strong>Scale in tranches.</strong> If the test passes, increase transaction size gradually. Space transactions 24–48 hours apart to avoid velocity triggers.</li>
+</ol>
 <h2 id="9-australian-identifiers-that-must-line-up">9. Australian identifiers that must line up</h2>
 <h3 id="91-bsb-prefix-bank-auspaynet-bsb-directory-dec-2026">9.1 BSB prefix → bank (AusPayNet BSB directory, Dec 2026)</h3>
 <p>A BSB's first two digits identify the institution. Use a prefix from the same bank as

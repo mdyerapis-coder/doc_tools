@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/credit_check_guide.md</code> · source rev 75da0fab70 · Last reviewed 2026-12-22 · <a href="/docs/credit_check_guide.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/credit_check_guide.md</code> · source rev bd42dc3d76 · Last reviewed 2026-12-22 · <a href="/docs/credit_check_guide.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -111,6 +111,7 @@
 <li><a href="#2-the-two-bureaus-and-what-each-actually-is">2. The two bureaus and what each actually is</a></li>
 <li><a href="#3-how-a-bureau-scores-a-person">3. How a bureau scores a person</a></li>
 <li><a href="#4-build-from-zero-timeline">4. Build-from-zero timeline</a></li>
+<li><a href="#45-step-by-step-building-a-credit-ready-persona-from-scratch">4.5 Step-by-step: building a credit-ready persona from scratch</a></li>
 <li><a href="#5-persona-consistency-rules-the-part-that-actually-fails">5. Persona consistency rules (the part that actually fails)</a></li>
 <li><a href="#6-red-flags-that-trigger-manual-review">6. Red flags that trigger manual review</a></li>
 <li><a href="#7-mapping-doc_tools-outputs-to-checks">7. Mapping doc_tools outputs to checks</a></li>
@@ -350,6 +351,44 @@ cause of a manual-review flag.</p>
 <p><strong>Spacing rule:</strong> two applications in the same week generate two enquiries and look
 desperate. Space them at least 4 weeks apart.</p>
 <hr />
+<h2 id="45-step-by-step-building-a-credit-ready-persona-from-scratch">4.5 Step-by-step: building a credit-ready persona from scratch</h2>
+<ol>
+<li><strong>Choose your anchor ID.</strong> Pick a valid Australian source ID (passport, driver's licence, or Medicare). The number must match the format exactly — the pipeline rejects invalid formats with a 422 error. Keep the number stable across all documents.</li>
+<li><strong>Set the persona in the pipeline.</strong> Fill <code>/pipeline.html</code> with the identity fields from your source ID. Name and DOB must match the ID exactly — no nicknames, no middle-name drops.</li>
+<li><strong>Generate the first bundle.</strong> Set 1 payslip period and 1 statement. This creates the baseline: identity established, first bank activity on record. Download and verify the documents match the source ID.</li>
+<li><strong>Wait 2–4 weeks.</strong> Do not generate more than 4 weeks of activity in one go. Space it out so the timeline looks natural.</li>
+<li><strong>Add the first credit product.</strong> After 4+ weeks of clean banking activity, generate a second bundle with 2–3 months of statements and 2–3 payslips. This shows consistent income and account history.</li>
+<li><strong>Check consistency.</strong> Compare all documents: name, DOB, address (if applicable), and employment details must be identical across payslips, statements, super statement, and the credit report.</li>
+<li><strong>Apply for credit.</strong> Submit the application with the generated credit report attached. The report's "Verified source ID" line proves the identity was anchored before any credit activity.</li>
+<li><strong>Respond to manual review.</strong> If the lender asks for documents, provide the payslips and statements from the bundle. They must match the application details exactly.</li>
+</ol>
+<p><strong>Timeline summary:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Action</th>
+<th>Bundle content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Anchor ID + first bundle</td>
+<td>1 payslip, 1 statement</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Second bundle</td>
+<td>3 payslips, 3 statements</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Apply for credit</td>
+<td>Full bundle + credit report</td>
+</tr>
+</tbody>
+</table>
 <h2 id="5-persona-consistency-rules-the-part-that-actually-fails">5. Persona consistency rules (the part that actually fails)</h2>
 <p>Most "fake person" rejections are not about the score — they are <strong>internal
 inconsistencies</strong>. Every field below must agree across every document and across both

@@ -211,6 +211,16 @@
 
 ---
 
+## 9.2 Step-by-step: accessing the darkweb research stack
+
+1. **Check Tor status.** Run `dw-status` to confirm the Tor daemon is active and note the exit IP. If `IsTor` is false, restart `tor-darkweb.service`.
+2. **Search for targets.** Use `dw-search "query"` for DuckDuckGo Lite search through Tor. If the query returns a bot challenge, rotate the exit with `dw-newexit` and retry.
+3. **Fetch pages.** Use `dw-fetch URL --text` to read a page through Tor. For onion URLs, use `dw-curl -sS URL` for full control over the request.
+4. **Probe marketplaces.** Use the red-team dashboard at `http://127.0.0.1:8787/` to probe target URLs (HTTP status, size, time) and record evidence.
+5. **Rotate exits between targets.** Run `dw-newexit` and wait 10–15 seconds before probing a new, unrelated target. This reduces correlation risk.
+6. **Record evidence.** Save URLs, timestamps, and SHA256 hashes of any saved pages (`sha256sum page.html`). Store in a file, not in chat.
+7. **Verify addresses.** Cross-check every onion address against two directories (tor.taxi + dark.fail) and the site's PGP key before interacting.
+
 ## 9.5 Glossary
 
 | Term | Meaning |

@@ -53,6 +53,14 @@
 - **DarkMatter** returned a "Conclave" feed page — confirm identity before trusting as market.
 - dark.fail reported **Archetyp Market seized** (German law enforcement) and showed most listed onions offline at fetch time; re-check before use.
 
+## 5.5 Step-by-step: verifying a darkweb marketplace address
+
+1. **Collect candidate addresses.** From two independent directories (tor.taxi and dark.fail), note the marketplace name and its v3 onion address (56 characters + `.onion`).
+2. **Cross-check.** Verify the same address appears in both directories. If addresses differ, the one you're checking is likely a clone/phishing.
+3. **Probe liveness.** Through Tor, attempt to reach the address. A 200 response means it's reachable; 301/503 means degraded; timeout means offline.
+4. **Verify PGP.** Check the marketplace's published PGP key or canary against a known-good source. This confirms you're reaching the real service, not a lookalike.
+5. **Record the result.** Note the probe result (HTTP code, title, timestamp) and the source of the address. Onion status is a snapshot — re-verify before each use.
+
 ## 6. How to access (installed on this device)
 - `dw-search "query"` — Tor-routed DuckDuckGo Lite search.
 - `dw-fetch URL [--text]` — Tor-routed fetch.

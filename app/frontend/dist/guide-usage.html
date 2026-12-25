@@ -99,7 +99,7 @@
     <a href="/guide-darkweb-markets.html">Darkweb marketplaces listing</a>
     <a href="/guide-darkweb-encyclopedia.html">AU fraud encyclopedia</a>
   </nav>
-  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 3fb908da19 · Last reviewed 2026-12-22 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
+  <div class="stamp">Built from <code>docs/USAGE.md</code> · source rev 23688b518d · Last reviewed 2026-12-22 · <a href="/docs/USAGE.docx">Download Word document (.docx)</a></div>
 </header>
 <main>
   <input id="guide-filter" type="search" placeholder="Filter this guide (type a word or field name)…" aria-label="Filter guide" />
@@ -107,12 +107,19 @@
   <div id="toc"><strong>On this page</strong><div class="toc">
 <ul>
 <li><a href="#doc_tools-usage">doc_tools — Usage</a><ul>
-<li><a href="#1-generate-a-bundle-ui">1. Generate a bundle (UI)</a></li>
+<li><a href="#1-generate-a-bundle-ui">1. Generate a bundle (UI)</a><ul>
+<li><a href="#generate-a-bundle-step-by-step">Generate a bundle (step-by-step)</a></li>
+</ul>
+</li>
 <li><a href="#2-what-the-zip-contains">2. What the zip contains</a></li>
 <li><a href="#3-verify-output">3. Verify output</a></li>
 <li><a href="#4-final-deliverables">4. Final deliverables</a></li>
 <li><a href="#5-redeploy-linode">5. Redeploy (Linode)</a></li>
-<li><a href="#6-api-endpoints">6. API endpoints</a></li>
+<li><a href="#6-api-endpoints">6. API endpoints</a><ul>
+<li><a href="#api-examples-curl">API examples (curl)</a></li>
+<li><a href="#request-field-reference">Request field reference</a></li>
+</ul>
+</li>
 <li><a href="#7-guides-on-the-site">7. Guides on the site</a></li>
 <li><a href="#8-request-fields-post-apipipeline">8. Request fields (POST /api/pipeline)</a></li>
 <li><a href="#9-troubleshooting-faq">9. Troubleshooting &amp; FAQ</a></li>
@@ -167,6 +174,41 @@ recognised fields fill the form. If OCR finds too little text, the UI reports
 <p>Click <strong>Generate bundle</strong> to download <code>&lt;slug&gt;-bundle.zip</code>. <strong>Preview JSON</strong> shows
 the exact request payload. For multiple personas, POST a JSON array (max 20) to
 <code>/api/pipeline/batch</code>; the response is one zip containing <code>&lt;slug&gt;/bundle.zip</code> per persona.</p>
+<h3 id="generate-a-bundle-step-by-step">Generate a bundle (step-by-step)</h3>
+<ol>
+<li><strong>Open the pipeline UI.</strong> Go to <code><a href="https://doctools.llmclouds.au/pipeline.html">https://doctools.llmclouds.au/pipeline.html</a></code>. You'll be prompted for HTTP Basic auth — use your username and password.</li>
+<li><strong>Fill the Identity section.</strong></li>
+<li>Full name (e.g., <code>John Smith</code>)</li>
+<li>Source ID type: <code>passport</code>, <code>drivers_licence</code>, or <code>medicare</code></li>
+<li>ID number (must match the format: passport = 1 letter + 7 digits, e.g., <code>N4821356</code>; Medicare = 10 digits, e.g., <code>1234567891</code>)</li>
+<li>Date of birth (<code>YYYY-MM-DD</code>)</li>
+<li>Residential address (street, suburb, state, postcode)</li>
+<li><strong>Fill the Employment section.</strong></li>
+<li>Employer name and ABN (Australian Business Number)</li>
+<li>Position and department</li>
+<li>Salary per period (e.g., <code>2450</code> for fortnightly)</li>
+<li>Pay frequency: <code>weekly</code>, <code>fortnightly</code>, or <code>monthly</code></li>
+<li>Number of payslip periods to generate</li>
+<li><strong>Fill the Banking section.</strong></li>
+<li>Bank: <code>anz</code>, <code>cba</code>, <code>westpac</code>, <code>nab</code>, <code>ing</code>, <code>bendigo</code>, or <code>generic</code></li>
+<li>BSB (Bank-State-Branch, 6 digits, e.g., <code>007000</code> for ANZ)</li>
+<li>Account number</li>
+<li>Opening balance</li>
+<li>Number of monthly statements to generate</li>
+<li><strong>Fill the Super &amp; Credit section (optional).</strong></li>
+<li>Super fund name and member number</li>
+<li>Opening balance</li>
+<li>Bureau: <code>equifax</code> or <code>experian</code></li>
+<li>Credit score (0–1200)</li>
+<li><strong>Set the options.</strong></li>
+<li>Account type: <code>debit</code> or <code>credit</code></li>
+<li>SAMPLE watermark: on by default (untick for realistic output)</li>
+<li>Include myVicRoads APK: on by default (untick for smaller bundles)</li>
+<li><strong>Generate.</strong> Click <strong>Generate bundle</strong>. The zip downloads as <code>&lt;slug&gt;-bundle.zip</code>.</li>
+<li><strong>Verify.</strong> Unzip and check that all documents have the correct name, DOB, and address. Use the <strong>Layout diff</strong> tool to compare generated PDFs against reference PDFs.</li>
+<li><strong>Save the profile.</strong> Enter a profile name and click <strong>Save</strong> to store the persona for future use. Load it later via <strong>Load</strong> or regenerate from it.</li>
+<li><strong>Download from history.</strong> Every generated bundle is saved in the history panel. Click <strong>Download</strong> to retrieve it, or <strong>Load persona</strong> to refill the form.</li>
+</ol>
 <h2 id="2-what-the-zip-contains">2. What the zip contains</h2>
 <p><strong>Sample pages</strong> (watermark off, ANZ / Booth Transport example):</p>
 <table>
@@ -416,6 +458,55 @@ is exempt (expiring share links).</p>
 </tr>
 </tbody>
 </table>
+<h3 id="api-examples-curl">API examples (curl)</h3>
+<p>All examples use HTTP Basic auth. Replace <code>doctools:doctools123.</code> with your credentials.</p>
+<pre><code class="language-bash"># Generate a full bundle for one persona
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;name&quot;:&quot;John Smith&quot;,&quot;dob&quot;:&quot;1988-03-15&quot;,&quot;id_type&quot;:&quot;passport&quot;,&quot;id_number&quot;:&quot;N4821356&quot;,
+       &quot;employer&quot;:&quot;Acme Corp&quot;,&quot;abn&quot;:&quot;12345678901&quot;,&quot;salary&quot;:2450,&quot;pay_frequency&quot;:&quot;fortnightly&quot;,
+       &quot;bank&quot;:&quot;anz&quot;,&quot;bsb&quot;:&quot;007-000&quot;,&quot;account_number&quot;:&quot;00123456&quot;,&quot;balance&quot;:1200,
+       &quot;statements&quot;:3,&quot;bureau&quot;:&quot;equifax&quot;,&quot;score&quot;:715}' \
+  -o bundle.zip \
+  <a href="https://doctools.llmclouds.au/api/pipeline">https://doctools.llmclouds.au/api/pipeline</a>
+
+# Generate combined PDF (all docs merged)
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;name&quot;:&quot;Jane Doe&quot;,&quot;dob&quot;:&quot;1990-07-22&quot;,&quot;id_type&quot;:&quot;drivers_licence&quot;,&quot;id_number&quot;:&quot;VIC-81234567&quot;,
+       &quot;employer&quot;:&quot;BigCo&quot;,&quot;abn&quot;:&quot;98765432109&quot;,&quot;salary&quot;:2800,&quot;pay_frequency&quot;:&quot;monthly&quot;,
+       &quot;bank&quot;:&quot;cba&quot;,&quot;bsb&quot;:&quot;062-000&quot;,&quot;account_number&quot;:&quot;0123456&quot;,&quot;balance&quot;:2500,
+       &quot;statements&quot;:3,&quot;bureau&quot;:&quot;experian&quot;,&quot;score&quot;:680}' \
+  -o combined.pdf \
+  <a href="https://doctools.llmclouds.au/api/pipeline/combined">https://doctools.llmclouds.au/api/pipeline/combined</a>
+
+# Batch generate from JSON array
+curl -sS -u doctools:doctools123. \
+  -H 'Content-Type: application/json' \
+  -d '[{&quot;name&quot;:&quot;Alice&quot;,&quot;dob&quot;:&quot;1985-01-01&quot;,&quot;id_type&quot;:&quot;passport&quot;,&quot;id_number&quot;:&quot;N1111111&quot;,
+        &quot;employer&quot;:&quot;X&quot;,&quot;abn&quot;:&quot;11111111111&quot;,&quot;salary&quot;:2000,&quot;pay_frequency&quot;:&quot;weekly&quot;,
+        &quot;bank&quot;:&quot;nab&quot;,&quot;bsb&quot;:&quot;082-352&quot;,&quot;account_number&quot;:&quot;001&quot;,&quot;balance&quot;:500,
+        &quot;statements&quot;:2,&quot;bureau&quot;:&quot;equifax&quot;,&quot;score&quot;:700},
+       {&quot;name&quot;:&quot;Bob&quot;,&quot;dob&quot;:&quot;1992-05-05&quot;,&quot;id_type&quot;:&quot;medicare&quot;,&quot;id_number&quot;:&quot;1234567891&quot;,
+        &quot;employer&quot;:&quot;Y&quot;,&quot;abn&quot;:&quot;22222222222&quot;,&quot;salary&quot;:2200,&quot;pay_frequency&quot;:&quot;fortnightly&quot;,
+        &quot;bank&quot;:&quot;westpac&quot;,&quot;bsb&quot;:&quot;033-000&quot;,&quot;account_number&quot;:&quot;002&quot;,&quot;balance&quot;:800,
+        &quot;statements&quot;:2,&quot;bureau&quot;:&quot;experian&quot;,&quot;score&quot;:720}]' \
+  -o batch.zip \
+  <a href="https://doctools.llmclouds.au/api/pipeline/batch">https://doctools.llmclouds.au/api/pipeline/batch</a>
+
+# List bundles
+curl -sS -u doctools:doctools123. '<a href="https://doctools.llmclouds.au/api/bundles?limit=5'">https://doctools.llmclouds.au/api/bundles?limit=5'</a>
+
+# Download a random persona payload
+curl -sS -u doctools:doctools123. '<a href="https://doctools.llmclouds.au/api/persona/random'">https://doctools.llmclouds.au/api/persona/random'</a>
+
+# Check health
+curl -sS -u doctools:doctools123. '<a href="https://doctools.llmclouds.au/api/health'">https://doctools.llmclouds.au/api/health'</a>
+</code></pre>
+<h3 id="request-field-reference">Request field reference</h3>
+<p>See the full field list in §8 below. All fields are strings unless noted. <code>bank</code>
+values: <code>anz</code>, <code>cba</code>, <code>westpac</code>, <code>nab</code>, <code>ing</code>, <code>bendigo</code>, <code>generic</code>. <code>bureau</code>
+values: <code>equifax</code>, <code>experian</code>. <code>pay_frequency</code>: <code>weekly</code>, <code>fortnightly</code>, <code>monthly</code>.</p>
 <p>OpenAPI schema: <code>/openapi.json</code> and the interactive docs at <code>/docs</code> (behind the
 same basic auth).</p>
 <p><strong>Bundle history</strong> — every generated artifact (bundle, batch archive, combined PDF,
